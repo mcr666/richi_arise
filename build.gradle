@@ -4,18 +4,12 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 
-version = '1.0.5'
+version = '1.0.7'
 base.archivesName = "riichi_arise"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    maven {
-        // 命名以隔离 Gradle 的模块缺失缓存
-        name = 'localMaven'
-        // 本地仓库：TLM jar（网络不通时的离线兜底，取自 MurmolMod local-maven）
-        url = uri("file:///D:/Code/MurmolMod/local-maven/")
-    }
     maven {
         // 阿里云公共镜像：优先走国内节点拉取依赖
         url = "https://maven.aliyun.com/repository/public"
@@ -48,27 +42,75 @@ dependencies {
         exclude group: 'org.apache.maven'
     }
 
-    // jlayer：mp3 解码（天凤式角色语音用 Java Sound 直播；纯库，打包并入 mod JAR）
-    implementation "com.googlecode.soundlibs:jlayer:1.0.1.4"
+    // jlayer：mp3 解码（天凤式角色语音用 Java Sound 直播）。
+    // 必须用 jarJar（jar-in-jar 嵌套打包）而不是平铺展开：若用 zipTree 把 javazoom 类
+    // 平铺进 mod JAR，NeoForge 的 JPMS 模块层会把它当作本 mod 对外导出的包，与其它
+    // 也内嵌 jlayer 的 mod（如 Ad Astra）在解析时撞包，报 ResolutionException 崩溃。
+    // jarJar 会把 jlayer 作为 META-INF/jarjar 下的嵌套依赖，正确隔离、不对外导出。
+    jarJar "com.googlecode.soundlibs:jlayer:1.0.1.4"
 
-    // Patchouli（帕秋莉手册）：软依赖。compileOnly 提供 PatchouliAPI，
-    // runtimeOnly 仅供开发环境实际翻阅手册；都不打包进 JAR，正式游玩由玩家自行安装
-    compileOnly "vazkii.patchouli:Patchouli:1.21.1-93-NEOFORGE"
-    runtimeOnly "vazkii.patchouli:Patchouli:1.21.1-93-NEOFORGE"
-
-    // TLM（Touhou Little Maid）：编译用 API（软依赖），运行时由用户自行安装；JAR 打包排除 TLM 类
-    // 网络不通时直接引用本地 jar（版本号含 '+'，maven 仓库解析在此环境下不可靠）
-    // 注意：不能放进 compileOnly —— MDG2 会把 compile classpath 上的 mod jar 带进 dev 运行时，
-    // FML 的 UserdevLocator 会扫描 classpath 并加载它。这里改为仅挂到 compileJava 任务上（见下方）。
+    // jarJar 依赖不会出现在 compileJava 的编译 classpath 上（它只负责运行时打包），
+    // 因此这里额外用 compileOnly 提供编译期需要的 javazoom.jl.decoder 类；
+    // compileOnly 不进运行时、也不打进出厂 JAR，与 jarJar 的嵌套打包互不冲突。
+    // jlayer 的 POM 误把 junit:junit:3.8.2 声明为 compile 依赖（实为测试依赖），
+    // 会在编译期拖进一条 junit 依赖链并访问 maven.neoforged.net 导致超时，排除之。
+    compileOnly("com.googlecode.soundlibs:jlayer:1.0.1.4") {
+        exclude group: 'junit', module: 'junit'
+    }
 
     // FML 的 MavenVersionAdapter 运行期需要 maven-artifact（解析 mods.toml 版本区间），
     // dev 运行 classpath 上的 maven-artifact 由 mahjong4j 的 POM 传递提供（见 runs.configureEach 的排除规则）。
 }
 
+// ---------------------------------------------------------------------------
+// 第三方软依赖（TLM / Patchouli）：不通过 Maven 拉取，改为引用 3-party/ 目录下
+// 手动下载的 jar。这样既避开 modrinth maven 坐标在本环境解析不可靠的问题，
+// 也避免在 build.gradle 里硬编码具体版本号/绝对路径。
+// ---------------------------------------------------------------------------
+def thirdPartyDir = layout.projectDirectory.dir('3-party')
+
+// 需要但缺失时：抛出一个可读的异常，附上两个模组的 Modrinth 下载链接，
+// 而不是让 javac 抛出一堆 "package ... does not exist" 的报错。
+def requireJar = { String name, String desc, String modrinthUrl, String hint ->
+    def candidates = thirdPartyDir.asFile.listFiles()?.findAll {
+        it.isFile() && it.name.endsWith('.jar') && it.name.startsWith(name)
+    } ?: []
+    if (candidates.isEmpty()) {
+        throw new GradleException(
+            "缺少第三方软依赖 jar：${desc}\n" +
+            "  请到 Modrinth 下载后放入 ${thirdPartyDir.asFile.absolutePath}/ 目录：\n" +
+            "  ${modrinthUrl}\n" +
+            "  ${hint}"
+        )
+    }
+    return candidates.first()
+}
+
+def tlmJar = requireJar(
+    'touhoulittlemaid',
+    'Touhou Little Maid (TLM)',
+    'https://modrinth.com/mod/touhou-little-maid',
+    '文件名形如 touhoulittlemaid-<版本>-neoforge+mc1.21.1.jar（兼容 NeoForge 1.21.1 的版本）'
+)
+
+def patchouliJar = requireJar(
+    'Patchouli',
+    'Patchouli（帕秋莉手册）',
+    'https://modrinth.com/mod/patchouli',
+    '文件名形如 Patchouli-1.21.1-<版本>-NEOFORGE.jar（NeoForge 1.21.1 版本）'
+)
+
+// Patchouli 的编译期 API 与开发环境运行时，均只指向本地 jar（不打包进 mod JAR）
+dependencies {
+    compileOnly files(patchouliJar)
+    runtimeOnly files(patchouliJar)
+}
+
 // TLM 仅参与编译：挂到 compileJava 的 classpath 上（detached 配置不会进入 sourceSets.compileClasspath，
 // 因此不会出现在 dev 运行时 classpath，也就不会被 FML 加载）
+// TLM jar 来自 3-party/ 目录（软依赖，不打包进 mod JAR；正式游玩由玩家自行安装 TLM）
 tasks.named('compileJava', JavaCompile).configure {
-    classpath += files("D:/Code/MurmolMod/local-maven/maven/modrinth/touhou-little-maid/1.5.3-neoforge+mc1.21.1/touhou-little-maid-1.5.3-neoforge+mc1.21.1.jar")
+    classpath += files(tlmJar)
 }
 
 neoForge {
@@ -113,13 +155,12 @@ tasks.withType(JavaCompile).configureEach {
 tasks.named('jar', Jar).configure {
     // TLM 类不打进 JAR（软依赖，由用户自装 TLM）
     exclude 'com/github/tartaricacid/**'
-    // 并入 Mahjong4j + jlayer（纯库，无类冲突风险，直接展开进 mod JAR）
+    // 并入 Mahjong4j（纯 Java 算法库，org/mahjong4j 无类冲突风险，直接展开进 mod JAR）
     from {
         configurations.runtimeClasspath.filter { it.name.startsWith('mahjong4j') }.collect { zipTree(it) }
     }
-    from {
-        configurations.runtimeClasspath.filter { it.name.startsWith('jlayer') }.collect { zipTree(it) }
-    }
+    // 注意：jlayer 不再用 zipTree 平铺展开（会导致 javazoom 包与其它 mod 内嵌的 jlayer
+    // 在 JPMS 模块层撞包崩溃），已改由 jarJar 机制作为嵌套依赖自动打入 JAR。
 }
 
 // IDE 的 Java 扩展（JDT LS）默认把 dev 运行的 mod 目录指向 bin/main（Eclipse 风格输出目录），
