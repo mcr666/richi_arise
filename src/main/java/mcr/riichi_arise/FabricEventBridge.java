@@ -55,6 +55,17 @@ public final class FabricEventBridge {
 		});
 
 		UseEntityCallback.EVENT.register((player, level, hand, target, hitResult) -> {
+			// 客户端不处理：实体标签（getTags）不向客户端同步，无法在客户端识别牌手代理；
+			// 且返回消费型结果会让 Fabric 客户端跳过原版发包，反而断开交互链路。
+			if (level.isClientSide())
+				return InteractionResult.PASS;
+			if (!(target instanceof net.minecraft.world.entity.Interaction interaction)
+					|| !interaction.getTags().contains("richi_hand"))
+				return InteractionResult.PASS;
+			// 客户端 interactAt 不消费时原版会回落重发一个无位置的 INTERACT 包；
+			// 只处理带命中位置的 INTERACT_AT 包，否则一次右键会被触发两次（选中→立即打出）。
+			if (hitResult == null)
+				return InteractionResult.PASS;
 			PlayerInteractEvent.EntityInteract event =
 					new PlayerInteractEvent.EntityInteract(level, player, target);
 			MahjongTicker.onEntityInteract(event);
