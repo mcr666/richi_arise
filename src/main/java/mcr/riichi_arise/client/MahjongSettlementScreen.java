@@ -418,9 +418,9 @@ public class MahjongSettlementScreen extends Screen {
 		return switch (tierRank()) {
 			case 4 -> net.minecraft.sounds.SoundEvents.TOTEM_USE; // 役满
 			case 3 -> net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE; // 三倍满
-			case 2 -> net.minecraft.sounds.SoundEvents.ANVIL_PLACE; // 倍满
+			case 2 -> net.minecraft.sounds.SoundEvents.ANVIL_LAND; // 倍满
 			case 1 -> net.minecraft.sounds.SoundEvents.SPLASH_POTION_BREAK; // 跳满
-			case 0 -> net.minecraft.sounds.SoundEvents.SLIME_BLOCK_PLACE; // 满贯（含流局满贯）
+			case 0 -> net.minecraft.sounds.SoundEvents.SLIME_SQUISH; // 满贯（含流局满贯）
 			default -> null;
 		};
 	}

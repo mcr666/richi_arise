@@ -1284,7 +1284,7 @@ public final class MahjongTableClient {
 			seat.setInvisible(true); // 不渲染（不再设 marker 位：marker 无碰撞箱 → 原版重力无法落定、骑乘点异常）
 			seat.setSilent(true);
 			seat.noPhysics = false; // 保留碰撞箱供 settleAvatars 用原版碰撞落定（载具有乘客时 aiStep 不自动落定）
-			seat.moveTo(pos.x, rideY, pos.z, yaw, 0.0f);
+			seat.absSnapTo(pos.x, rideY, pos.z, yaw, 0.0f);
 			seat.setOldPosAndRot();
 			level.addEntity(seat);
 		}
@@ -1340,7 +1340,7 @@ public final class MahjongTableClient {
 		if (player.isRemoved())
 			return;
 		if (avatar.standing()) {
-			player.moveTo(pos.x, player.getY(), pos.z, yaw, 0.0f);
+			player.absSnapTo(pos.x, player.getY(), pos.z, yaw, 0.0f);
 			player.setOldPosAndRot();
 			player.yBodyRot = yaw;
 			player.yBodyRotO = yaw;
@@ -1349,7 +1349,7 @@ public final class MahjongTableClient {
 			return;
 		}
 		net.minecraft.world.entity.decoration.ArmorStand st = avatar.seat();
-		st.moveTo(pos.x, st.getY(), pos.z, yaw, 0.0f);
+		st.absSnapTo(pos.x, st.getY(), pos.z, yaw, 0.0f);
 		st.setOldPosAndRot();
 		st.yBodyRot = yaw;
 		st.yBodyRotO = yaw;
@@ -2012,7 +2012,7 @@ public final class MahjongTableClient {
 			// 真实实体（掉落物/箭/生物等）撞 id——服务器实体包会顶掉本桌显示实体再触发重建，
 			// 表现为部分牌位反复"消失→错位重现"（单人/局域网共享同一计数器不会触发）。
 			entity.setId(--nextAvatarEntityId);
-			entity.moveTo(pos.x, pos.y, pos.z, yRot, 0);
+			entity.absSnapTo(pos.x, pos.y, pos.z, yRot, 0);
 			level.addEntity(entity);
 			return entity;
 		});

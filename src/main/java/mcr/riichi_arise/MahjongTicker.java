@@ -162,7 +162,7 @@ public class MahjongTicker {
 		if (event.loadedFromDisk() && !event.getLevel().isClientSide()
 				&& (event.getEntity().getType() == net.minecraft.world.entity.EntityType.ITEM_DISPLAY
 						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
-						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.INTERACTION)
+						|| event.getEntity().getType() == net.minecraft.world.entity.EntityTypes.INTERACTION)
 				&& event.getEntity().entityTags().contains("richi_display")) {
 			event.setCanceled(true);
 		}

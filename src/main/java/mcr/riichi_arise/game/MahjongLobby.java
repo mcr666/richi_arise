@@ -240,7 +240,7 @@ public final class MahjongLobby {
 			case MahjongLobbyPayloads.ACT_TAKEOVER_ON -> {
 				// 雀魂连接控制面板：开始连接 → 开启内网端口并由外部接管该桌
 				if (canManage(sp)) {
-					String err = mcr.riichi_arise.net.RichiNetManager.takeover(sp.getServer(),
+					String err = mcr.riichi_arise.net.RichiNetManager.takeover(sp.level().getServer(),
 							origin, mcr.riichi_arise.net.RichiNetConfig.SOURCE_CLIENT);
 					if (err != null)
 						sp.sendOverlayMessage(Component.literal("§c<雀魂连接>§r " + err));
@@ -755,7 +755,7 @@ public final class MahjongLobby {
 			}
 			net.minecraft.world.entity.Marker marker = new net.minecraft.world.entity.Marker(
 					net.minecraft.world.entity.EntityType.MARKER, level);
-			marker.moveTo(x, y, z);
+			marker.snapTo(x, y, z);
 			marker.setCustomName(net.minecraft.network.chat.Component.literal(RiichiBot.seatDisplayName(st, seat)));
 			marker.setCustomNameVisible(true);
 			marker.addTag("richi_ai_marker");
@@ -813,7 +813,7 @@ public final class MahjongLobby {
 
 	/** 管理权限：2 级权限（OP/单人作弊） */
 	public static boolean canManage(ServerPlayer sp) {
-		return sp.hasPermissions(2);
+		return sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
 	}
 
 	/**

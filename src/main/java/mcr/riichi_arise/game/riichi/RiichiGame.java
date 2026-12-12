@@ -1289,7 +1289,7 @@ public class RiichiGame {
 
 	/** 有可选动作时对本人播放一声拾取经验球音效（仅该玩家听得见，不公开） */
 	private void playOptionSound(ServerPlayer p) {
-		p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6f, 1.0f);
+		p.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.0f);
 	}
 
 	/**
@@ -1992,7 +1992,7 @@ public class RiichiGame {
 			var sound = switch (type) {
 				case CHII -> SoundEvents.PLAYER_BURP;
 				case PON -> SoundEvents.ENDERMAN_TELEPORT;
-				default -> SoundEvents.ANVIL_PLACE;
+				default -> SoundEvents.ANVIL_LAND;
 			};
 			level.playSound(null, c.x, c.y, c.z, sound, SoundSource.PLAYERS, 1.0f, 1.0f);
 		}
@@ -2195,7 +2195,7 @@ public class RiichiGame {
 			openCandidatePick(seat, true);
 			voiceEvent(seat, mcr.riichi_arise.voice.VoiceEvents.KAN);
 			Vec3 c = FengPanBlock.tableCenter(level, origin);
-			level.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.6f, 1.0f);
+			level.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 1.0f);
 			return;
 		}
 		int rinshan = wall.rinshanDraw();
@@ -2211,7 +2211,7 @@ public class RiichiGame {
 		voiceEvent(seat, mcr.riichi_arise.voice.VoiceEvents.KAN); // 天凤式角色语音：杠（暗杠/加杠/明杠统一在此）
 		// 杠音效：铁砧放置
 		Vec3 c = FengPanBlock.tableCenter(level, origin);
-		level.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.6f, 1.0f);
+		level.playSound(null, c.x, c.y, c.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6f, 1.0f);
 	}
 
 	// ==================================================================
@@ -3008,7 +3008,7 @@ public class RiichiGame {
 			for (int w : winnerSeats) {
 				ServerPlayer wp = st.playerOf(level, w);
 				if (wp != null)
-					wp.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+					wp.playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0f);
 			}
 		} else
 			level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -4316,7 +4316,7 @@ public class RiichiGame {
 	private void playHarp(int seat) {
 		ServerPlayer p = st.playerOf(level, seat);
 		if (p != null)
-			p.playNotifySound(SoundEvents.NOTE_BLOCK_HARP.value(), SoundSource.PLAYERS, 1.0f, 0.891f);
+			p.playSound(SoundEvents.NOTE_BLOCK_HARP.value(), 1.0f, 0.891f);
 	}
 
 	private void schedule(long delayTicks, Runnable task) {

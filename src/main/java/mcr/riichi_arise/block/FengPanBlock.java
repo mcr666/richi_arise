@@ -337,7 +337,7 @@ public class FengPanBlock extends Block {
 				.expandTowards(5, 4, 5).expandTowards(-5, 0, -5);
 		for (Entity e : level.getEntitiesOfClass(Entity.class, tableBox,
 				e -> e.getType() == EntityType.ITEM_DISPLAY || e.getType() == EntityType.TEXT_DISPLAY
-						|| e.getType() == EntityType.INTERACTION))
+						|| e.getType() == EntityTypes.INTERACTION))
 			e.discard();
 	}
 
@@ -641,8 +641,7 @@ public class FengPanBlock extends Block {
 							int dispSec = st.turnInLong ? longSec : shortSec;
 							boolean lastChance = st.turnInLong || st.longBank[st.turnSeat] <= 0;
 							if (lastChance && dispSec <= 3 && dispSec > 0)
-								p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HARP.value(),
-										net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 0.891f);
+								p.playSound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HARP.value(), 1.0f, 0.891f);
 						}
 					}
 					continue;
@@ -728,7 +727,7 @@ public class FengPanBlock extends Block {
 		tag.putFloat("height", 0.22f);
 		tag.putBoolean("response", true); // 响应右键交互
 		EntityType.loadEntityRecursive(tag, level, entity -> {
-			entity.moveTo(pos.x, pos.y, pos.z, 0, 0);
+			entity.absSnapTo(pos.x, pos.y, pos.z, 0, 0);
 			level.addFreshEntity(entity);
 			return entity;
 		});
@@ -762,7 +761,7 @@ public class FengPanBlock extends Block {
 		AABB box = AABB.encapsulatingFullBlocks(origin, farCorner).expandTowards(0, 1, 0)
 				.expandTowards(5, 4, 5).expandTowards(-5, 0, -5);
 		for (Entity e : level.getEntitiesOfClass(Entity.class, box,
-				e -> e.getType() == EntityType.INTERACTION && e.entityTags().contains(tag)))
+				e -> e.getType() == EntityTypes.INTERACTION && e.entityTags().contains(tag)))
 			e.discard();
 	}
 

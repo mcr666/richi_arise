@@ -45,7 +45,7 @@ public class PaipuListScreen extends Screen {
 	/** 服务端清单到达 */
 	public static void apply(String[] entries) {
 		latest = entries;
-		if (Minecraft.getInstance().screen instanceof PaipuListScreen s)
+		if (Minecraft.getInstance().gui.screen() instanceof PaipuListScreen s)
 			s.scroll = 0;
 	}
 

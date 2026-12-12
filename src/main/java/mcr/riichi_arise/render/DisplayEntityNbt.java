@@ -99,7 +99,7 @@ public final class DisplayEntityNbt {
 	 */
 	public static Entity spawn(Level level, CompoundTag nbt, Vec3 pos, float yRot) {
 		return EntityType.loadEntityRecursive(nbt, level, entity -> {
-			entity.moveTo(pos.x, pos.y, pos.z, yRot, 0);
+			entity.absSnapTo(pos.x, pos.y, pos.z, yRot, 0);
 			level.addFreshEntity(entity);
 			return entity;
 		});

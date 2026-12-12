@@ -638,7 +638,7 @@ public final class PaipuReplay {
 		if (event.getAction() != com.mojang.blaze3d.platform.InputConstants.PRESS || session == null)
 			return;
 		// 有 Screen 打开（如结算界面）时不接管键盘，避免 Esc 同时关闭结算与退出回放
-		if (Minecraft.getInstance().screen != null)
+		if (Minecraft.getInstance().gui.screen() != null)
 			return;
 		Session s = session;
 		switch (event.getKey()) {

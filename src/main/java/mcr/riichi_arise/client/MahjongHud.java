@@ -225,7 +225,7 @@ public class MahjongHud {
 	/** 选项面板显示时（无 Screen），吞掉数字键 1-9 的点击计数，防止 vanilla 同时切换快捷栏 */
 	@SubscribeEvent
 	public static void onClientTick(mcr.riichi_arise.event.client.ClientTickEvent.Pre event) {
-		if (Minecraft.getInstance().screen != null || buttons.isEmpty())
+		if (Minecraft.getInstance().gui.screen() != null || buttons.isEmpty())
 			return;
 		drainHotbarClicks();
 	}
@@ -243,7 +243,7 @@ public class MahjongHud {
 	@SubscribeEvent
 	public static void onKey(InputEvent.Key event) {
 		if (event.getAction() != com.mojang.blaze3d.platform.InputConstants.PRESS
-				|| Minecraft.getInstance().screen != null || buttons.isEmpty())
+				|| Minecraft.getInstance().gui.screen() != null || buttons.isEmpty())
 			return;
 		// Tab 叠加层打开时数字键 1/2 用于切换对局偏好，不触发选项
 		if (Minecraft.getInstance().options.keyPlayerList.isDown())

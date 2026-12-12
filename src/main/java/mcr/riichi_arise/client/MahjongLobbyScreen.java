@@ -46,7 +46,7 @@ public class MahjongLobbyScreen extends Screen {
 		MahjongLobbyPayloads.NetState state = MahjongLobbyPayloads.CLIENT_NET.get(origin.asLong());
 		if (state != null && state.takeover())
 			RichiNetScreen.open(origin);
-		else if (Minecraft.getInstance().screen == null)
+		else if (Minecraft.getInstance().gui.screen() == null)
 			open(origin);
 	}
 

@@ -144,11 +144,11 @@ public class MahjongSettingsPayloads {
 
 	/** 服务端：执行设置动作（gamerule 与端口开关需管理员权限），随后回发同步 */
 	private static void handleAction(ServerPlayer sp, SettingsAction msg) {
-		MinecraftServer server = sp.getServer();
+		MinecraftServer server = sp.level().getServer();
 		switch (msg.action()) {
 			case ACT_REQUEST_SYNC -> sendSync(sp);
 			case ACT_SET_GAMERULE -> {
-				if (!sp.hasPermissions(2))
+				if (!sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 					return;
 				boolean val = msg.flag() != 0;
 				if (msg.extra() == RULE_AUTO_NET) {
@@ -159,14 +159,14 @@ public class MahjongSettingsPayloads {
 				sendSync(sp);
 			}
 			case ACT_NET_START -> {
-				if (!sp.hasPermissions(2))
+				if (!sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 					return;
 				if (!RichiNetManager.isRunning())
 					RichiNetManager.start(server, RichiNetConfig.PORT, RichiNetConfig.BIND);
 				sendSync(sp);
 			}
 			case ACT_NET_STOP -> {
-				if (!sp.hasPermissions(2))
+				if (!sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 					return;
 				RichiNetManager.stop();
 				sendSync(sp);
@@ -197,14 +197,14 @@ public class MahjongSettingsPayloads {
 
 	/** 向收件人下发设置状态 */
 	public static void sendSync(ServerPlayer sp) {
-		MinecraftServer server = sp.getServer();
+		MinecraftServer server = sp.level().getServer();
 		SettingsSync sync = new SettingsSync(
 				server.getGameRules().getBoolean(RichiGameRules.AUTO_OPEN_NET_PORT),
 				RichiNetManager.isRunning(),
 				RichiNetManager.port(),
 				RichiNetManager.bind(),
 				RichiNetManager.connectionCount(),
-				sp.hasPermissions(2));
+				sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER));
 		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp, sync);
 	}
 
