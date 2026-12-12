@@ -110,10 +110,6 @@ public class MahjongWorldPanels {
 		else
 			MahjongPointDeltaScreen.renderWorldPanel(g);
 		g.flush();
-		if (!dumped) {
-			dumped = true;
-			dumpFbo(target);
-		}
 		mv.popMatrix();
 		RenderSystem.applyModelViewMatrix();
 		RenderSystem.setProjectionMatrix(prevProj, prevSort);
@@ -164,23 +160,6 @@ public class MahjongWorldPanels {
 		RenderSystem.enableCull();
 		RenderSystem.disableBlend();
 		pose.popPose();
-	}
-
-	/** 一次性 FBO 内容诊断导出（写 run/panel_dump.png 后关闭） */
-	private static boolean dumped;
-
-	private static void dumpFbo(TextureTarget target) {
-		try {
-			com.mojang.blaze3d.platform.NativeImage img =
-					new com.mojang.blaze3d.platform.NativeImage(fboW, fboH, false);
-			com.mojang.blaze3d.systems.RenderSystem.bindTexture(target.getColorTextureId());
-			img.downloadTexture(0, false);
-			img.flipY();
-			img.writeToFile(java.nio.file.Path.of("panel_dump.png"));
-			img.close();
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
 	}
 
 	/** 取（必要时重建）面板 FBO */
