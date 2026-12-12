@@ -3376,6 +3376,12 @@ public class RiichiGame {
 				return;
 		}
 		// 青金石和牌的精简点数变化界面：全员确认即刻推进（不等兜底倒计时）
+		// 终局结算（ended=true）：全员确认后只关闭界面，不走 proceedNext（不清桌、不续局）
+		if (ended) {
+			cancelSettleTask();
+			closeFinalSettlement();
+			return;
+		}
 		if (lazuriteDeltaPending) {
 			if (!lazuriteDeltaShown)
 				return; // 界面还没弹出，忽略提前到达的确认
@@ -3511,6 +3517,27 @@ public class RiichiGame {
 				MahjongSettlementPayload.sendTo(p, finalS);
 		}
 		sendToSpectators(p -> MahjongSettlementPayload.sendTo(p, finalS));
+		// 终局结算进入确认阶段：全员确认（或 30s 兜底）后统一下发关闭（终局不清桌、不续局）。
+		// 此前终局从不进入确认阶段、也不发 MODE_CLOSE，GUI 靠"确定"本地关闭，
+		// 叠加层/世界悬浮模式没有按钮，面板只能干等客户端兜底（表现为"无法消失"）
+		java.util.Arrays.fill(settleConfirmed, false);
+		settleWaiting = true;
+		settlePhase = 2;
+		settleTask = this::closeFinalSettlement;
+		schedule(30 * 20, settleTask);
+	}
+
+	/** 终局结算确认后/兜底到时：只关闭各家结算与点数变化界面（终局不清桌、不续局） */
+	private void closeFinalSettlement() {
+		settleWaiting = false;
+		settleTask = null;
+		closeAllSettlements();
+		for (int seat = 0; seat < pc(); seat++) {
+			ServerPlayer p = st.playerOf(level, seat);
+			if (p != null)
+				mcr.riichi_arise.network.MahjongPointDeltaPayload.sendClose(p);
+		}
+		sendToSpectators(mcr.riichi_arise.network.MahjongPointDeltaPayload::sendClose);
 	}
 
 	// ---- 结算数据工具 ----
