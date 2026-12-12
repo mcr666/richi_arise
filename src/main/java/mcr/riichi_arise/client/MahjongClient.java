@@ -90,10 +90,6 @@ public class MahjongClient {
 		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "settlement_overlay"),
 				(guiGraphics, partialTick) -> MahjongSettlementScreen.renderOverlay(guiGraphics));
-		// 报番语音资源包缺失提示：屏幕右下角一行小字（取代旧的聊天框提示）
-		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-				mcr.riichi_arise.RichiiAriseMod.MODID, "fan_voice_missing"),
-				(guiGraphics, partialTick) -> FanVoiceMissingOverlay.render(guiGraphics));
 	}
 
 	/** 报番语音资源包是否确认缺失（对局中的右下角提示依据） */

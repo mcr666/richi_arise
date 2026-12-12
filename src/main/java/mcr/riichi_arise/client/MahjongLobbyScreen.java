@@ -531,6 +531,12 @@ public class MahjongLobbyScreen extends Screen {
 				graphics.drawString(font, label, px + 2, ey + 2, opt.selected() ? 0xFFCC66 : 0xFFFFFF, false);
 			}
 		}
+
+		// 报番语音资源包缺失提示：界面右下角一行小字（状态由 MahjongClient 维护，F3+T 装好包后消失）
+		if (MahjongClient.fanVoiceMissing()) {
+			String tip = Component.translatable("message.riichi_arise.fan_voice_missing").getString();
+			graphics.drawString(font, tip, this.width - font.width(tip) - 6, this.height - 13, 0xFF9A9A9A, false);
+		}
 	}
 
 	/** 当前右键候选列表对应的设置行（无候选 / 行已重建时返回 null） */
