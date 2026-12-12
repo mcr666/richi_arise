@@ -38,10 +38,8 @@ public class MahjongClient {
 	private static final int CIRCLE_POINTS = 12;
 	/** 粒子圈半径（格） */
 	private static final double CIRCLE_RADIUS = 0.5;
-	/** 报番语音资源包下载/说明页（进游戏时缺包提示里给出的可点击链接） */
-	private static final String FAN_VOICE_PACK_URL = "https://github.com/mcr666/richi_arise/";
-	/** 本次进服是否已检查（只在进游戏时提示一次，断开重进重新检查） */
-	private static boolean fanPackChecked;
+	/** 报番语音资源包缺失状态（进世界延迟复查后确认；由 {@link FanVoiceMissingOverlay} 渲染） */
+	private static boolean fanVoiceMissing;
 	/** 本次进服第几次尝试检查（资源包可能在客户端登录后仍异步加载） */
 	private static int fanPackTries;
 	/** 提示前的等待 tick 数与最多尝试次数 */
@@ -92,28 +90,21 @@ public class MahjongClient {
 		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "settlement_overlay"),
 				(guiGraphics, partialTick) -> MahjongSettlementScreen.renderOverlay(guiGraphics));
+		// 报番语音资源包缺失提示：屏幕右下角一行小字（取代旧的聊天框提示）
+		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+				mcr.riichi_arise.RichiiAriseMod.MODID, "fan_voice_missing"),
+				(guiGraphics, partialTick) -> FanVoiceMissingOverlay.render(guiGraphics));
 	}
 
-	/**
-	 * 进游戏时提示：未安装报番语音资源包则发一条可点击的聊天提示（含 GitHub 链接）。
-	 * 报番语音完全由资源包提供，缺包时结算只按固定节奏显示役种、没有念白。
-	 */
-	private static void noticeMissingFanVoicePack(LocalPlayer player) {
-		if (mcr.riichi_arise.voice.VoiceCache.hasFanVoicePack())
-			return;
-		net.minecraft.network.chat.Component link = net.minecraft.network.chat.Component
-				.literal(FAN_VOICE_PACK_URL)
-				.withStyle(s -> s.withColor(net.minecraft.ChatFormatting.AQUA)
-						.withUnderlined(true)
-						.withClickEvent(new net.minecraft.network.chat.ClickEvent(
-								net.minecraft.network.chat.ClickEvent.Action.OPEN_URL, FAN_VOICE_PACK_URL))
-						.withHoverEvent(new net.minecraft.network.chat.HoverEvent(
-								net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
-								net.minecraft.network.chat.Component.literal("点击打开下载页面"))));
-		player.displayClientMessage(
-				net.minecraft.network.chat.Component.translatable("message.riichi_arise.fan_voice_missing")
-						.append(link),
-				false);
+	/** 报番语音资源包是否确认缺失（对局中的右下角提示依据） */
+	public static boolean fanVoiceMissing() {
+		return fanVoiceMissing;
+	}
+
+	/** 重新开始报番语音包检查（资源重载后调用：F3+T 装好包提示自动消失） */
+	public static void resetFanVoiceCheck() {
+		fanVoiceMissing = false;
+		fanPackTries = 0;
 	}
 
 	/** 平放麻将牌方块实体渲染器（按牌面代码渲染躺平的麻将牌） */
@@ -130,13 +121,15 @@ public class MahjongClient {
 		MahjongTableClient.tick(); // 牌桌发牌/倒牌动画调度（逐 tick 驱动）
 		MahjongSettlementScreen.tickDeferredOpen(); // 和牌语音播完后再展示结算界面
 		MahjongSettlementScreen.tickOverlay();     // 结算界面叠加层：计时/播报/自动确认（不打开 GUI 时）
+		MahjongSettlementScreen.tickWorld();       // 结算界面世界悬浮：计时/播报/自动确认（不打开 GUI 时）
 		MahjongPointDeltaScreen.tickWaiting(); // 点数变化界面"等待其他玩家"省略号动画与确认重发
+		MahjongPointDeltaScreen.tickWorld();   // 点数变化界面世界悬浮：动画计时与自动确认
 		MahjongPointDeltaOverlay.tick();       // 万象修罗左侧叠加层：动画计时与 1s 自动确认
 		Minecraft minecraft = Minecraft.getInstance();
 		LocalPlayer player = minecraft.player;
 		ClientLevel level = minecraft.level;
 		if (player == null || level == null) {
-			fanPackChecked = false; // 离开世界/未进游戏：下次进入时重新检查
+			fanVoiceMissing = false; // 离开世界/未进游戏：下次进入时重新检查
 			fanPackTries = 0;
 			handSwapSynced = false;
 			return;
@@ -145,15 +138,15 @@ public class MahjongClient {
 			handSwapSynced = true;
 			mcr.riichi_arise.network.MahjongSettingsPayloads.sendHandSwap(RichiConfig.SWAP_HAND_BUTTONS.get());
 		}
-		if (!fanPackChecked) {
+		if (fanPackTries <= FAN_PACK_CHECK_DELAY + FAN_PACK_CHECK_MAX_TRIES) {
 			fanPackTries++;
 			// 资源包在客户端登录后才异步加载完成：先等一段时间，再连续复查若干 tick，
-			// 只有始终找不到报番语音才提示，避免"装了却提示没装"
-			if (fanPackTries >= FAN_PACK_CHECK_DELAY && mcr.riichi_arise.voice.VoiceCache.hasFanVoicePack()) {
-				fanPackChecked = true; // 已装：静默
-			} else if (fanPackTries >= FAN_PACK_CHECK_DELAY + FAN_PACK_CHECK_MAX_TRIES) {
-				fanPackChecked = true; // 复查期满仍未找到：提示一次
-				minecraft.execute(() -> noticeMissingFanVoicePack(player));
+			// 只有始终找不到报番语音才置缺包状态（F3+T 装好包后自然消失），避免"装了却提示没装"
+			if (mcr.riichi_arise.voice.VoiceCache.hasFanVoicePack()) {
+				fanVoiceMissing = false;
+				fanPackTries = FAN_PACK_CHECK_DELAY + FAN_PACK_CHECK_MAX_TRIES + 1; // 已确认有包：停止复查
+			} else if (fanPackTries > FAN_PACK_CHECK_DELAY + FAN_PACK_CHECK_MAX_TRIES) {
+				fanVoiceMissing = true; // 复查期满仍未找到：置缺包状态
 			}
 		}
 		WinEffectClient.tick(); // 推进和牌特效时间线

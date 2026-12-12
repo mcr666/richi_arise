@@ -49,8 +49,12 @@ public class MahjongPointDeltaPayload {
 						return;
 					}
 					prepared = message;
-					// 万象修罗（fast）或客户端设置「结算界面停靠左侧」：走屏幕左侧叠加层，不弹出 GUI 界面
-					if (message.fast() || mcr.riichi_arise.RichiConfig.SETTLEMENT_OVERLAY.get())
+					// 客户端设置「结算界面样式」：FLOAT=点数变动面板也渲染到参战桌上空，不弹 GUI / 不走叠加层；
+					// LEFT=万象修罗（fast）与左对齐统一走屏幕左侧叠加层；CENTER=屏幕居中 GUI
+					var disp = mcr.riichi_arise.RichiConfig.SETTLEMENT_DISPLAY.get();
+					if (disp == mcr.riichi_arise.RichiConfig.SettlementDisplay.FLOAT)
+						mcr.riichi_arise.client.MahjongPointDeltaScreen.open(message);
+					else if (message.fast() || disp == mcr.riichi_arise.RichiConfig.SettlementDisplay.LEFT)
 						mcr.riichi_arise.client.MahjongPointDeltaOverlay.open(message);
 					else
 						mcr.riichi_arise.client.MahjongPointDeltaScreen.open(message);

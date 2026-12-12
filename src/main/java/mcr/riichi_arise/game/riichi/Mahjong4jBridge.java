@@ -396,6 +396,14 @@ public final class Mahjong4jBridge {
 				names.add(y.name());
 				han += open ? y.getKuisagari() : y.getHan();
 			}
+			// 岭上开花补判：mahjong4j 的 RinshankaihohResolver 要求手牌含杠子（kantsuCount > 0）才判定，
+			// 而拔北（三麻）不算副露、不构成杠子 → 拔北后的岭上自摸在库内永远判不出。
+			// flags.rinshan 为真（杠/拔北后岭上摸牌自摸）而役种列表缺失时手动补 1 翻；
+			// 带杠子的普通岭上开花由库正常给出，已存在则不重复计
+			if (flags.rinshan() && !names.contains(NormalYaku.RINSHANKAIHOH.name())) {
+				names.add(NormalYaku.RINSHANKAIHOH.name());
+				han += open ? NormalYaku.RINSHANKAIHOH.getKuisagari() : NormalYaku.RINSHANKAIHOH.getHan();
+			}
 			// 两立直替代立直（不叠加显示/计翻）：mahjong4j 的 DoubleReachResolver 要求
 			// isDoubleReach && isReach 同时成立，ReachResolver 又会因 isReach 再发一次 REACH，
 			// 导致双立直手牌列出「立直+两立直」。撤销多余的 REACH，并把 DOUBLE_REACH 补足为 2 翻

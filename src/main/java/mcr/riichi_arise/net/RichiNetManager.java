@@ -9,10 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
+import mcr.riichi_arise.block.FengPanBlock;
 import mcr.riichi_arise.game.MahjongLobby;
 import mcr.riichi_arise.game.MahjongTileNotation;
 import mcr.riichi_arise.game.RichiTableManager;
 import mcr.riichi_arise.game.RichiTableState;
+import mcr.riichi_arise.game.RichiTableSync;
 import mcr.riichi_arise.game.riichi.RiichiGame;
 
 import java.util.ArrayList;
@@ -130,6 +132,21 @@ public final class RichiNetManager {
 			return;
 		st.externalTakeover = false;
 		st.takeoverSource = "";
+		// 整桌投影（牌谱播放器局）：解除接管时清掉投影局，桌面回到空白等待状态
+		if (st.mirrorAll && server != null) {
+			ServerLevel level = null;
+			for (ServerLevel lvl : server.getAllLevels()) {
+				if (RichiTableManager.originsIn(lvl).contains(origin)) {
+					level = lvl;
+					break;
+				}
+			}
+			if (level != null) {
+				RichiTableManager.reset(level, origin);
+				FengPanBlock.setGameActive(level, origin, false);
+				RichiTableSync.broadcastGone(level, origin);
+			}
+		}
 		String key = key(origin);
 		TABLE_LINKS.remove(key);
 		if (netServer != null) {

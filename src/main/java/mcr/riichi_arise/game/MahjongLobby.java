@@ -34,6 +34,11 @@ public final class MahjongLobby {
 
 	/** C→S 动作分发（MahjongLobbyPayloads 调用；管理界面与队列交互共用） */
 	public static void handleAction(ServerPlayer sp, BlockPos origin, int action, int extra) {
+		handleAction(sp, origin, action, extra, "");
+	}
+
+	/** C→S 动作分发（含可选文本；text 仅 ACT_SET_AVATAR_SEAT 用 = 角色 id，空 = 旧协议角色下标） */
+	public static void handleAction(ServerPlayer sp, BlockPos origin, int action, int extra, String text) {
 		RichiTableState st = RichiTableManager.get(origin);
 		if (st == null)
 			return;
@@ -184,14 +189,13 @@ public final class MahjongLobby {
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_AVATAR_SEAT -> {
-				// extra = 座位<<16 | 角色索引（越界 = 还原为默认角色）；等待/终局阶段均可
+				// 双格式：text 非空 = 新格式（extra 低 16 位忽略，text = 角色 id）；否则旧格式「座位<<16 | 内置角色下标」。
+				// 越界/非法 = 还原为默认角色；等待/终局阶段均可
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING) {
 					int seat = extra >> 16;
-					int modeIdx = extra & 0xFFFF;
 					if (seat >= 0 && seat <= 3) {
-						st.aiAvatarModes[seat] = modeIdx >= 0 && modeIdx < MahjongLobby.AVATAR_MODES.length
-							? MahjongLobby.AVATAR_MODES[modeIdx]
-							: mcr.riichi_arise.game.riichi.AiCharacters.DEFAULT;
+						st.aiAvatarModes[seat] = mcr.riichi_arise.game.riichi.AiCharacters
+								.resolveSeatAvatar(extra, text);
 						st.avatarsDirty = true; // 角色变化：下次广播时重新解析
 						saveSettings(sp, origin, st);
 						broadcastSync(sp.serverLevel(), origin, st);
@@ -555,19 +559,50 @@ public final class MahjongLobby {
 	// ==================================================================
 
 	/**
-	 * 整桌投影中途接入：外部对局（如雀魂转播）接管整张牌桌，四家全部改由外部快照驱动。
-	 * 参战座位全部转为外部座位（取消 AI，手牌/牌河/副露由外部整体覆盖），会话坐在首个座位。
+	 * 整桌投影接入（牌谱播放器模式）：外部对局（如雀魂转播）接管整张牌桌，四家全部改由外部快照驱动。
+	 * 对局中 → 原地接管；等待/终局 → 直接开一局"外部投影局"（无需本地开局，桌面即自动播放器）。
+	 * 会话坐在首个座位。
 	 */
 	public static boolean externalJoinAll(ServerLevel level, BlockPos origin, String uuid, String name) {
 		RichiTableState st = RichiTableManager.get(origin);
-		if (st == null || st.phase != RichiTableState.PHASE_PLAYING)
+		if (st == null)
 			return false;
-		st.mirrorAll = true;
-		for (int s = 0; s < st.playerCount; s++) {
-			if (st.npcUuids.contains(st.players[s]))
-				continue; // Murmol NPC 等实体参牌者保持不动（只投影牌面）
-			st.aiSeat[s] = false;
+		if (st.phase == RichiTableState.PHASE_PLAYING) {
+			st.mirrorAll = true;
+			for (int s = 0; s < st.playerCount; s++) {
+				if (st.npcUuids.contains(st.players[s]))
+					continue; // Murmol NPC 等实体参牌者保持不动（只投影牌面）
+				st.aiSeat[s] = false;
+			}
+		} else {
+			// 等待/终局：开一局"投影局"——四席为 AI 占位（名字由外部快照覆盖），mirrorAll 下不发牌、不摸打
+			if (st.phase == RichiTableState.PHASE_FINISHED)
+				RichiTableManager.reset(level, origin); // 清上局残影与对局
+			RichiTableState st2 = RichiTableManager.getOrCreate(level, origin);
+			st2.queue.clear();
+			java.util.Arrays.fill(st2.endVotes, false);
+			for (int s = 0; s < st2.playerCount; s++) {
+				st2.players[s] = RiichiBot.aiUuid(s);
+				st2.aiSeat[s] = true;
+				st2.humanPlayers[s] = null;
+			}
+			st2.honba = 0;
+			java.util.Arrays.fill(st2.points, 0);
+			for (int seat = 0; seat < st2.playerCount; seat++)
+				st2.points[seat] = RichiTableState.startPoints(st2.playerCount);
+			java.util.Arrays.fill(st2.riichiSticks, 0);
+			java.util.Arrays.fill(st2.riichiRiverIdx, -1);
+			java.util.Arrays.fill(st2.handsExposed, RichiTableState.HAND_STAND);
+			st2.gameRoomType = st2.roomType;
+			st2.gameChaosMask = st2.chaosMask;
+			st2.mirrorAll = true; // 必须先置位：new RiichiGame → deal → resetHand 据此跳过本地发牌
+			RiichiGame game = new RiichiGame(level, origin, st2);
+			RichiTableManager.setGame(origin, game);
+			clearQueueDisplay(level, origin);
+			game.deal();
+			broadcastSync(level, origin, st2);
 		}
+		st = RichiTableManager.get(origin);
 		st.players[0] = uuid;
 		st.externalUuids.add(uuid);
 		st.mirrorUuids.add(uuid);

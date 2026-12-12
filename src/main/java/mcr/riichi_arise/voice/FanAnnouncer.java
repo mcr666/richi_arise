@@ -168,7 +168,8 @@ public final class FanAnnouncer {
 		List<String> files = activeFiles;
 		com.mojang.logging.LogUtils.getLogger().info("[voice] 报番开播 {}/{} {}",
 				idx + 1, files.size(), idx >= 0 && idx < files.size() ? files.get(idx) : "?");
-		revealSound();
+		// 打点音效统一由结算界面 tick 按「已显现条数」播放（MahjongSettlementScreen.playRevealSound），
+		// 这里不再重复播，否则语音模式下会响两声
 	}
 
 	/** 第 idx 条语音播完：最后一条有音频的条目播完即报番结束，其后无音频的条目一并显现 */
@@ -182,16 +183,6 @@ public final class FanAnnouncer {
 		List<String> files = activeFiles;
 		com.mojang.logging.LogUtils.getLogger().info("[voice] 报番播完 {}/{} {}",
 				idx + 1, files.size(), idx >= 0 && idx < files.size() ? files.get(idx) : "?");
-	}
-
-	/** 役种显现音效（模仿天凤报番的打点音；切回主线程播放） */
-	private static void revealSound() {
-		try {
-			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-			mc.execute(() -> mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
-					.forUI(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.5f)));
-		} catch (Throwable ignored) {
-		}
 	}
 
 	// —— 结算界面读取 ——

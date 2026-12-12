@@ -99,8 +99,12 @@ public class MahjongLobbyPayloads {
 		}
 	}
 
-	/** C→S 操作：action 见 ACT_*，extra = 座位（ADD_AI/REMOVE_AI/KICK 用） */
-	public record ActionMessage(long originPacked, int action, int extra) implements CustomPacketPayload {
+	/** C→S 操作：action 见 ACT_*，extra = 座位（ADD_AI/REMOVE_AI/KICK 用）；text 仅 ACT_SET_AVATAR_SEAT 使用（角色 id，空 = 旧协议角色下标） */
+	public record ActionMessage(long originPacked, int action, int extra, String text) implements CustomPacketPayload {
+		public ActionMessage(long originPacked, int action, int extra) {
+			this(originPacked, action, extra, "");
+		}
+
 		public static final Type<ActionMessage> TYPE = new Type<>(
 				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_action"));
 
@@ -109,8 +113,10 @@ public class MahjongLobbyPayloads {
 					buf.writeLong(msg.originPacked());
 					buf.writeVarInt(msg.action());
 					buf.writeVarInt(msg.extra());
+					buf.writeUtf(msg.text() == null ? "" : msg.text(), 64);
 				},
-				(RegistryFriendlyByteBuf buf) -> new ActionMessage(buf.readLong(), buf.readVarInt(), buf.readVarInt()));
+				(RegistryFriendlyByteBuf buf) -> new ActionMessage(buf.readLong(), buf.readVarInt(), buf.readVarInt(),
+						buf.readUtf(64)));
 
 		@Override
 		public Type<ActionMessage> type() {
@@ -122,7 +128,7 @@ public class MahjongLobbyPayloads {
 				context.enqueueWork(() -> {
 					if (context.player() instanceof net.minecraft.server.level.ServerPlayer sp)
 						MahjongLobby.handleAction(sp, BlockPos.of(message.originPacked()),
-								message.action(), message.extra());
+								message.action(), message.extra(), message.text());
 				});
 			}
 		}

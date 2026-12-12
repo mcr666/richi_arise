@@ -286,6 +286,9 @@ public class RiichiGame {
 		return handIndex % pc();
 	}
 
+	/** 开局 deal 期间置位：resetHand 暂不写 S 行（等 gameStart 写完再补，保证牌谱 G → S 顺序） */
+	private boolean deferHandStartLog;
+
 	/** 开局/下一局：重建牌山、清各家手牌区、发 4×13 理牌（点数与立直棒跨局保留，长考银行回满）。
 	 *  首局（deal）同时为 AI 座位生成随机形态形象。 */
 	public void deal() {
@@ -295,7 +298,9 @@ public class RiichiGame {
 		// 客户端开局即渲染本局角色，避免先显示上一局角色、发牌后才切换
 		st.phase = RichiTableState.PHASE_PLAYING;
 		FengPanBlock.resolveAvatars(level, st); // 角色解析同时分配各 AI 流派
+		deferHandStartLog = true; // S 行延后到 G 行之后写（牌谱解析要求 G 在前）
 		resetHand();
+		deferHandStartLog = false;
 		// 角色重解析后刷新 AI 结算名——否则名字停留在构造时的旧角色
 		for (int s = 0; s < 4; s++)
 			if (ps[s].ai && !(st.players[s] != null && st.npcUuids.contains(st.players[s])))
@@ -304,6 +309,9 @@ public class RiichiGame {
 		for (int i = 0; i < 4; i++)
 			names[i] = i < pc() ? ps[i].name : "-"; // 三麻第 4 席占位（G 行固定 4 席位）
 		MahjongGameLog.gameStart(level, origin, totalHands, names, st.points);
+		// 开局快照 S 行（已延至此处，保证 G → S 顺序）
+		if (!lazuriteMode || !swapEnabled)
+			logHandStart();
 		// 开局标题（每位参与者屏幕中央弹出）推给座位 0..pc()-1
 		pushRoomTitle();
 	}
@@ -461,7 +469,7 @@ public class RiichiGame {
 		// S 行：开局快照（回放用，末段 = 王牌区岭上 4 张）
 		// 青金石之间：换牌会改变手牌，快照延后到换牌完成后补写（见 executeSwap），避免回放看到换牌前手牌
 		// 关闭换牌（大厅设置 swap）时没有换牌，仍按普通开局记录
-		if (!lazuriteMode || !swapEnabled)
+		if (!deferHandStartLog && (!lazuriteMode || !swapEnabled))
 			logHandStart();
 		writeBack();
 		st.phase = RichiTableState.PHASE_PLAYING;

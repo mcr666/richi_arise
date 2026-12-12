@@ -54,9 +54,17 @@ public class PaipuPayload {
 
 		public static void handleData(final Data message, final IPayloadContext context) {
 			if (context.flow() == PacketFlow.CLIENTBOUND) {
-				context.enqueueWork(() -> mcr.riichi_arise.client.PaipuReplay.open(message.originPacked(),
+				context.enqueueWork(() -> {
+					// 列表点击 → 详情界面；其余（回放内请求/雀魂/本地）直接开回放
+					if (mcr.riichi_arise.client.PaipuDetailScreen.consumePending()) {
+						mcr.riichi_arise.client.PaipuDetailScreen.apply(message.originPacked(),
+								message.content(), message.gameIdx());
+						return;
+					}
+					mcr.riichi_arise.client.PaipuReplay.open(message.originPacked(),
 							message.content(), mcr.riichi_arise.client.PaipuReplay.consumePendingFromList(),
-							message.gameIdx()));
+							message.gameIdx());
+				});
 			}
 		}
 	}

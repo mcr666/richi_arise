@@ -26,8 +26,11 @@ public final class VoicePackReloadHandler {
 			public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resourceManager,
 					ProfilerFiller prepareProfiler, ProfilerFiller reloadProfiler, Executor backgroundExecutor,
 					Executor gameExecutor) {
-				// 只失效缓存，不在这里扫描：重载完成后首次访问（打开语音界面）再重建索引
+				// 只失效缓存，不在这里扫描：重载完成后首次访问（打开语音界面 / 渲染 AI 形象）再重建索引
 				VoiceCache.invalidate();
+				AiSkins.invalidate();
+				// 重载后重新检查报番语音资源包（装好包 F3+T 后右下角缺包提示自动消失）
+				MahjongClient.resetFanVoiceCheck();
 				return barrier.<Void>wait(null);
 			}
 		});

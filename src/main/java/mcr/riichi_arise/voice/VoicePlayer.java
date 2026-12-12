@@ -79,8 +79,8 @@ public final class VoicePlayer {
 	public static void play(String charId, VoiceEvents ev, Vec3 source, Runnable onDone) {
 		if (charId == null || charId.isEmpty())
 			return;
-		// 世界播报：超出可听半径直接不播（与 MC 普通音效一致，也省去开流/解码）
-		if (source != null && worldGain(source) <= 0.01)
+		// 世界播报：超出可听半径或游戏声音静音直接不播（与 MC 普通音效一致，也省去开流/解码）
+		if (worldGain(source) * mcVolume() <= 0.01)
 			return;
 		InputStream in = VoiceCache.open(charId, ev);
 		if (in == null && ev == VoiceEvents.DRICH) {
@@ -135,7 +135,7 @@ public final class VoicePlayer {
 	public static boolean enqueueOrSkip(String charId, String fanKey, Vec3 source, Runnable onStart, Runnable onDone) {
 		if (charId == null || charId.isEmpty() || fanKey == null || fanKey.isEmpty())
 			return false;
-		if (source != null && worldGain(source) <= 0.01)
+		if (worldGain(source) * mcVolume() <= 0.01)
 			return false;
 		InputStream in = VoiceCache.openFan(charId, fanKey);
 		if (in == null)
@@ -174,7 +174,7 @@ public final class VoicePlayer {
 	public static void playConcurrent(String charId, VoiceEvents ev, Vec3 source) {
 		if (charId == null || charId.isEmpty())
 			return;
-		if (source != null && worldGain(source) <= 0.01)
+		if (worldGain(source) * mcVolume() <= 0.01)
 			return;
 		InputStream in = VoiceCache.open(charId, ev);
 		if (in == null) {
@@ -220,6 +220,8 @@ public final class VoicePlayer {
 			for (;;) {
 				if (generation != gen)
 					return;
+				if (!awaitResume(() -> generation != gen))
+					return; // 暂停期间被新播放取代
 				Header header = bitstream.readFrame();
 				if (header == null)
 					break;
@@ -239,8 +241,10 @@ public final class VoicePlayer {
 					out.write(toBytes(samples, len, gain), 0, len * 2);
 				bitstream.closeFrame();
 			}
-			if (out != null && generation == gen)
+			if (out != null && generation == gen) {
+				awaitResume(() -> generation != gen);
 				out.drain();
+			}
 		} finally {
 			if (out != null) {
 				try {
@@ -380,6 +384,8 @@ public final class VoicePlayer {
 			for (;;) {
 				if (cancelled(job))
 					return false;
+				if (!awaitResume(() -> cancelled(job)))
+					return false; // 暂停期间被取代/报番被清
 				Header header = bitstream.readFrame();
 				if (header == null)
 					break;
@@ -395,8 +401,10 @@ public final class VoicePlayer {
 				bitstream.closeFrame();
 			}
 			SourceDataLine out = line;
-			if (out != null && !cancelled(job))
+			if (out != null && !cancelled(job)) {
+				awaitResume(() -> cancelled(job));
 				out.drain();
+			}
 			return !cancelled(job);
 		} finally {
 			try {
@@ -444,8 +452,35 @@ public final class VoicePlayer {
 				&& a.getChannels() == b.getChannels();
 	}
 
-	private static void closeLine() {
-		SourceDataLine l = line;
+	/** MC 暂停界面（单人 Esc）是否打开；多人不暂停，与原版音效行为一致 */
+	private static boolean mcPaused() {
+		try {
+			Minecraft mc = Minecraft.getInstance();
+			return mc != null && mc.isPaused();
+		} catch (Throwable t) {
+			return false;
+		}
+	}
+
+	/**
+	 * MC 暂停期间挂起解码（原版音效此时静音，语音同步冻结，恢复后从原位置继续）。
+	 * 每 50ms 轮询一次；{@code cancelled} 返回 true 时立即中止并返回 false。
+	 */
+	private static boolean awaitResume(java.util.function.BooleanSupplier cancelled) {
+		while (mcPaused()) {
+			if (cancelled.getAsBoolean())
+				return false;
+			try {
+				Thread.sleep(50);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static void closeLine() {		SourceDataLine l = line;
 		line = null;
 		if (l == null)
 			return;
@@ -467,6 +502,22 @@ public final class VoicePlayer {
 	}
 
 	/**
+	 * 原版声音通路音量：主音量 × 玩家分类音量。角色语音虽经 Java Sound 播放（不走 OpenAL），
+	 * 但增益跟随游戏内声音设置——游戏声音关闭/调低时语音同步静音，与对局音效一致。
+	 */
+	private static double mcVolume() {
+		try {
+			var opts = Minecraft.getInstance().options;
+			if (opts == null)
+				return 1.0;
+			return opts.getSoundSourceVolume(net.minecraft.sounds.SoundSource.MASTER)
+					* opts.getSoundSourceVolume(net.minecraft.sounds.SoundSource.PLAYERS);
+		} catch (Throwable t) {
+			return 1.0;
+		}
+	}
+
+	/**
 	 * 世界播报增益（与 MC 音效一致）：音源到本地听者眼睛的距离线性衰减，16 格外静音。
 	 * source 为 null 或本地无玩家实体时按满音量（用于非世界场景）。
 	 */
@@ -483,9 +534,9 @@ public final class VoicePlayer {
 		return 1.0 - dist / SOUND_RANGE;
 	}
 
-	/** short[]（PCM 小端有符号）→ byte[]，供 SourceDataLine.write；按 {@link RichiConfig#VOICE_VOLUME} 与距离增益应用音量 */
+	/** short[]（PCM 小端有符号）→ byte[]，供 SourceDataLine.write；按 {@link RichiConfig#VOICE_VOLUME}、距离增益与原版声音设置（主音量×玩家分类）应用音量 */
 	private static byte[] toBytes(short[] s, int len, double distanceGain) {
-		double gain = RichiConfig.VOICE_VOLUME.get().doubleValue() * distanceGain;
+		double gain = RichiConfig.VOICE_VOLUME.get().doubleValue() * distanceGain * mcVolume();
 		byte[] b = new byte[len * 2];
 		for (int i = 0; i < len; i++) {
 			short v = s[i];

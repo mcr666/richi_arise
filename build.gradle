@@ -4,7 +4,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.141'
 }
 
-version = '1.0.7'
+version = '1.1.0'
 base.archivesName = "riichi_arise"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -60,14 +60,15 @@ dependencies {
 
     // FML 的 MavenVersionAdapter 运行期需要 maven-artifact（解析 mods.toml 版本区间），
     // dev 运行 classpath 上的 maven-artifact 由 mahjong4j 的 POM 传递提供（见 runs.configureEach 的排除规则）。
+
 }
 
 // ---------------------------------------------------------------------------
-// 第三方软依赖（TLM / Patchouli）：不通过 Maven 拉取，改为引用 3-party/ 目录下
+// 第三方软依赖（TLM / Patchouli）：不通过 Maven 拉取，改为引用 libs/ 目录下
 // 手动下载的 jar。这样既避开 modrinth maven 坐标在本环境解析不可靠的问题，
 // 也避免在 build.gradle 里硬编码具体版本号/绝对路径。
 // ---------------------------------------------------------------------------
-def thirdPartyDir = layout.projectDirectory.dir('3-party')
+def thirdPartyDir = layout.projectDirectory.dir('libs')
 
 // 需要但缺失时：抛出一个可读的异常，附上两个模组的 Modrinth 下载链接，
 // 而不是让 javac 抛出一堆 "package ... does not exist" 的报错。
