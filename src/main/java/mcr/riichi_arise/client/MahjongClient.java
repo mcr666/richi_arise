@@ -56,7 +56,23 @@ public class MahjongClient {
 			ItemProperties.register(
 					MahjongItems.MAHJONG_TILE.get(),
 					ResourceLocation.withDefaultNamespace("code"),
-					(stack, level, entity, seed) -> MahjongTileItem.getCode(stack));
+					// 1.21.1 的 ClampedItemPropertyFunction 默认 call 会把返回值钳到 0..1；
+					// 牌面代码是 0..36 的离散整数，必须覆写 call 绕过钳制，否则所有牌都会退化到 0/1。
+					new net.minecraft.client.renderer.item.ClampedItemPropertyFunction() {
+						@Override
+						public float unclampedCall(net.minecraft.world.item.ItemStack stack,
+								net.minecraft.client.multiplayer.ClientLevel level,
+								net.minecraft.world.entity.LivingEntity entity, int seed) {
+							return MahjongTileItem.getCode(stack);
+						}
+
+						@Override
+						public float call(net.minecraft.world.item.ItemStack stack,
+								net.minecraft.client.multiplayer.ClientLevel level,
+								net.minecraft.world.entity.LivingEntity entity, int seed) {
+							return unclampedCall(stack, level, entity, seed);
+						}
+					});
 			// 玻璃之间：透明牌标记（模型包装据此只替换侧面/背面贴图，牌面仍用共用模型）
 			ItemProperties.register(
 					MahjongItems.MAHJONG_TILE.get(),
