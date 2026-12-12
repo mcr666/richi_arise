@@ -23,3 +23,6 @@ logs/
 __pycache__/
 *.pyc
 tools/richinet_bridge/ms.jsonl
+
+# 文档不入库（本地保留）
+docs/
