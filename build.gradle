@@ -1,145 +1,20 @@
 plugins {
-    // 注意：不能加 'eclipse' 插件——MDG2 的 EclipseIntegration 会据此把 dev 运行时
-    // 的 mod 目录指到 bin/main（Eclipse 输出目录），残留旧类导致崩溃/启动失败
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    id 'maven-publish'
 }
 
-version = '1.0.7'
-base.archivesName = "riichi_arise"
-
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+version = project.property('version')
+group = project.property('group')
+base.archivesName = 'riichi_arise'
 
 repositories {
-    maven {
-        // 阿里云公共镜像：优先走国内节点拉取依赖
-        url = "https://maven.aliyun.com/repository/public"
-    }
-    maven {
-        // Maven Central：jlayer（mp3 解码，天凤式角色语音用 Java Sound 播放）
-        url = "https://repo1.maven.org/maven2"
-    }
-    maven {
-        // TLM（Touhou Little Maid）软依赖
-        url = "https://api.modrinth.com/maven"
-    }
-    maven {
-        // JitPack：Mahjong4j（日麻和牌判定库）
-        url = "https://jitpack.io/"
-    }
-    maven {
-        // Patchouli（帕秋莉手册）：手册联动的编译期 API 与开发环境运行时
-        url = "https://maven.blamejared.com/"
-    }
+    mavenCentral()
+    // mahjong4j 在 JitPack；其余依赖由 Loom 自动加入
+    maven { url = 'https://jitpack.io' }
 }
 
-dependencies {
-    // Mahjong4j：和牌/役种判定（纯 Java 库，打包时并入 mod JAR）
-    // 其 POM 误把 maven-gpg-plugin 声明为依赖，拖进整条 maven 2.2.1 依赖链；
-    // 其中 maven-artifact-manager 与 FML 运行期需要的 maven-artifact 构成 JPMS 分裂包
-    // （org/apache/maven/artifact/resolver 同时存在于两个 jar），导致开发环境启动崩溃，全部排除
-    implementation("com.github.mahjong4j:mahjong4j:0.3.2") {
-        exclude group: 'org.apache.maven.plugins'
-        exclude group: 'org.apache.maven'
-    }
-
-    // jlayer：mp3 解码（天凤式角色语音用 Java Sound 直播）。
-    // 必须用 jarJar（jar-in-jar 嵌套打包）而不是平铺展开：若用 zipTree 把 javazoom 类
-    // 平铺进 mod JAR，NeoForge 的 JPMS 模块层会把它当作本 mod 对外导出的包，与其它
-    // 也内嵌 jlayer 的 mod（如 Ad Astra）在解析时撞包，报 ResolutionException 崩溃。
-    // jarJar 会把 jlayer 作为 META-INF/jarjar 下的嵌套依赖，正确隔离、不对外导出。
-    jarJar "com.googlecode.soundlibs:jlayer:1.0.1.4"
-
-    // jarJar 依赖不会出现在 compileJava 的编译 classpath 上（它只负责运行时打包），
-    // 因此这里额外用 compileOnly 提供编译期需要的 javazoom.jl.decoder 类；
-    // compileOnly 不进运行时、也不打进出厂 JAR，与 jarJar 的嵌套打包互不冲突。
-    // jlayer 的 POM 误把 junit:junit:3.8.2 声明为 compile 依赖（实为测试依赖），
-    // 会在编译期拖进一条 junit 依赖链并访问 maven.neoforged.net 导致超时，排除之。
-    compileOnly("com.googlecode.soundlibs:jlayer:1.0.1.4") {
-        exclude group: 'junit', module: 'junit'
-    }
-
-    // FML 的 MavenVersionAdapter 运行期需要 maven-artifact（解析 mods.toml 版本区间），
-    // dev 运行 classpath 上的 maven-artifact 由 mahjong4j 的 POM 传递提供（见 runs.configureEach 的排除规则）。
-}
-
-// ---------------------------------------------------------------------------
-// 第三方软依赖（TLM / Patchouli）：不通过 Maven 拉取，改为引用 3-party/ 目录下
-// 手动下载的 jar。这样既避开 modrinth maven 坐标在本环境解析不可靠的问题，
-// 也避免在 build.gradle 里硬编码具体版本号/绝对路径。
-// ---------------------------------------------------------------------------
-def thirdPartyDir = layout.projectDirectory.dir('3-party')
-
-// 需要但缺失时：抛出一个可读的异常，附上两个模组的 Modrinth 下载链接，
-// 而不是让 javac 抛出一堆 "package ... does not exist" 的报错。
-def requireJar = { String name, String desc, String modrinthUrl, String hint ->
-    def candidates = thirdPartyDir.asFile.listFiles()?.findAll {
-        it.isFile() && it.name.endsWith('.jar') && it.name.startsWith(name)
-    } ?: []
-    if (candidates.isEmpty()) {
-        throw new GradleException(
-            "缺少第三方软依赖 jar：${desc}\n" +
-            "  请到 Modrinth 下载后放入 ${thirdPartyDir.asFile.absolutePath}/ 目录：\n" +
-            "  ${modrinthUrl}\n" +
-            "  ${hint}"
-        )
-    }
-    return candidates.first()
-}
-
-def tlmJar = requireJar(
-    'touhoulittlemaid',
-    'Touhou Little Maid (TLM)',
-    'https://modrinth.com/mod/touhou-little-maid',
-    '文件名形如 touhoulittlemaid-<版本>-neoforge+mc1.21.1.jar（兼容 NeoForge 1.21.1 的版本）'
-)
-
-def patchouliJar = requireJar(
-    'Patchouli',
-    'Patchouli（帕秋莉手册）',
-    'https://modrinth.com/mod/patchouli',
-    '文件名形如 Patchouli-1.21.1-<版本>-NEOFORGE.jar（NeoForge 1.21.1 版本）'
-)
-
-// Patchouli 的编译期 API 与开发环境运行时，均只指向本地 jar（不打包进 mod JAR）
-dependencies {
-    compileOnly files(patchouliJar)
-    runtimeOnly files(patchouliJar)
-}
-
-// TLM 仅参与编译：挂到 compileJava 的 classpath 上（detached 配置不会进入 sourceSets.compileClasspath，
-// 因此不会出现在 dev 运行时 classpath，也就不会被 FML 加载）
-// TLM jar 来自 3-party/ 目录（软依赖，不打包进 mod JAR；正式游玩由玩家自行安装 TLM）
-tasks.named('compileJava', JavaCompile).configure {
-    classpath += files(tlmJar)
-}
-
-neoForge {
-    version = "21.1.232"
-
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-        }
-
-        configureEach {
-            systemProperty 'forge.logging.markers', 'REGISTRIES'
-            logLevel = org.slf4j.event.Level.DEBUG
-            // 纯库依赖需显式加入 dev 运行时 classpath（MDG 默认不把 runtimeClasspath 写入 legacyClasspath）
-            def addRuntimeDep = { String notation ->
-                additionalRuntimeClasspathConfiguration.dependencies.add(dependencies.create(notation))
-            }
-            addRuntimeDep "com.github.mahjong4j:mahjong4j:0.3.2"
-            addRuntimeDep "com.googlecode.soundlibs:jlayer:1.0.1.4"
-            // mahjong4j 的 POM 误引 maven-gpg-plugin，拖进 maven-artifact-manager-2.2.1，
-            // 其 org/apache/maven/artifact/resolver 包与 maven-artifact 构成 JPMS 分裂包，
-            // 导致 FML 的 MavenVersionAdapter 加载类失败（启动崩溃），排除之
-            additionalRuntimeClasspathConfiguration.exclude group: 'org.apache.maven', module: 'maven-artifact-manager'
-            additionalRuntimeClasspathConfiguration.exclude group: 'org.apache.maven.plugins', module: 'maven-gpg-plugin'
-        }
-    }
+loom {
+    accessWidenerPath = file("src/main/resources/riichi_arise.accesswidener")
 
     mods {
         riichi_arise {
@@ -148,34 +23,60 @@ neoForge {
     }
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
-}
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // 使用 Mojang 官方映射：源项目（NeoForge）即基于 Mojmap，保持纯逻辑代码原样复制，
+    // 便于两侧 cherry-pick；Loom 会在运行时重映射到 Yarn/混淆名。
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
-tasks.named('jar', Jar).configure {
-    // TLM 类不打进 JAR（软依赖，由用户自装 TLM）
-    exclude 'com/github/tartaricacid/**'
-    // 并入 Mahjong4j（纯 Java 算法库，org/mahjong4j 无类冲突风险，直接展开进 mod JAR）
-    from {
-        configurations.runtimeClasspath.filter { it.name.startsWith('mahjong4j') }.collect { zipTree(it) }
+    // mahjong4j：和牌/役判定库。POM 误引 maven-gpg-plugin 会拖入 maven 2.2.1 依赖链，必须排除。
+    implementation("com.github.mahjong4j:mahjong4j:0.3.2") {
+        exclude group: 'org.apache.maven.plugins'
+        exclude group: 'org.apache.maven'
     }
-    // 注意：jlayer 不再用 zipTree 平铺展开（会导致 javazoom 包与其它 mod 内嵌的 jlayer
-    // 在 JPMS 模块层撞包崩溃），已改由 jarJar 机制作为嵌套依赖自动打入 JAR。
+    include("com.github.mahjong4j:mahjong4j:0.3.2") {
+        exclude group: 'org.apache.maven.plugins'
+        exclude group: 'org.apache.maven'
+    }
+
+    // jlayer：mp3 解码。Fabric 用 jar-in-jar 隔离，不平铺进 mod JAR；
+    // POM 误把 junit 声明为 compile 依赖，排除之。
+    implementation("com.googlecode.soundlibs:jlayer:1.0.1.4") {
+        exclude group: 'junit', module: 'junit'
+    }
+    include("com.googlecode.soundlibs:jlayer:1.0.1.4") {
+        exclude group: 'junit', module: 'junit'
+    }
 }
 
-// IDE 的 Java 扩展（JDT LS）默认把 dev 运行的 mod 目录指向 bin/main（Eclipse 风格输出目录），
-// 那边不会同步 src/main/resources，类也常是旧的，导致"改了没生效"。这里在每次 classes 结束后
-// 把最新产物（类 + 资源）镜像到 bin/main，让这种启动方式也能拿到最新内容。
-tasks.register('syncBinMain', Sync) {
-    from sourceSets.main.output
-    into layout.projectDirectory.dir('bin/main')
-}
-tasks.named('classes').configure {
-    finalizedBy 'syncBinMain'
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
 }
 
-// 报番语音资源包：源码在 resourcepacks/riichi_arise_fan_voice/，打成可直接放进原版 resourcepacks 目录的 zip。
-// mod JAR 不再包含报番音频（吃碰杠等 act 语音仍随 mod 打包）。
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    inputs.property "projectName", project.name
+    from("LICENSE") {
+        rename { "${it}_${project.name}" }
+    }
+}
+
+// 报番语音资源包：仅打 Zip，与 NeoForge 版保持一致
 tasks.register('fanVoicePack', Zip) {
     group = 'build'
     description = '打包报番语音资源包到 build/resourcepacks/riichi_arise_fan_voice.zip'
@@ -185,4 +86,12 @@ tasks.register('fanVoicePack', Zip) {
 }
 tasks.named('build').configure {
     dependsOn 'fanVoicePack'
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            from components.java
+        }
+    }
 }

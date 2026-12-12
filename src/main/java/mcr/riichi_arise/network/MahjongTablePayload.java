@@ -12,7 +12,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 
@@ -327,7 +327,7 @@ public class MahjongTablePayload {
 			if (AvatarPinCache.remember(avatarIds[i], f, n, s)) {
 				// 客户端缓存溢出已整体清空：通知服务端重发全部真值
 				AvatarPinCache.clear();
-				net.neoforged.neoforge.network.PacketDistributor.sendToServer(new ResetAvatarPins());
+				mcr.riichi_arise.fabric.PacketDistributor.sendToServer(new ResetAvatarPins());
 			}
 			avatarForms[i] = f.isEmpty() ? AvatarPinCache.form(avatarIds[i]) : f;
 			avatarNames[i] = n.isEmpty() ? AvatarPinCache.name(avatarIds[i]) : n;

@@ -10,7 +10,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.loading.FMLPaths;
+import net.fabricmc.loader.api.FabricLoader;
 
 /**
  * 客户端本地牌谱库（游戏根目录/richi/*.log，按桌一文件，文件名与服务端一致 x_y_z.log）。
@@ -26,7 +26,7 @@ public final class PaipuLocal {
 
 	/** 本地牌谱目录：游戏根目录/riichi_arise */
 	public static Path dir() {
-		return FMLPaths.GAMEDIR.get().resolve("riichi_arise");
+		return FabricLoader.getInstance().getGameDir().resolve("riichi_arise");
 	}
 
 	/** 列出本地牌谱（.log，按修改时间倒序） */

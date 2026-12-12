@@ -1,7 +1,7 @@
 package mcr.riichi_arise.client.particle;
 
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.api.distmarker.Dist;
+import mcr.riichi_arise.event.OnlyIn;
+import mcr.riichi_arise.event.Dist;
 
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.client.particle.TextureSheetParticle;

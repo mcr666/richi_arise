@@ -3,11 +3,11 @@ package mcr.riichi_arise.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
+import mcr.riichi_arise.event.Dist;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.client.ClientTickEvent;
+import mcr.riichi_arise.event.client.InputEvent;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.game.RichiTableState;

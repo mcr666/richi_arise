@@ -2,7 +2,9 @@
   "required": true,
   "package": "mcr.riichi_arise.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [],
+  "mixins": [
+    "DisplayEntityCleanupMixin"
+  ],
   "client": [
     "MusicManagerMixin"
   ],

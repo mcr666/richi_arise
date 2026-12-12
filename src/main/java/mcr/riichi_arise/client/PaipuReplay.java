@@ -12,15 +12,16 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import mcr.riichi_arise.event.Dist;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.client.ClientTickEvent;
+import mcr.riichi_arise.event.client.InputEvent;
+import mcr.riichi_arise.event.client.RegisterGuiLayersEvent;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.game.RichiTableState;
+import mcr.riichi_arise.network.MahjongSettlementPayload;
 import mcr.riichi_arise.network.MahjongTablePayload;
 
 /**
@@ -28,7 +29,7 @@ import mcr.riichi_arise.network.MahjongTablePayload;
  * 逐事件回放到风盘实体牌上——每步快照合成 ViewMessage 走 {@link MahjongTableClient#applyReplay}
  * 同一渲染管线（增量 diff），回放期间该桌实时同步被屏蔽，退出（{@link #end}）时恢复真实状态。
  * 左侧半透明叠加层为控制/说明：局目/巡目/指示牌 + 四家手牌/副露/牌河 + 当前动作。
- * 键盘：↑↓ 巡目步进，PgUp/PgDn 切换局目，←→ 切换对局（同桌多局牌谱），P 播放/暂停，End/Esc 退出回放。
+ * 键盘：↑↓ 巡目步进，←→ 切换局目，PgUp/PgDn 切换对局（同桌多局牌谱），P 播放/暂停，End/Esc 退出回放。
  * 回放推导：摸牌 = 牌山尾（吃/碰/明杠后该家不摸，暗杠/加杠后岭上摸）；指示牌数 = 1 + 暗杠/加杠次数。
  */
 @EventBusSubscriber(modid = RichiiAriseMod.MODID, value = Dist.CLIENT)
@@ -54,6 +55,7 @@ public final class PaipuReplay {
 		List<Snap> frames; // 当前手牌 0..events.size() 的快照缓存
 		boolean playing;
 		int playCooldown;
+		boolean pendingFinal; // 已到最后一局终局帧：等结算界面关闭后展示终局结算
 		String errorMsg; // 解析失败/无记录提示
 
 		Session(long originPacked, String content, boolean fromList) {
@@ -130,6 +132,9 @@ public final class PaipuReplay {
 		String drawResult = ""; // 流局听牌说明
 		boolean ron; // 荣和（供终帧点数结算）
 		int winSeat = -1, fromSeat = -1, pay; // 荣和支付（终帧点数）
+		String winType = ""; // "ron"/"tsumo"（结算界面用；流局为空）
+		String yaku = ""; // 役种（H 行原文，+ 分隔）
+		int han, fu; // 翻/符
 	}
 
 	private static final class Game {
@@ -138,6 +143,8 @@ public final class PaipuReplay {
 		int playerCount = 4; // 三麻判定：G 行第 4 席名占位 "-"（见 MahjongGameLog.gameStart）
 		final List<Hand> hands = new ArrayList<>();
 		String end = ""; // E 行
+		final int[] endPoints = { 25000, 25000, 25000, 25000 };
+		boolean hasEnd; // E 行是否出现
 	}
 
 	/** 某一步的整桌快照（含驱动风盘实体所需全部字段） */
@@ -217,10 +224,14 @@ public final class PaipuReplay {
 						String body, bannerBody;
 						if (ron) {
 							h.ron = true;
+							h.winType = "ron";
 							h.winSeat = win;
 							h.fromSeat = parseInt(t.length > 4 ? t[4] : "0");
 							h.pay = parseInt(t.length > 7 ? t[7] : "0");
-							String yaku = t.length > 8 ? t[8] : "";
+							h.han = parseInt(t.length > 5 ? t[5] : "0");
+							h.fu = parseInt(t.length > 6 ? t[6] : "0");
+							h.yaku = t.length > 8 ? t[8] : "";
+							String yaku = h.yaku;
 							body = name + " 荣和自 " + nameOf(g, h.fromSeat) + "：" + yaku + "　"
 									+ (t.length > 5 ? t[5] : "?") + "翻" + (t.length > 6 ? t[6] : "?") + "符　"
 									+ (t.length > 7 ? t[7] : "?") + "点";
@@ -228,7 +239,12 @@ public final class PaipuReplay {
 							bannerBody = name + " 荣和自 " + nameOf(g, h.fromSeat) + "：" + yaku + "　"
 									+ (t.length > 5 ? t[5] : "?") + "翻" + (t.length > 6 ? t[6] : "?") + "符";
 						} else {
-							String yaku = t.length > 6 ? t[6] : "";
+							h.winType = "tsumo";
+							h.winSeat = win;
+							h.han = parseInt(t.length > 4 ? t[4] : "0");
+							h.fu = parseInt(t.length > 5 ? t[5] : "0");
+							h.yaku = t.length > 6 ? t[6] : "";
+							String yaku = h.yaku;
 							body = name + " 自摸：" + yaku + "　" + (t.length > 4 ? t[4] : "?") + "翻"
 									+ (t.length > 5 ? t[5] : "?") + "符";
 							bannerBody = body;
@@ -239,8 +255,13 @@ public final class PaipuReplay {
 					}
 				}
 				case "E" -> {
-					if (g != null)
+					if (g != null) {
 						g.end = "终局点数 " + (t.length > 1 ? t[1] : "");
+						String[] pts = (t.length > 1 ? t[1] : "").split(",");
+						for (int i = 0; i < 4 && i < pts.length; i++)
+							g.endPoints[i] = parseInt(pts[i]);
+						g.hasEnd = true;
+					}
 				}
 			}
 		}
@@ -559,6 +580,9 @@ public final class PaipuReplay {
 				s.cursor = end;
 		}
 		syncToTable();
+		// 正向步进到本局终局帧：像真实对局一样弹出结算界面
+		if (dir > 0 && s.cursor == end)
+			onHandEnd(s);
 	}
 
 	private static void switchHand(int dir) {
@@ -586,6 +610,9 @@ public final class PaipuReplay {
 	public static void onKey(InputEvent.Key event) {
 		if (event.getAction() != GLFW.GLFW_PRESS || session == null)
 			return;
+		// 有 Screen 打开（如结算界面）时不接管键盘，避免 Esc 同时关闭结算与退出回放
+		if (Minecraft.getInstance().screen != null)
+			return;
 		Session s = session;
 		switch (event.getKey()) {
 			case GLFW.GLFW_KEY_UP -> {
@@ -596,16 +623,16 @@ public final class PaipuReplay {
 				s.playing = false;
 				step(1);
 			}
-			case GLFW.GLFW_KEY_PAGE_UP -> {
+			case GLFW.GLFW_KEY_LEFT -> {
 				s.playing = false;
 				switchHand(-1);
 			}
-			case GLFW.GLFW_KEY_PAGE_DOWN -> {
+			case GLFW.GLFW_KEY_RIGHT -> {
 				s.playing = false;
 				switchHand(1);
 			}
-			case GLFW.GLFW_KEY_LEFT -> switchGame(-1);
-			case GLFW.GLFW_KEY_RIGHT -> switchGame(1);
+			case GLFW.GLFW_KEY_PAGE_UP -> switchGame(-1);
+			case GLFW.GLFW_KEY_PAGE_DOWN -> switchGame(1);
 			case GLFW.GLFW_KEY_PAUSE, GLFW.GLFW_KEY_P -> {
 				s.playing = !s.playing;
 				s.playCooldown = 0;
@@ -617,7 +644,14 @@ public final class PaipuReplay {
 	@SubscribeEvent
 	public static void onClientTick(ClientTickEvent.Post event) {
 		Session s = session;
-		if (s == null || !s.playing || Minecraft.getInstance().isPaused())
+		if (s == null)
+			return;
+		// 最后一局终局帧：等和牌结算界面关闭后，像真实对局一样接着弹终局结算
+		if (s.pendingFinal && !MahjongSettlementScreen.showing()) {
+			s.pendingFinal = false;
+			showFinalSettlement(s);
+		}
+		if (!s.playing || Minecraft.getInstance().isPaused())
 			return;
 		if (--s.playCooldown > 0)
 			return;
@@ -628,6 +662,10 @@ public final class PaipuReplay {
 			if (s.cursor < end) {
 				s.cursor++;
 				syncToTable();
+				if (s.cursor == end) {
+					s.playing = false; // 播放到终局帧暂停并弹结算，像真实对局一样等待确认
+					onHandEnd(s);
+				}
 			} else if (g.hands.size() > 1) {
 				s.handIdx = Math.floorMod(s.handIdx + 1, g.hands.size());
 				s.cursor = 0;
@@ -636,6 +674,112 @@ public final class PaipuReplay {
 				s.playing = false;
 		} else
 			s.playing = false;
+	}
+
+	// ==================================================================
+	// 结算界面（回放到达终局帧时像真实对局一样弹出）
+	// ==================================================================
+
+	/** 到达本局终局帧：弹和牌结算（流局不弹，与真实对局一致）；最后一局则记下待弹终局结算 */
+	private static void onHandEnd(Session s) {
+		Game g = curGame();
+		if (g == null)
+			return;
+		if (s.handIdx == g.hands.size() - 1 && g.hasEnd)
+			s.pendingFinal = true;
+		showHandSettlement(s);
+	}
+
+	/** 用日志数据合成和牌结算（复用真实结算界面：报番/语音/段位/倒计时全部一致） */
+	private static void showHandSettlement(Session s) {
+		Game g = curGame();
+		if (g == null || s.frames == null || s.frames.isEmpty())
+			return;
+		Hand h = g.hands.get(s.handIdx);
+		if (h.winType.isEmpty() || h.winSeat < 0 || h.winSeat >= 4)
+			return;
+		Snap snap = s.frames.get(s.frames.size() - 1);
+		boolean dealer = h.winSeat == Math.floorMod(s.handIdx, g.playerCount);
+		int gain = "ron".equals(h.winType) ? h.pay : tsumoGain(h, dealer);
+		MahjongSettlementPayload.last = new MahjongSettlementPayload.Settlement(
+				MahjongSettlementPayload.MODE_HAND_WIN, s.originPacked,
+				nameOf(g, h.winSeat), h.winType, "", // yakuInfo 留空（役种走 yakuList 播报）
+				mcr.riichi_arise.game.MahjongTileNotation.format(snap.hands[h.winSeat]),
+				meldGroups(snap.melds[h.winSeat]),
+				-1, // 和牌张无法从日志还原，不高亮
+				"", csvOf(h.dora), h.yaku.replace("+", ";"), h.han, h.fu, gain, dealer,
+				namesOf(g), snap.points.clone(), g.playerCount);
+		MahjongSettlementScreen.replayMode = true; // 回放不回传 settle_confirm
+		MahjongSettlementScreen.openWhenVoiceDone();
+	}
+
+	/** 终局结算（E 行点数排名，与真实对局的终局界面一致） */
+	private static void showFinalSettlement(Session s) {
+		Game g = curGame();
+		if (g == null || !g.hasEnd)
+			return;
+		MahjongSettlementPayload.last = new MahjongSettlementPayload.Settlement(
+				MahjongSettlementPayload.MODE_FINAL, s.originPacked,
+				"", "", "", "", "", -1, "", "", "", 0, 0, 0, false,
+				namesOf(g), g.endPoints.clone(), g.playerCount);
+		MahjongSettlementScreen.replayMode = true;
+		MahjongSettlementScreen.openWhenVoiceDone();
+	}
+
+	private static String[] namesOf(Game g) {
+		String[] ns = new String[4];
+		for (int i = 0; i < 4; i++)
+			ns[i] = g.names[i] == null ? "" : g.names[i];
+		return ns;
+	}
+
+	/** 副露记法串（空格分隔的组）→ 结算界面 meldsGroups 格式（组间 ';'，组内 ','） */
+	private static String meldGroups(String melds) {
+		if (melds == null || melds.isEmpty())
+			return "";
+		StringBuilder sb = new StringBuilder();
+		for (String grp : melds.split(" ")) {
+			List<Integer> codes = tryParse(grp.replace("!", ""));
+			if (codes.isEmpty())
+				continue;
+			if (sb.length() > 0)
+				sb.append(';');
+			for (int i = 0; i < codes.size(); i++)
+				sb.append(i > 0 ? "," : "").append(codes.get(i));
+		}
+		return sb.toString();
+	}
+
+	/** 牌记法串 → 结算界面 csv 格式（',' 分隔） */
+	private static String csvOf(String notation) {
+		List<Integer> codes = tryParse(notation == null ? "" : notation);
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < codes.size(); i++)
+			sb.append(i > 0 ? "," : "").append(codes.get(i));
+		return sb.toString();
+	}
+
+	/**
+	 * 自摸总收（日志 H|t 行不含支付点数，按翻符标准点法推算；不含本场棒——日志无本场数）：
+	 * 基准点 = 符×2^(翻+2) 封顶满贯 2000（役满符=0 → 8000），庄家自摸 ×6，闲家自摸 ×4。
+	 */
+	private static int tsumoGain(Hand h, boolean dealer) {
+		int base;
+		if (h.fu == 0 && h.han > 0)
+			base = 8000; // 役满
+		else if (h.han >= 13)
+			base = 8000;
+		else if (h.han >= 11)
+			base = 6000;
+		else if (h.han >= 8)
+			base = 4000;
+		else if (h.han >= 6)
+			base = 3000;
+		else {
+			base = h.fu * (1 << Math.min(h.han + 2, 9));
+			base = Math.min((base + 99) / 100 * 100, 2000);
+		}
+		return dealer ? base * 6 : base * 4;
 	}
 
 	// ==================================================================
@@ -725,8 +869,8 @@ public final class PaipuReplay {
 				gfx.drawString(font, eventText(s), left + 6, y, 0x7FFF7F, false);
 			}
 		}
-		gfx.drawString(font, "↑↓ 巡目　PgUp/Dn 局目", left + 6, bottom - 23, 0x909090, false);
-		gfx.drawString(font, "←→ 对局　P 播放　End 退出", left + 6, bottom - 12, 0x909090, false);
+		gfx.drawString(font, "↑↓ 巡目　←→ 局目", left + 6, bottom - 23, 0x909090, false);
+		gfx.drawString(font, "PgUp/Dn 对局　P 播放　End 退出", left + 6, bottom - 12, 0x909090, false);
 	}
 
 	/** 单座位展示行：点数 + 副露（拔北数单列显示；手牌/牌河由风盘实体渲染，不再显示文本） */

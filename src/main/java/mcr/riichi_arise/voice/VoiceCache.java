@@ -80,6 +80,23 @@ public final class VoiceCache {
 	}
 
 	/**
+	 * 角色显示名：优先取资源包名册 {@code sounds/voice/characters.json}
+	 * （id → 显示名，主命名空间 riichi_arise 优先），未收录时回退
+	 * {@link VoiceCharacters#displayName(String)}（内置角色名 / 原 id）。
+	 */
+	public static String displayName(String id) {
+		if (!VoiceCharacters.isValidId(id))
+			return VoiceCharacters.displayName(id);
+		try {
+			String name = roster.get(id);
+			if (name != null)
+				return name;
+		} catch (Throwable ignored) {
+		}
+		return VoiceCharacters.displayName(id);
+	}
+
+	/**
 	 * 清空索引，下次访问时重新扫描。资源包重载（F3+T / 启用新包）由客户端重载监听器调用。
 	 * <p>不能用资源管理器实例是否变化来判断重载：{@code Minecraft} 的
 	 * {@code ReloadableResourceManager} 在 reload 时复用同一实例，不主动清空会一直用旧索引，
@@ -90,6 +107,7 @@ public final class VoiceCache {
 			indexOwner = null;
 			voiceIndex = Map.of();
 			actIds = List.of();
+			roster = Map.of();
 		}
 	}
 
@@ -99,6 +117,8 @@ public final class VoiceCache {
 	private static Map<String, ResourceLocation> voiceIndex = Map.of();
 	/** 至少有一条 act 语音的角色 id（升序） */
 	private static List<String> actIds = List.of();
+	/** 资源包角色名册（{@code sounds/voice/characters.json} 合并结果）：角色 id → 显示名 */
+	private static Map<String, String> roster = Map.of();
 
 	private static Map<String, ResourceLocation> index() {
 		ResourceManager rm = Minecraft.getInstance().getResourceManager();
@@ -146,6 +166,64 @@ public final class VoiceCache {
 		}
 		voiceIndex = Map.copyOf(out);
 		actIds = List.copyOf(ids);
+		roster = buildRoster(rm);
+	}
+
+	/**
+	 * 合并所有已启用资源包的角色名册 {@code assets/<命名空间>/sounds/voice/characters.json}
+	 * （JSON 对象：角色 id → 显示名）。主命名空间 {@code riichi_arise} 优先，
+	 * 其他命名空间按「未收录才补入」兜底；id 非法或值不是字符串的条目跳过。
+	 */
+	private static Map<String, String> buildRoster(ResourceManager rm) {
+		final String mainNs = "riichi_arise";
+		Map<String, ResourceLocation> files = new HashMap<>();
+		try {
+			for (ResourceLocation loc : rm
+					.listResources("sounds/voice", l -> l.getPath().equals("sounds/voice/characters.json"))
+					.keySet()) {
+				String ns = loc.getNamespace();
+				if ("minecraft".equals(ns))
+					continue;
+				ResourceLocation prev = files.get(ns);
+				if (prev == null || (!mainNs.equals(prev.getNamespace()) && mainNs.equals(ns)))
+					files.put(ns, loc);
+			}
+		} catch (Throwable ignored) {
+		}
+		Map<String, String> out = new HashMap<>();
+		// 先解析主命名空间（优先占位），再按命名空间名序解析兜底名册
+		List<ResourceLocation> ordered = new ArrayList<>(files.values());
+		ordered.sort((a, b) -> {
+			boolean ma = mainNs.equals(a.getNamespace());
+			boolean mb = mainNs.equals(b.getNamespace());
+			if (ma != mb)
+				return ma ? -1 : 1;
+			return a.getNamespace().compareTo(b.getNamespace());
+		});
+		for (ResourceLocation loc : ordered) {
+			try (InputStream in = rm.getResource(loc).orElseThrow().open()) {
+				var obj = com.google.gson.JsonParser
+						.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
+						.getAsJsonObject();
+				for (var e : obj.entrySet()) {
+					String id = e.getKey();
+					if (!VoiceCharacters.isValidId(id))
+						continue;
+					// 值支持两种形式：字符串 = 仅显示名；对象 = {"name":..., "flow":..., "ai":...}
+					String name = null;
+					if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isString())
+						name = e.getValue().getAsString();
+					else if (e.getValue().isJsonObject()
+							&& e.getValue().getAsJsonObject().has("name")
+							&& e.getValue().getAsJsonObject().get("name").isJsonPrimitive())
+						name = e.getValue().getAsJsonObject().get("name").getAsString();
+					if (name != null && !name.isEmpty())
+						out.putIfAbsent(id, name);
+				}
+			} catch (Throwable ignored) {
+			}
+		}
+		return Map.copyOf(out);
 	}
 
 	/**

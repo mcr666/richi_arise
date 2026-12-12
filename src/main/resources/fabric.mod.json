@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "riichi_arise",
+  "version": "${version}",
+  "name": "When Riichi Arise",
+  "description": "Riichi Mahjong tables, AI opponents, replays and voice calls for Minecraft.",
+  "authors": [
+    "Maocry"
+  ],
+  "contact": {},
+  "license": "MIT License",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "mcr.riichi_arise.RichiiAriseMod::onInitialize"
+    ],
+    "client": [
+      "mcr.riichi_arise.client.RichiiAriseClient"
+    ]
+  },
+  "mixins": [
+    "riichi_arise.mixins.json"
+  ],
+  "accessWidener": "riichi_arise.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": ">=0.116.19"
+  }
+}

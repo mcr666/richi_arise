@@ -1,6 +1,6 @@
 package mcr.riichi_arise.voice;
 
-import net.neoforged.neoforge.network.PacketDistributor;
+import mcr.riichi_arise.fabric.PacketDistributor;
 
 import mcr.riichi_arise.network.MahjongLobbyPayloads;
 import mcr.riichi_arise.network.VoicePayloads;

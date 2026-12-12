@@ -1148,12 +1148,13 @@ public final class MahjongTableClient {
 	}
 
 	/**
-	 * 角色本地皮肤（{@code assets/riichi_arise/textures/entity/ai/<角色 id>.png}）；
-	 * 默认角色或贴图缺失时返回 null（由原版玩家渲染器使用档案/默认皮肤）。
-	 * 手臂模型按贴图自动判定（{@link #isSlimSkin}）：细手臂皮肤 4px 展开区只画 3px，最右两列透明。
+	 * 角色皮肤（资源包驱动）：{@code textures/entity/ai/<角色 id>.png} 由 {@link AiSkins}
+	 * 从所有已加载资源包（含 mod 内置资源）扫描，缺贴图时返回 null（由原版玩家渲染器
+	 * 使用档案/默认皮肤）。手臂模型按贴图自动判定（{@link #isSlimSkin}）：
+	 * 细手臂皮肤 4px 展开区只画 3px，最右两列透明。
 	 */
 	private static net.minecraft.client.resources.PlayerSkin localSkin(String form) {
-		var tex = mcr.riichi_arise.game.riichi.AiCharacters.skin(form);
+		var tex = AiSkins.skin(form);
 		if (tex == null)
 			return null;
 		Minecraft mc = Minecraft.getInstance();

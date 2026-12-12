@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 
@@ -33,7 +33,7 @@ public class PaipuPayload {
 						return;
 					var origin = net.minecraft.core.BlockPos.of(message.originPacked());
 					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.serverLevel(), origin);
-					net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new Data(message.originPacked(), content == null ? "" : content, message.gameIdx()));
 				});
 			}
@@ -54,9 +54,17 @@ public class PaipuPayload {
 
 		public static void handleData(final Data message, final IPayloadContext context) {
 			if (context.flow() == PacketFlow.CLIENTBOUND) {
-				context.enqueueWork(() -> mcr.riichi_arise.client.PaipuReplay.open(message.originPacked(),
+				context.enqueueWork(() -> {
+					// 列表点击 → 详情界面；其余（回放内请求/雀魂/本地）直接开回放
+					if (mcr.riichi_arise.client.PaipuDetailScreen.consumePending()) {
+						mcr.riichi_arise.client.PaipuDetailScreen.apply(message.originPacked(),
+								message.content(), message.gameIdx());
+						return;
+					}
+					mcr.riichi_arise.client.PaipuReplay.open(message.originPacked(),
 							message.content(), mcr.riichi_arise.client.PaipuReplay.consumePendingFromList(),
-							message.gameIdx()));
+							message.gameIdx());
+				});
 			}
 		}
 	}
@@ -101,7 +109,7 @@ public class PaipuPayload {
 					if (!(context.player() instanceof net.minecraft.server.level.ServerPlayer sp))
 						return;
 					var entries = mcr.riichi_arise.game.MahjongGameLog.list(sp.serverLevel());
-					net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new ListData(entries.toArray(new String[0])));
 				});
 			}
@@ -177,7 +185,7 @@ public class PaipuPayload {
 						return;
 					var origin = net.minecraft.core.BlockPos.of(message.originPacked());
 					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.serverLevel(), origin);
-					net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new DownloadData(message.originPacked(), content == null ? "" : content));
 				});
 			}
@@ -225,7 +233,7 @@ public class PaipuPayload {
 					boolean ok = message.content() != null && message.content().length() <= 2_097_151
 							&& mcr.riichi_arise.game.MahjongGameLog.writeFile(sp.serverLevel(),
 									net.minecraft.core.BlockPos.of(message.originPacked()), message.content());
-					net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp,
+					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new UploadResult(ok));
 				});
 			}

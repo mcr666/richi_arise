@@ -1,23 +1,19 @@
 package mcr.riichi_arise;
 
-import net.minecraft.core.registries.Registries;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
-
 import mcr.riichi_arise.block.entity.MahjongTileBlockEntity;
+import mcr.riichi_arise.fabric.Reg;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 
-/**
- * 麻雀内容方块实体注册（richi 命名空间）。
- */
+/** 麻雀内容方块实体注册（Fabric 直接注册）。 */
 public class MahjongBlockEntities {
-	public static final DeferredRegister<BlockEntityType<?>> REGISTRY =
-			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MahjongItems.NAMESPACE);
+	public static final Reg<BlockEntityType<MahjongTileBlockEntity>> MAHJONG_TILE = register("mahjong_tile",
+			BlockEntityType.Builder.of(MahjongTileBlockEntity::new, MahjongBlocks.MAHJONG_TILE_BLOCK.get()).build(null));
 
-	/** 平放麻将牌方块实体（绑定 mahjong_tile 方块） */
-	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MahjongTileBlockEntity>> MAHJONG_TILE =
-			REGISTRY.register("mahjong_tile",
-					() -> BlockEntityType.Builder
-							.of(MahjongTileBlockEntity::new, MahjongBlocks.MAHJONG_TILE_BLOCK.get())
-							.build(null));
+	private static <T extends BlockEntityType<?>> Reg<T> register(String id, T type) {
+		Registry.register(Registries.BLOCK_ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
+		return new Reg<>(type);
+	}
 }

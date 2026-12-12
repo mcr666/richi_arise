@@ -374,7 +374,7 @@ public class FengPanBlock extends Block {
 			if (song.isPresent()) {
 				var def = song.get();
 				Vec3 center = getTableCenter(state, pos);
-				net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(serverLevel, null,
+				mcr.riichi_arise.fabric.PacketDistributor.sendToPlayersNear(serverLevel, null,
 						center.x, center.y, center.z, 32.0,
 						new mcr.riichi_arise.network.FengPanMusicPayload.PlayRecord(center.x, center.y, center.z,
 								def.soundEvent().value().getLocation(), def.lengthInSeconds(), def.description()));
@@ -614,7 +614,7 @@ public class FengPanBlock extends Block {
 		if (p == null)
 			return;
 		LAST_COUNTDOWN.put(p.getUUID(), "0:0");
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p,
 				new mcr.riichi_arise.network.MahjongCountdownPayload.CountdownMessage(0, 0));
 	}
 
@@ -637,7 +637,7 @@ public class FengPanBlock extends Block {
 						String key = shortSec + ":" + longSec;
 						if (!key.equals(LAST_COUNTDOWN.get(p.getUUID()))) {
 							LAST_COUNTDOWN.put(p.getUUID(), key);
-							net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+							mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p,
 									new mcr.riichi_arise.network.MahjongCountdownPayload.CountdownMessage(shortSec, longSec));
 							// 末 3 秒每秒一声竖琴提示（A 音）——仅当全部时间即将耗尽（还有长考银行时不提示）
 							int dispSec = st.turnInLong ? longSec : shortSec;

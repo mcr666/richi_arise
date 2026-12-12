@@ -1,45 +1,39 @@
 package mcr.riichi_arise;
 
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
-
-import net.minecraft.world.level.block.Block;
-import net.minecraft.core.registries.Registries;
-
 import mcr.riichi_arise.block.FengPanBlock;
 import mcr.riichi_arise.block.FengPanSmallBlock;
 import mcr.riichi_arise.block.MahjongTileBlock;
+import mcr.riichi_arise.fabric.Reg;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 
-/**
- * 麻雀内容方块注册。
- */
+/** 麻雀内容方块注册（Fabric 直接注册）。 */
 public class MahjongBlocks {
-	public static final DeferredRegister<Block> REGISTRY = DeferredRegister.create(Registries.BLOCK, MahjongItems.NAMESPACE);
+	public static final Reg<Block> MAHJONG_TILE_BLOCK = register("mahjong_tile", new MahjongTileBlock(
+			Block.Properties.of()
+					.strength(2.0f)
+					.sound(net.minecraft.world.level.block.SoundType.WOOD)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+					.noOcclusion()));
 
-	/** 平放麻将牌：薄片方块（实体渲染牌面，牌面代码存方块实体），挖掘等级/速度同木板（axe 可加速、无需工具掉落），活塞推毁 */
-	public static final DeferredHolder<Block, Block> MAHJONG_TILE_BLOCK =
-			REGISTRY.register("mahjong_tile", () -> new MahjongTileBlock(
-					Block.Properties.of()
-							.strength(2.0f) // 与木板同硬度
-							.sound(net.minecraft.world.level.block.SoundType.WOOD)
-							.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
-							.noOcclusion()));
+	public static final Reg<Block> FENG_PAN = register("fengpan", new FengPanBlock(
+			Block.Properties.of()
+					.strength(3.0f)
+					.sound(net.minecraft.world.level.block.SoundType.GLASS)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+					.noOcclusion()));
 
-	/** 风盘：麻雀牌桌（不渲染方块模型，实体按每格 1x1x1 实心碰撞拼成 2x2x1 桌面；挖掘速度/类型同信标——无 mineable 标签、任意工具同速） */
-	public static final DeferredHolder<Block, Block> FENG_PAN =
-			REGISTRY.register("fengpan", () -> new FengPanBlock(
-					Block.Properties.of()
-								.strength(3.0f) // 与信标一致：任意工具同速挖掘、不要求正确工具掉落
-								.sound(net.minecraft.world.level.block.SoundType.GLASS)
-								.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK) // 活塞/液体不可推毁
-								.noOcclusion()));
+	public static final Reg<Block> FENG_PAN_SMALL = register("fengpan_small", new FengPanSmallBlock(
+			Block.Properties.of()
+					.strength(3.0f)
+					.sound(net.minecraft.world.level.block.SoundType.GLASS)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+					.noOcclusion()));
 
-	/** 小型风盘：单方块薄板变体（紧凑 3×3 牌桌），放置同样能创建牌局，但手牌/牌河/座位更靠内 */
-	public static final DeferredHolder<Block, Block> FENG_PAN_SMALL =
-			REGISTRY.register("fengpan_small", () -> new FengPanSmallBlock(
-					Block.Properties.of()
-								.strength(3.0f)
-								.sound(net.minecraft.world.level.block.SoundType.GLASS)
-								.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
-								.noOcclusion()));
+	private static <T extends Block> Reg<T> register(String id, T block) {
+		Registry.register(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), block);
+		return new Reg<>(block);
+	}
 }

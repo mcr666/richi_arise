@@ -7,11 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import mcr.riichi_arise.event.Dist;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.client.FMLClientSetupEvent;
+import mcr.riichi_arise.event.client.ClientTickEvent;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -75,7 +75,7 @@ public class MahjongClient {
 	}
 
 	@SubscribeEvent
-	public static void onRegisterGuiLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+	public static void onRegisterGuiLayers(mcr.riichi_arise.event.client.RegisterGuiLayersEvent event) {
 		// Tab 玩家列表打开时，屏幕左侧的对局信息叠加层（四家点数排名 / 局目与牌山量 / 场供）
 		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "table_overlay"),
@@ -118,7 +118,7 @@ public class MahjongClient {
 
 	/** 平放麻将牌方块实体渲染器（按牌面代码渲染躺平的麻将牌） */
 	@SubscribeEvent
-	public static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+	public static void onRegisterRenderers(mcr.riichi_arise.event.client.EntityRenderersEvent.RegisterRenderers event) {
 		event.registerBlockEntityRenderer(mcr.riichi_arise.MahjongBlockEntities.MAHJONG_TILE.get(),
 				MahjongTileBlockRenderer::new);
 	}

@@ -1,40 +1,18 @@
 package mcr.riichi_arise.compat;
 
-import java.lang.reflect.Method;
-
 /**
- * TouhouLittleMaid 联动桥（核心包，零 TLM 类引用）：ModList 检测 + 惰性 Class.forName，
- * 仅在 TLM 已加载时才触碰 {@code mcr.riichi_arise.compat.tlm.TlmCompat}；
- * 未安装 TLM 时本桥不加载任何 TLM 类（软依赖范式）。
+ * TLM 联动桥占位。Fabric 版 API 不兼容，按移植计划本期砍掉女仆联动；
+ * 保留方法签名以便后续按需恢复，调用只打日志。
  */
 public final class TlmCompatBridge {
-	private static final String TLM_MODID = "touhou_little_maid";
-	private static final String COMPAT_CLASS = "mcr.riichi_arise.compat.tlm.TlmCompat";
-
-	private static Boolean loaded;
-	private static Method registerMethod;
-
 	private TlmCompatBridge() {
 	}
 
 	public static boolean isTlmLoaded() {
-		if (loaded == null) {
-			var modList = net.neoforged.fml.ModList.get();
-			loaded = modList != null && modList.isLoaded(TLM_MODID);
-		}
-		return loaded;
+		return false;
 	}
 
-	/** 主类构造时调用：TLM 在场才惰性加载兼容层（未安装时静默返回） */
 	public static void init() {
-		if (!isTlmLoaded())
-			return;
-		try {
-			if (registerMethod == null)
-				registerMethod = Class.forName(COMPAT_CLASS).getMethod("register");
-			registerMethod.invoke(null);
-		} catch (Throwable t) {
-			mcr.riichi_arise.RichiiAriseMod.LOGGER.warn("[TLM Compat] register failed: {}", t);
-		}
+		mcr.riichi_arise.RichiiAriseMod.LOGGER.info("[TLM Compat] disabled in Fabric build (cut by port plan)");
 	}
 }

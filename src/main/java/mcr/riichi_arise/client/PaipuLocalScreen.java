@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-import net.neoforged.neoforge.network.PacketDistributor;
+import mcr.riichi_arise.fabric.PacketDistributor;
 
 import mcr.riichi_arise.network.PaipuPayload;
 

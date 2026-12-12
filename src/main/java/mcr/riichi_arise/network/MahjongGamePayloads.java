@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.game.riichi.RiichiGame;
@@ -88,7 +88,7 @@ public class MahjongGamePayloads {
 
 	/** 服务端便捷方法：给某玩家推选项（空串清除） */
 	public static void sendOptions(net.minecraft.server.level.ServerPlayer player, BlockPos origin, String options) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new EventMessage(origin.asLong(), options));
 	}
 

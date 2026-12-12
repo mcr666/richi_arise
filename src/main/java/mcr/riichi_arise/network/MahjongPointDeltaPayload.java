@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 
@@ -97,7 +97,7 @@ public class MahjongPointDeltaPayload {
 	/** 同上；fast=true 时客户端用精简时间轴（延迟小、自动确认 1s），用于修罗之战中盘和牌的快速结算 */
 	public static void sendTo(net.minecraft.server.level.ServerPlayer player, long originPacked, int playerCount,
 			String[] names, int[] before, int[] after, boolean fast) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new PointDeltaMessage(MODE_SHOW, originPacked, playerCount,
 						java.util.Arrays.asList(names),
 						java.util.List.of(before[0], before[1], before[2], before[3]),
@@ -106,7 +106,7 @@ public class MahjongPointDeltaPayload {
 
 	/** 服务端便捷方法：关闭某玩家已打开的点数变化界面 */
 	public static void sendClose(net.minecraft.server.level.ServerPlayer player) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new PointDeltaMessage(MODE_CLOSE, 0, 4,
 						java.util.List.of("", "", "", ""),
 						java.util.List.of(0, 0, 0, 0), java.util.List.of(0, 0, 0, 0), false));

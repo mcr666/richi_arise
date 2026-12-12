@@ -1,38 +1,30 @@
 package mcr.riichi_arise;
 
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredRegister.DataComponents;
-
+import com.mojang.serialization.Codec;
+import mcr.riichi_arise.fabric.Reg;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-
-import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 
-import mcr.riichi_arise.MahjongItems;
-
-/**
- * 麻雀内容数据组件（1.21.1 中即物品的持久化 NBT）。
- */
+/** 麻雀内容数据组件（Fabric 直接注册，保留原 .get() 调用形式）。 */
 public class MahjongComponents {
-	public static final DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MahjongItems.NAMESPACE);
-
 	/** 牌面代码：0m..9m=0..9，0p..9p=10..19，0s..9s=20..29，1z..7z=30..36；无组件视为未知牌 */
-	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TILE_CODE =
-			COMPONENTS.registerComponentType("mahjong_tile_code", builder -> builder
-					.persistent(Codec.INT)
-					.networkSynchronized(ByteBufCodecs.VAR_INT));
+	public static final Reg<DataComponentType<Integer>> TILE_CODE = register("mahjong_tile_code",
+			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
-	/** 透明牌（玻璃之间）：true = 该牌渲染为玻璃牌体（牌面保留、其余面半透明） */
-	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TILE_GLASS =
-			COMPONENTS.registerComponentType("mahjong_tile_glass", builder -> builder
-					.persistent(Codec.BOOL)
-					.networkSynchronized(ByteBufCodecs.BOOL));
+	/** 透明牌（玻璃之间） */
+	public static final Reg<DataComponentType<Boolean>> TILE_GLASS = register("mahjong_tile_glass",
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
-	/** 玻璃牌背（玻璃之间）：true = 该牌整体显示为玻璃质感牌背（隐藏手牌/牌山/飞牌） */
-	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TILE_GLASS_BACK =
-			COMPONENTS.registerComponentType("mahjong_tile_glass_back", builder -> builder
-					.persistent(Codec.BOOL)
-					.networkSynchronized(ByteBufCodecs.BOOL));
+	/** 玻璃牌背（玻璃之间） */
+	public static final Reg<DataComponentType<Boolean>> TILE_GLASS_BACK = register("mahjong_tile_glass_back",
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
+	private static <T> Reg<DataComponentType<T>> register(String id, DataComponentType<T> type) {
+		Registry.register(Registries.DATA_COMPONENT_TYPE,
+				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
+		return new Reg<>(type);
+	}
 }

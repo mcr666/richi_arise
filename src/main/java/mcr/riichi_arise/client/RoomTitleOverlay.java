@@ -9,10 +9,10 @@ import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import mcr.riichi_arise.event.Dist;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.client.RegisterGuiLayersEvent;
 
 import mcr.riichi_arise.RichiiAriseMod;
 

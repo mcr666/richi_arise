@@ -49,6 +49,15 @@ public class MahjongSettlementScreen extends Screen {
 	/** 是否以 HUD 叠加层形式展示（true = 不打开 Screen，仅左侧面板） */
 	private static boolean overlayActive;
 
+	/** 回放模式：不回传 settle_confirm（回放无服务端结算阶段），展示逻辑与真实对局一致 */
+	public static boolean replayMode;
+
+	/** 结算是否正在展示（GUI / 叠加层 / 等语音待开，任一形态） */
+	public static boolean showing() {
+		Minecraft mc = Minecraft.getInstance();
+		return data != null || overlayActive || pendingOpen || mc.screen instanceof MahjongSettlementScreen;
+	}
+
 	/** "确定"按钮（仅 GUI 模式）：报番+番符/点数/段位全部显现前隐藏，防止播报进行中误点跳过 */
 	private Button confirmButton;
 
@@ -116,6 +125,7 @@ public class MahjongSettlementScreen extends Screen {
 		if (mc.screen instanceof MahjongSettlementScreen)
 			mc.setScreen(null);
 		overlayActive = false;
+		replayMode = false;
 		data = null;
 	}
 
@@ -124,6 +134,7 @@ public class MahjongSettlementScreen extends Screen {
 		sendConfirmIfNeeded();
 		mcr.riichi_arise.voice.FanAnnouncer.cancel();
 		overlayActive = false;
+		replayMode = false;
 		data = null;
 		age = 0;
 		voiceEndAge = null;
@@ -159,17 +170,19 @@ public class MahjongSettlementScreen extends Screen {
 		// 同时停掉没播完的报番语音，避免残留在下一局番名之前先响
 		sendConfirmIfNeeded();
 		mcr.riichi_arise.voice.FanAnnouncer.cancel();
+		replayMode = false;
+		data = null; // 清展示态（回放按 showing() 判断结算已关闭；真实对局的点数变化界面不依赖此字段）
 		super.onClose();
 		// 不在这里自行打开点数变化界面：多人荣和要先看完各家结算，
 		// 服务端在队列全部展示完后统一推送点数结算（MahjongPointDeltaPayload.MODE_SHOW）
 	}
 
-	/** 回传 settle_confirm（同一局只发一次） */
+	/** 回传 settle_confirm（同一局只发一次；回放模式不发） */
 	private static void sendConfirmIfNeeded() {
-		if (confirmSent || data == null || data.mode() != MahjongSettlementPayload.MODE_HAND_WIN)
+		if (confirmSent || replayMode || data == null || data.mode() != MahjongSettlementPayload.MODE_HAND_WIN)
 			return;
 		confirmSent = true;
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new mcr.riichi_arise.network.MahjongGamePayloads.ActionMessage(
 						data.originPacked(), "settle_confirm", ""));
 	}

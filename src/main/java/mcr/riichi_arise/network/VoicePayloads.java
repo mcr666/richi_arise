@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.game.MahjongLobby;
@@ -114,14 +114,14 @@ public class VoicePayloads {
 			return;
 		VoiceEventPayload pkt = new VoiceEventPayload(origin.asLong(), seat, event);
 		for (ServerPlayer p : nearby)
-			net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, pkt);
+			mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p, pkt);
 	}
 
 	/** 服务端助手：只把某座位的语音事件发给指定玩家（如流局听牌/未听只让本人听到） */
 	public static void sendVoiceTo(ServerPlayer player, BlockPos origin, int seat, int event) {
 		if (player == null || origin == null)
 			return;
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new VoiceEventPayload(origin.asLong(), seat, event));
 	}
 
@@ -176,7 +176,7 @@ public class VoicePayloads {
 			return;
 		VoiceFanPayload pkt = new VoiceFanPayload(origin.asLong(), seat, keys);
 		for (ServerPlayer p : nearby)
-			net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, pkt);
+			mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p, pkt);
 	}
 
 	public static void register() {

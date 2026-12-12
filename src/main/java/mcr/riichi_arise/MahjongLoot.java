@@ -1,35 +1,32 @@
 package mcr.riichi_arise;
 
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import mcr.riichi_arise.fabric.Reg;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemConditionalFunction;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
-import com.mojang.serialization.MapCodec;
+import java.util.List;
 
-/**
- * 麻雀战利品支持：随机牌面 loot function。
- * 用法（战利品表 JSON）："function": "riichi_arise:set_mahjong_tile_code" —— 给 riichi_arise:mahjong_tile 随机写 0..36 牌面码。
- */
+/** 麻雀战利品支持：随机牌面 loot function（Fabric 直接注册）。 */
 public final class MahjongLoot {
-	public static final DeferredRegister<LootItemFunctionType<?>> TYPES = DeferredRegister
-			.create(Registries.LOOT_FUNCTION_TYPE, MahjongItems.NAMESPACE);
-
-	public static final DeferredHolder<LootItemFunctionType<?>, LootItemFunctionType<SetMahjongTileCode>> SET_TILE_CODE = TYPES
-			.register("set_mahjong_tile_code", () -> new LootItemFunctionType<>(SetMahjongTileCode.CODEC));
+	public static final Reg<LootItemFunctionType<SetMahjongTileCode>> SET_TILE_CODE = register("set_mahjong_tile_code",
+			new LootItemFunctionType<>(SetMahjongTileCode.CODEC));
 
 	private MahjongLoot() {
 	}
 
 	public static final class SetMahjongTileCode extends LootItemConditionalFunction {
-		public static final MapCodec<SetMahjongTileCode> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder
+		public static final MapCodec<SetMahjongTileCode> CODEC = RecordCodecBuilder
 				.mapCodec(i -> commonFields(i).apply(i, SetMahjongTileCode::new));
 
-		private SetMahjongTileCode(java.util.List<LootItemCondition> conditions) {
+		private SetMahjongTileCode(List<LootItemCondition> conditions) {
 			super(conditions);
 		}
 
@@ -40,9 +37,14 @@ public final class MahjongLoot {
 
 		@Override
 		public ItemStack run(ItemStack stack, LootContext ctx) {
-			// 随机牌面：0m..9m=0..9，0p..9p=10..19，0s..9s=20..29，1z..7z=30..36（无红宝牌）
 			stack.set(MahjongComponents.TILE_CODE.get(), ctx.getRandom().nextInt(37));
 			return stack;
 		}
+	}
+
+	private static <T extends LootItemFunctionType<?>> Reg<T> register(String id, T type) {
+		Registry.register(Registries.LOOT_FUNCTION_TYPE,
+				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
+		return new Reg<>(type);
 	}
 }

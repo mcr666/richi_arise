@@ -1,9 +1,9 @@
 package mcr.riichi_arise;
 
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.api.distmarker.Dist;
+import mcr.riichi_arise.event.client.RegisterParticleProvidersEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.Dist;
 
 import mcr.riichi_arise.client.particle.AstralBurstParticle;
 import mcr.riichi_arise.client.particle.FengPanEdgeParticle;

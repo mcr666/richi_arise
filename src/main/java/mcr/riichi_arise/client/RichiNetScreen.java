@@ -39,7 +39,7 @@ public class RichiNetScreen extends Screen {
 	private final java.util.List<UiBtn> btns = new java.util.ArrayList<>();
 
 	private void send(int action) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new MahjongLobbyPayloads.ActionMessage(origin.asLong(), action, 0));
 	}
 

@@ -131,7 +131,7 @@ public class VoiceSettingsScreen extends Screen {
 		graphics.drawCenteredString(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
 		String cur = currentVoice.isEmpty()
 				? Component.translatable("gui.riichi_arise.voice.none").getString()
-				: VoiceCharacters.displayName(currentVoice);
+				: VoiceCache.displayName(currentVoice);
 		graphics.drawCenteredString(font,
 				Component.translatable("gui.riichi_arise.voice.current", cur).getString(), this.width / 2, top + 2, 0xAAAAAA);
 		// 顶部：关闭语音 / 返回（灰色半透明按钮）
@@ -157,7 +157,7 @@ public class VoiceSettingsScreen extends Screen {
 					&& mouseY < y + ROW_H;
 			graphics.fill(left, y, left + PANEL_W, y + ROW_H, hovered ? 0x509090C0 : 0x30A0A0A0);
 			StringBuilder label = new StringBuilder(selected ? "✔ " : "");
-			label.append(VoiceCharacters.displayName(id));
+			label.append(VoiceCache.displayName(id));
 			label.append(Component.translatable(VoiceCharacters.isBuiltin(id)
 					? "gui.riichi_arise.voice.tag_offline"
 					: "gui.riichi_arise.voice.tag_pack").getString());

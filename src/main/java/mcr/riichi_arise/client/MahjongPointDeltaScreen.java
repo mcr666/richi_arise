@@ -118,7 +118,7 @@ public class MahjongPointDeltaScreen extends Screen {
 	}
 
 	private static void sendConfirm(long originPacked) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new mcr.riichi_arise.network.MahjongGamePayloads.ActionMessage(originPacked, "settle_confirm", ""));
 	}
 

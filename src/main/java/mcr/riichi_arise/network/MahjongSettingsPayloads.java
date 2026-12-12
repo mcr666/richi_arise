@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.RichiGameRules;
@@ -45,19 +45,19 @@ public class MahjongSettingsPayloads {
 
 	/** 客户端：上报当前左右键偏好（登录与切换时调用） */
 	public static void sendHandSwap(boolean swapped) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new SettingsAction(ACT_SET_HAND_SWAP, 0, swapped ? 1 : 0));
 	}
 
 	/** 客户端：上报对局偏好（pref = PREF_AUTO_WIN / PREF_NO_CLAIMS） */
 	public static void sendGamePref(int pref, boolean val) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new SettingsAction(ACT_SET_GAME_PREF, pref, val ? 1 : 0));
 	}
 
 	/** 服务端：向指定玩家下发对局偏好当前值（切换后回显 / 每局目复位后同步） */
 	public static void sendGamePref(ServerPlayer sp, boolean autoWin, boolean noClaims) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, new GamePrefSync(autoWin, noClaims));
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp, new GamePrefSync(autoWin, noClaims));
 	}
 
 	/** S→C：对局偏好同步（自动和牌 / 关闭鸣牌） */
@@ -205,7 +205,7 @@ public class MahjongSettingsPayloads {
 				RichiNetManager.bind(),
 				RichiNetManager.connectionCount(),
 				sp.hasPermissions(2));
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, sync);
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp, sync);
 	}
 
 	public static void register() {

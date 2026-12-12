@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
 
@@ -126,7 +126,7 @@ public class MahjongSettlementPayload {
 
 	/** 服务端便捷方法：向某玩家推结算界面 */
 	public static void sendTo(net.minecraft.server.level.ServerPlayer player, Settlement s) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new SettlementMessage(s.mode(), s.originPacked(), s.winnerName(), s.winType(), s.yakuInfo(),
 						s.handCsv(), s.meldsGroups(), s.winTile(), s.uraCsv(), s.doraCsv(), s.yakuList(),
 						s.han(), s.fu(), s.gain(), s.parent(), s.playerCount(),
@@ -136,7 +136,7 @@ public class MahjongSettlementPayload {
 
 	/** 服务端便捷方法：关闭某玩家已打开的结算界面（推进下一局时） */
 	public static void sendClose(net.minecraft.server.level.ServerPlayer player) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new SettlementMessage(MODE_CLOSE, 0, "", "", "", "", "", -1, "", "", "", 0, 0, 0, false, 4,
 						java.util.List.of("", "", "", ""), java.util.List.of(0, 0, 0, 0)));
 	}

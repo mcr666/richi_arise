@@ -91,7 +91,7 @@ public class MahjongLobbyScreen extends Screen {
 	}
 
 	private void send(int action, int extra) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new MahjongLobbyPayloads.ActionMessage(origin.asLong(), action, extra));
 	}
 
@@ -498,7 +498,10 @@ public class MahjongLobbyScreen extends Screen {
 					graphics.fill(px - 2, ey, px + PICK_W + 2, eyBottom, 0x405088FF);
 				String label;
 				int color;
-				if (mode < 0) {
+				if (mode == ENTRY_MORE) {
+					label = Component.translatable("gui.riichi_arise.lobby.picker_more").getString();
+					color = 0xAAAFFF;
+				} else if (mode < 0) {
 					label = Component.translatable("gui.riichi_arise.lobby.picker_remove").getString();
 					color = 0xFF8080;
 				} else {
@@ -558,13 +561,11 @@ public class MahjongLobbyScreen extends Screen {
 		return Math.max(1, n);
 	}
 
-	/** 座位 AI 角色显示名：空/未知 = 默认 */
+	/** 座位 AI 角色显示名：空/未知 = 默认；有名册/语言键的任意角色（含第三方）按 CharacterNames 显示 */
 	private String seatAvatarLabel(String mode) {
-		if (mode != null && !mode.isEmpty()) {
-			for (int i = 0; i < mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES.length; i++)
-				if (mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES[i].equals(mode))
-					return Component.translatable(i < AVATAR_KEYS.length ? AVATAR_KEYS[i] : AVATAR_KEYS[0]).getString();
-		}
+		if (mode != null && !mode.isEmpty()
+				&& mcr.riichi_arise.game.riichi.AiCharacters.isCharacter(mode))
+			return CharacterNames.displayName(mode);
 		return Component.translatable(AVATAR_KEYS[0]).getString();
 	}
 
@@ -659,13 +660,16 @@ public class MahjongLobbyScreen extends Screen {
 	private int settingPickerRow = -1;
 	private static final int SET_PICK_ROW = 13;
 
-	/** 弹出列表显示顺序：移除AI > 默认 > 八木唯 > 琳琅 > 福姬 > 瓦西子 > 赤木（下标 = AVATAR_MODES 下标） */
+	/** 弹出列表显示顺序：移除AI > 默认 > 内置角色（下标 = AVATAR_MODES 下标）> 「选择角色…」(-2 = 打开完整选角界面) */
+	private static final int ENTRY_MORE = -2;
+
 	private static int[] pickerOrder() {
 		int n = mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES.length;
-		int[] order = new int[n + 1];
+		int[] order = new int[n + 2];
 		order[0] = -1; // 移除 AI
 		for (int i = 0; i < n; i++)
 			order[i + 1] = i;
+		order[n + 1] = ENTRY_MORE; // 打开「选择角色」界面（全部名册角色）
 		return order;
 	}
 
@@ -677,11 +681,14 @@ public class MahjongLobbyScreen extends Screen {
 		return c;
 	}
 
-	/** 按条目编码发送：-1 = 移除 AI；其余 = 角色下标（ACT_SET_AVATAR_SEAT） */
+	/** 按条目编码发送：-1 = 移除 AI；-2 = 打开「选择角色」界面；其余 = 角色下标（旧协议 ACT_SET_AVATAR_SEAT） */
 	private void sendEntry(int seat, int entry) {
-		if (entry < 0)
-			send(MahjongLobbyPayloads.ACT_REMOVE_AI, seat);
-		else
+		if (entry < 0) {
+			if (entry == ENTRY_MORE)
+				AiCharacterSelectScreen.open(origin, seat);
+			else
+				send(MahjongLobbyPayloads.ACT_REMOVE_AI, seat);
+		} else
 			send(MahjongLobbyPayloads.ACT_SET_AVATAR_SEAT, (seat << 16) | entry);
 	}
 

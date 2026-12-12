@@ -1,7 +1,7 @@
 package mcr.riichi_arise;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -13,7 +13,7 @@ import net.minecraft.core.BlockPos;
  * 麻雀内容服务端简易调度器：按延迟 tick 执行任务（发牌动画等）。
  * 后续正式对局逻辑可扩展为统一的行为调度入口。
  */
-@net.neoforged.fml.common.EventBusSubscriber
+@mcr.riichi_arise.event.EventBusSubscriber
 public class MahjongTicker {
 	/** 待执行任务（origin = 所属桌角原点，null = 无主任务；重渲染前按桌取消，防重复生成实体） */
 	private record Scheduled(long runAtTick, BlockPos origin, Runnable task) {}
@@ -76,7 +76,7 @@ public class MahjongTicker {
 
 	/** 仅本桌牌局进行中（PHASE_PLAYING）时风盘无法破坏；等待/终局阶段可正常挖掘 */
 	@SubscribeEvent
-	public static void onBreakBlock(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+	public static void onBreakBlock(mcr.riichi_arise.event.BlockEvent.BreakEvent event) {
 		if (!(event.getState().getBlock() instanceof mcr.riichi_arise.block.FengPanBlock))
 			return;
 		var origin = mcr.riichi_arise.block.FengPanBlock.getOrigin(event.getState(), event.getPos());
@@ -91,7 +91,7 @@ public class MahjongTicker {
 
 	/** 右键手牌交互实体（richi_hand 标签）：选牌/打出（准心直接指到牌实体即可，无需点到风盘方块） */
 	@SubscribeEvent
-	public static void onEntityInteract(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+	public static void onEntityInteract(mcr.riichi_arise.event.PlayerInteractEvent.EntityInteract event) {
 		if (event.getLevel().isClientSide()
 				|| !(event.getTarget() instanceof net.minecraft.world.entity.Interaction interaction)
 				|| !interaction.getTags().contains("richi_hand"))
@@ -120,7 +120,7 @@ public class MahjongTicker {
 
 	/** 左键手牌交互实体（richi_hand 标签）：当前回合家 = 摸切；回合外 = 过牌 */
 	@SubscribeEvent
-	public static void onAttackEntity(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+	public static void onAttackEntity(mcr.riichi_arise.event.AttackEntityEvent event) {
 		if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
 				|| player.level().isClientSide())
 			return;
@@ -150,7 +150,7 @@ public class MahjongTicker {
 
 	/** 玩家下线时清理左右键偏好缓存 */
 	@SubscribeEvent
-	public static void onPlayerLogout(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+	public static void onPlayerLogout(mcr.riichi_arise.event.PlayerEvent.PlayerLoggedOutEvent event) {
 		mcr.riichi_arise.network.MahjongSettingsPayloads.clearHandSwap(event.getEntity().getUUID());
 	}
 
@@ -159,7 +159,7 @@ public class MahjongTicker {
 	 * 存档里的陈旧实体会与状态脱节，故仅取消「从磁盘加载」的实体（新生的不受影响）。
 	 */
 	@SubscribeEvent
-	public static void onEntityJoinLevel(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
+	public static void onEntityJoinLevel(mcr.riichi_arise.event.EntityJoinLevelEvent event) {
 		if (event.loadedFromDisk() && !event.getLevel().isClientSide()
 				&& (event.getEntity().getType() == net.minecraft.world.entity.EntityType.ITEM_DISPLAY
 						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
@@ -171,7 +171,7 @@ public class MahjongTicker {
 
 	/** 玩家退出游戏：自动退出牌局（对局中 AI 接管） */
 	@SubscribeEvent
-	public static void onPlayerLoggedOut(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+	public static void onPlayerLoggedOut(mcr.riichi_arise.event.PlayerEvent.PlayerLoggedOutEvent event) {
 		if (!event.getEntity().level().isClientSide())
 			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().getServer(),
 					event.getEntity().getStringUUID());
@@ -184,7 +184,7 @@ public class MahjongTicker {
 
 	/** 玩家切换维度：自动退出牌局 */
 	@SubscribeEvent
-	public static void onPlayerChangedDimension(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) {
+	public static void onPlayerChangedDimension(mcr.riichi_arise.event.PlayerEvent.PlayerChangedDimensionEvent event) {
 		if (!event.getEntity().level().isClientSide())
 			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().getServer(),
 					event.getEntity().getStringUUID());
@@ -198,7 +198,7 @@ public class MahjongTicker {
 
 	/** 服务端停止：关闭内网接入端口（net 模块） */
 	@SubscribeEvent
-	public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+	public static void onServerStopping(mcr.riichi_arise.event.ServerStoppingEvent event) {
 		mcr.riichi_arise.net.RichiNetManager.onServerStopping();
 	}
 }

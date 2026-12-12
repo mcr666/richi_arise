@@ -327,7 +327,7 @@ public class RiichiGame {
 		for (int s = 0; s < pc(); s++) {
 			ServerPlayer p = st.playerOf(level, s);
 			if (p != null && !ps[s].ai)
-				net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, payload);
+				mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p, payload);
 		}
 	}
 
@@ -1432,7 +1432,7 @@ public class RiichiGame {
 				for (int s = 0; s < pc(); s++) {
 					ServerPlayer p2 = st.playerOf(level, s);
 					if (p2 != null && !ps[s].ai)
-						net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p2, riichiNotice);
+						mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p2, riichiNotice);
 				}
 			}
 			broadcast(Component.translatable("message.riichi_arise.riichi_chat", p.name).getString());
@@ -2710,7 +2710,7 @@ public class RiichiGame {
 		for (int s = 0; s < pc(); s++) {
 			ServerPlayer p = st.playerOf(level, s);
 			if (p != null && !ps[s].ai)
-				net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, notice);
+				mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p, notice);
 		}
 	}
 
@@ -4273,7 +4273,7 @@ public class RiichiGame {
 	private void sendClaimCountdown(int seat, int shortSec, int longSec) {
 		ServerPlayer p = st.playerOf(level, seat);
 		if (p != null)
-			net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,
+			mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p,
 					new mcr.riichi_arise.network.MahjongCountdownPayload.CountdownMessage(
 							Math.max(0, shortSec), Math.max(0, longSec)));
 	}

@@ -97,7 +97,7 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	private void send(int action, int extra, int flag) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new MahjongSettingsPayloads.SettingsAction(action, extra, flag));
 	}
 
@@ -128,7 +128,7 @@ public class RichiSettingsScreen extends Screen {
 		String id = ownVoiceId();
 		if (id.isEmpty())
 			return Component.translatable("gui.riichi_arise.voice.none").getString();
-		return mcr.riichi_arise.voice.VoiceCharacters.displayName(id);
+		return mcr.riichi_arise.voice.VoiceCache.displayName(id);
 	}
 
 	private List<Row> rows() {
@@ -173,7 +173,7 @@ public class RichiSettingsScreen extends Screen {
 		return r;
 	}
 
-	private Row clientRow(String key, net.neoforged.neoforge.common.ModConfigSpec.BooleanValue v) {
+	private Row clientRow(String key, mcr.riichi_arise.RichiConfig.BooleanValue v) {
 		return new Row(CLIENT_TOGGLE, 0, key, onOff(v.get()), true, 0);
 	}
 
@@ -322,7 +322,7 @@ public class RichiSettingsScreen extends Screen {
 				int cur = winEffectIndex();
 				for (int style : TableTileEffect.SETTING_STYLES) {
 					list.add(new SettingOption(Component.translatable(TableTileEffect.STYLE_KEYS[style]).getString(),
-							style == cur, () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+							style == cur, () -> mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 									new mcr.riichi_arise.network.VoicePayloads.WinEffectSetMessage(style))));
 				}
 			}
@@ -330,7 +330,7 @@ public class RichiSettingsScreen extends Screen {
 				int cur = riichiEffectIndex();
 				for (int style : TableTileEffect.SETTING_STYLES) {
 					list.add(new SettingOption(Component.translatable(TableTileEffect.STYLE_KEYS[style]).getString(),
-							style == cur, () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+							style == cur, () -> mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 									new mcr.riichi_arise.network.RiichiEffectPayload.SetMessage(style))));
 				}
 			}
@@ -341,7 +341,7 @@ public class RichiSettingsScreen extends Screen {
 						() -> mcr.riichi_arise.voice.VoiceClient.setOwnVoice(mcr.riichi_arise.network.VoicePayloads.NONE)));
 				for (String id : mcr.riichi_arise.voice.VoiceCache.voiceIds()) {
 					StringBuilder label = new StringBuilder(
-							mcr.riichi_arise.voice.VoiceCharacters.displayName(id));
+							mcr.riichi_arise.voice.VoiceCache.displayName(id));
 					label.append(Component.translatable(mcr.riichi_arise.voice.VoiceCharacters.isBuiltin(id)
 							? "gui.riichi_arise.voice.tag_offline"
 							: "gui.riichi_arise.voice.tag_pack").getString());
@@ -367,7 +367,7 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	/** 客户端开关行对应的配置项（未知返回 null） */
-	private net.neoforged.neoforge.common.ModConfigSpec.BooleanValue clientToggleValue(String labelKey) {
+	private mcr.riichi_arise.RichiConfig.BooleanValue clientToggleValue(String labelKey) {
 		return switch (labelKey) {
 			case "gui.riichi_arise.settings.client_spectator_open" -> RichiConfig.SPECTATOR_OPEN_HANDS;
 			case "gui.riichi_arise.settings.client_avatar_stand" -> RichiConfig.MAHJONG_AVATAR_STANDING;
@@ -676,7 +676,7 @@ public class RichiSettingsScreen extends Screen {
 				// 提交给服务端持久化并广播，使他人也按自己的设置看到特效
 				MahjongLobbyPayloads.LobbySync s = MahjongLobbyPayloads.CLIENT_SYNC.get(origin.asLong());
 				int cur = s == null ? 2 : s.ownWinEffect();
-				net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+				mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 						new mcr.riichi_arise.network.VoicePayloads.WinEffectSetMessage(
 								TableTileEffect.nextSettingStyle(cur)));
 			}
@@ -685,7 +685,7 @@ public class RichiSettingsScreen extends Screen {
 				// 提交给服务端持久化并广播，立直时全桌都按声明者的设置看到特效
 				MahjongLobbyPayloads.LobbySync s = MahjongLobbyPayloads.CLIENT_SYNC.get(origin.asLong());
 				int cur = s == null ? 2 : s.ownRiichiEffect();
-				net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+				mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 						new mcr.riichi_arise.network.RiichiEffectPayload.SetMessage(
 								TableTileEffect.nextSettingStyle(cur)));
 			}

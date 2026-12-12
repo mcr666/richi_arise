@@ -10,11 +10,11 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import mcr.riichi_arise.event.Dist;
+import mcr.riichi_arise.event.SubscribeEvent;
+import mcr.riichi_arise.event.EventBusSubscriber;
+import mcr.riichi_arise.event.client.InputEvent;
+import mcr.riichi_arise.event.client.RegisterGuiLayersEvent;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.network.MahjongCountdownPayload;
@@ -218,13 +218,13 @@ public class MahjongHud {
 
 	/** 发送对局动作包 */
 	private static void sendAction(String action, String data) {
-		net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
 				new MahjongGamePayloads.ActionMessage(MahjongGamePayloads.clientOptionsOrigin, action, data));
 	}
 
 	/** 选项面板显示时（无 Screen），吞掉数字键 1-9 的点击计数，防止 vanilla 同时切换快捷栏 */
 	@SubscribeEvent
-	public static void onClientTick(net.neoforged.neoforge.client.event.ClientTickEvent.Pre event) {
+	public static void onClientTick(mcr.riichi_arise.event.client.ClientTickEvent.Pre event) {
 		if (Minecraft.getInstance().screen != null || buttons.isEmpty())
 			return;
 		drainHotbarClicks();

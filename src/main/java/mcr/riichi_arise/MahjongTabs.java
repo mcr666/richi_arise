@@ -1,27 +1,30 @@
 package mcr.riichi_arise;
 
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
-
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.network.chat.Component;
+import mcr.riichi_arise.fabric.Reg;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 
-/**
- * 麻雀内容创造模式标签页。
- */
+/** 麻雀内容创造模式标签页（Fabric 直接注册）。 */
 public class MahjongTabs {
-	public static final DeferredRegister<CreativeModeTab> REGISTRY = DeferredRegister
-			.create(Registries.CREATIVE_MODE_TAB, MahjongItems.NAMESPACE);
-	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAHJONG = REGISTRY.register("mahjong",
-			() -> CreativeModeTab.builder().title(Component.translatable("item_group.riichi_arise.mahjong"))
-					.icon(() -> new ItemStack(MahjongItems.FENG_PAN.get()))
-					.displayItems((parameters, tabData) -> {
-						tabData.accept(MahjongItems.FENG_PAN.get()); // 风盘（麻雀牌桌）
-						tabData.accept(MahjongItems.FENG_PAN_SMALL.get()); // 小型风盘（紧凑 3×3 牌桌）
-						// 雀魂绝艺总纲由 Patchouli 按 book.json 的 creative_tab 自动加入，此处不再重复添加
-						tabData.accept(MahjongTileItem.create(-1)); // 未知牌（背面）
-						tabData.accept(MahjongItems.ITEMS.get(0).get()); // 点棒 1000（立直宣言用）
-					}).build());
+	public static final Reg<CreativeModeTab> MAHJONG = register("mahjong", CreativeModeTab.builder()
+			.title(Component.translatable("item_group.riichi_arise.mahjong"))
+			.icon(() -> new ItemStack(MahjongItems.FENG_PAN.get()))
+			.displayItems((parameters, tabData) -> {
+				tabData.accept(MahjongItems.FENG_PAN.get());
+				tabData.accept(MahjongItems.FENG_PAN_SMALL.get());
+				// TODO(Fabric)：Patchouli 手册本期移除，原由 book.json creative_tab 自动加入
+				tabData.accept(MahjongTileItem.create(-1));
+				tabData.accept(MahjongItems.ITEMS.get(0).get());
+			})
+			.build());
+
+	private static <T extends CreativeModeTab> Reg<T> register(String id, T tab) {
+		Registry.register(Registries.CREATIVE_MODE_TAB,
+				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), tab);
+		return new Reg<>(tab);
+	}
 }
