@@ -2,6 +2,9 @@
 
 > 本文档写给执行移植的 AI 代理。先完整读一遍 [项目总结.md](项目总结.md) 了解项目全貌，再按本文执行。
 > **原则：本文只锁定大方向与已核实的事实；具体 API 签名、依赖版本号、逐文件改法由执行代理自行确认**（查 Fabric 官方文档 / `fabric-api` 源码 / 对源项目 grep），不要凭记忆硬编码。
+>
+> **执行状态（2026-12-12）**：worktree `d:/Code/riichi_arise_fabric` / 分支 `fabric` 已完成代码移植，`gradlew build` 通过（产物 `build/libs/riichi_arise-1.1.0+1.21.1.jar`）。
+> 偏差：映射改用 Mojang 官方映射（与 §2 的 Yarn 锁定项不同，原因见 `项目总结.md` 的 Fabric 分支差异）；构建 JVM 使用 JDK 25（Loom 1.19 要求），产物仍为 Java 21。游戏内验证清单尚未逐项完成。
 
 ## 1. 背景与目标
 

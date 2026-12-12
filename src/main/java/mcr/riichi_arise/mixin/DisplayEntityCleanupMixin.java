@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Fabric 无 NeoForge EntityJoinLevelEvent 的取消入口：
+ * Fabric 无 源项目加载器 EntityJoinLevelEvent 的取消入口：
  * 这里在服务端实体从磁盘加载完成后丢弃陈旧的牌桌显示实体（牌局状态只存在内存中）。
  */
 @Mixin(Entity.class)

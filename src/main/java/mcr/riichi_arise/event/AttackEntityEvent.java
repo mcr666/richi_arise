@@ -3,7 +3,7 @@ package mcr.riichi_arise.event;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-/** 兼容 NeoForge AttackEntityEvent 的最小载荷。 */
+/** 兼容 源项目加载器 AttackEntityEvent 的最小载荷。 */
 public final class AttackEntityEvent {
 	private final Player player;
 	private final Entity target;

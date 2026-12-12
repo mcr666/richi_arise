@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 /**
- * NeoForge PacketDistributor 的最小 Fabric 等价层。
+ * 源项目加载器 PacketDistributor 的最小 Fabric 等价层。
  * 目的：十余处发包调用点无需逐个改写，语义与源项目一致（服务端按玩家发、客户端发服务端）。
  */
 public final class PacketDistributor {
@@ -23,7 +23,7 @@ public final class PacketDistributor {
 		ClientPlayNetworking.send(payload);
 	}
 
-	/** 与 NeoForge sendToPlayersNear 对齐：半径内（可排除一个实体）的所有玩家 */
+	/** 与 源项目加载器 sendToPlayersNear 对齐：半径内（可排除一个实体）的所有玩家 */
 	public static void sendToPlayersNear(ServerLevel level, Entity excluded,
 			double x, double y, double z, double radius, CustomPacketPayload payload) {
 		double squared = radius * radius;

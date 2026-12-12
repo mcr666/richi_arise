@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import mcr.riichi_arise.fabric.Reg;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 
@@ -23,7 +23,7 @@ public class MahjongComponents {
 			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
 	private static <T> Reg<DataComponentType<T>> register(String id, DataComponentType<T> type) {
-		Registry.register(Registries.DATA_COMPONENT_TYPE,
+		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
 		return new Reg<>(type);
 	}

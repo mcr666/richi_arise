@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * 麻雀模块客户端配置。Fabric 版用 Gson JSON 实现，存储于 config/riichi_arise.json。
- * 保持 NeoForge 版的静态字段 API（get/set/SPEC.save）不变，所有 Screen 调用点无需改动。
+ * 保持 源项目加载器 版的静态字段 API（get/set/SPEC.save）不变，所有 Screen 调用点无需改动。
  */
 public final class RichiConfig {
 	private RichiConfig() {
@@ -27,7 +27,7 @@ public final class RichiConfig {
 	}
 
 	/** 与 ModConfigSpec.BooleanValue 对齐的最小值类型 */
-	public static final class BooleanValue {
+	public static final class BooleanValue implements ValueEntry {
 		private final String key;
 		private final boolean defaultValue;
 		private boolean value;
@@ -47,17 +47,19 @@ public final class RichiConfig {
 			this.value = v;
 		}
 
-		void read(JsonObject root) {
+		@Override
+		public void read(JsonObject root) {
 			value = root.has(key) && root.get(key).isJsonPrimitive() ? root.get(key).getAsBoolean() : defaultValue;
 		}
 
-		void write(JsonObject root) {
+		@Override
+		public void write(JsonObject root) {
 			root.addProperty(key, value);
 		}
 	}
 
 	/** 与 ModConfigSpec.DoubleValue 对齐的最小值类型 */
-	public static final class DoubleValue {
+	public static final class DoubleValue implements ValueEntry {
 		private final String key;
 		private final double defaultValue;
 		private final double min;
@@ -73,7 +75,7 @@ public final class RichiConfig {
 			VALUES.add(this);
 		}
 
-		public double get() {
+		public Double get() {
 			return value;
 		}
 
@@ -81,7 +83,8 @@ public final class RichiConfig {
 			this.value = Math.max(min, Math.min(max, v));
 		}
 
-		void read(JsonObject root) {
+		@Override
+		public void read(JsonObject root) {
 			if (root.has(key) && root.get(key).isJsonPrimitive()) {
 				try {
 					set(root.get(key).getAsDouble());
@@ -93,13 +96,14 @@ public final class RichiConfig {
 			value = defaultValue;
 		}
 
-		void write(JsonObject root) {
+		@Override
+		public void write(JsonObject root) {
 			root.addProperty(key, value);
 		}
 	}
 
 	/** 与 ModConfigSpec.EnumValue 对齐的最小值类型 */
-	public static final class EnumValue<E extends Enum<E>> {
+	public static final class EnumValue<E extends Enum<E>> implements ValueEntry {
 		private final String key;
 		private final E defaultValue;
 		private final Class<E> type;
@@ -121,7 +125,8 @@ public final class RichiConfig {
 			this.value = v == null ? defaultValue : v;
 		}
 
-		void read(JsonObject root) {
+		@Override
+		public void read(JsonObject root) {
 			if (root.has(key) && root.get(key).isJsonPrimitive()) {
 				try {
 					value = Enum.valueOf(type, root.get(key).getAsString());
@@ -133,12 +138,13 @@ public final class RichiConfig {
 			value = defaultValue;
 		}
 
-		void write(JsonObject root) {
+		@Override
+		public void write(JsonObject root) {
 			root.addProperty(key, value.name());
 		}
 	}
 
-	/** 与 NeoForge 的 SPEC.save() 对齐：把所有配置写回磁盘 */
+	/** 与 源项目加载器 的 SPEC.save() 对齐：把所有配置写回磁盘 */
 	public static final class ConfigSpec {
 		public void save() {
 			JsonObject root = new JsonObject();
@@ -166,9 +172,9 @@ public final class RichiConfig {
 	}
 
 	private interface ValueEntry {
-		void read(JsonObject root);
+		public void read(JsonObject root);
 
-		void write(JsonObject root);
+		public void write(JsonObject root);
 	}
 
 	private static final List<ValueEntry> VALUES = new ArrayList<>();

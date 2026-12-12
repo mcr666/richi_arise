@@ -5,7 +5,7 @@ import mcr.riichi_arise.block.FengPanSmallBlock;
 import mcr.riichi_arise.block.MahjongTileBlock;
 import mcr.riichi_arise.fabric.Reg;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 
@@ -33,7 +33,7 @@ public class MahjongBlocks {
 					.noOcclusion()));
 
 	private static <T extends Block> Reg<T> register(String id, T block) {
-		Registry.register(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), block);
+		Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), block);
 		return new Reg<>(block);
 	}
 }

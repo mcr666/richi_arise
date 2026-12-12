@@ -4,7 +4,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
-/** 兼容 NeoForge PlayerInteractEvent.EntityInteract 的最小载荷。 */
+/** 兼容 源项目加载器 PlayerInteractEvent.EntityInteract 的最小载荷。 */
 public class PlayerInteractEvent {
 	public static final class EntityInteract extends PlayerInteractEvent {
 		private final Level level;

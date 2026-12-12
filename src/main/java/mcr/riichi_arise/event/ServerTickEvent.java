@@ -2,7 +2,7 @@ package mcr.riichi_arise.event;
 
 import net.minecraft.server.MinecraftServer;
 
-/** 兼容 NeoForge ServerTickEvent.Post 的最小载荷。 */
+/** 兼容 源项目加载器 ServerTickEvent.Post 的最小载荷。 */
 public class ServerTickEvent {
 	public static final class Post extends ServerTickEvent {
 		private final MinecraftServer server;

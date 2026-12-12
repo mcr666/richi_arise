@@ -3,7 +3,7 @@ package mcr.riichi_arise.event;
 import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 
-/** 兼容 NeoForge RegisterCommandsEvent 的最小载荷。 */
+/** 兼容 源项目加载器 RegisterCommandsEvent 的最小载荷。 */
 public final class RegisterCommandsEvent {
 	private final CommandDispatcher<CommandSourceStack> dispatcher;
 

@@ -3,7 +3,7 @@ package mcr.riichi_arise.event;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 
-/** 兼容 NeoForge EntityJoinLevelEvent 的最小载荷。 */
+/** 兼容 源项目加载器 EntityJoinLevelEvent 的最小载荷。 */
 public final class EntityJoinLevelEvent {
 	private final Entity entity;
 	private final Level level;

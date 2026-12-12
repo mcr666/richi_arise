@@ -4,7 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mcr.riichi_arise.fabric.Reg;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -43,7 +43,7 @@ public final class MahjongLoot {
 	}
 
 	private static <T extends LootItemFunctionType<?>> Reg<T> register(String id, T type) {
-		Registry.register(Registries.LOOT_FUNCTION_TYPE,
+		Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE,
 				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
 		return new Reg<>(type);
 	}

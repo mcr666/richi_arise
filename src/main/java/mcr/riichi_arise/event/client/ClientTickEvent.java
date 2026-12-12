@@ -1,6 +1,6 @@
 package mcr.riichi_arise.event.client;
 
-/** 兼容 NeoForge ClientTickEvent.Pre/Post 的空载荷。 */
+/** 兼容 源项目加载器 ClientTickEvent.Pre/Post 的空载荷。 */
 public class ClientTickEvent {
 	public static final class Pre extends ClientTickEvent {
 	}

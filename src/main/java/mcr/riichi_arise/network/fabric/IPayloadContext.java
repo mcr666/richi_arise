@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 与 NeoForge IPayloadContext 对齐的最小接口，由 Fabric 网络回调适配实现。
+ * 与 源项目加载器 IPayloadContext 对齐的最小接口，由 Fabric 网络回调适配实现。
  * 目的：12 个 payload 的 handler 代码可以原样保留（包括 packet flow 判断和 enqueueWork）。
  */
 public interface IPayloadContext {

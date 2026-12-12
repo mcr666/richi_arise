@@ -8,6 +8,18 @@ group = project.property('group')
 base.archivesName = 'riichi_arise'
 
 repositories {
+    // 本机 init.gradle 注入的 源项目加载器 仓库（名为 maven2）当前返回 502，
+    // 会导致 Gradle 解析中止；仅移除该仓库，保留 Loom 自动加入的本地仓库。
+    removeIf { it.name == 'maven2' }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.fabricmc.net/' } }
+        filter { includeGroupByRegex('net\\.fabricmc.*') }
+    }
+    exclusiveContent {
+        // Loom 生成的 layered mappings 只存在于本地 minecraftMaven，固定从这里解析
+        forRepository { maven { url = new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/minecraftMaven') } }
+        filter { includeGroup('loom') }
+    }
     mavenCentral()
     // mahjong4j 在 JitPack；其余依赖由 Loom 自动加入
     maven { url = 'https://jitpack.io' }
@@ -25,7 +37,7 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    // 使用 Mojang 官方映射：源项目（NeoForge）即基于 Mojmap，保持纯逻辑代码原样复制，
+    // 使用 Mojang 官方映射：源项目（源项目加载器）即基于 Mojmap，保持纯逻辑代码原样复制，
     // 便于两侧 cherry-pick；Loom 会在运行时重映射到 Yarn/混淆名。
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
@@ -51,10 +63,11 @@ dependencies {
     }
 }
 
+def modVersionForResources = project.version.toString()
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", modVersionForResources
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": modVersionForResources
     }
 }
 
@@ -76,7 +89,7 @@ jar {
     }
 }
 
-// 报番语音资源包：仅打 Zip，与 NeoForge 版保持一致
+// 报番语音资源包：仅打 Zip，与 源项目加载器 版保持一致
 tasks.register('fanVoicePack', Zip) {
     group = 'build'
     description = '打包报番语音资源包到 build/resourcepacks/riichi_arise_fan_voice.zip'

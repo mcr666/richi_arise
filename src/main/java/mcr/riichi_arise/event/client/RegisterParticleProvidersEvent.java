@@ -7,11 +7,11 @@ import net.minecraft.core.particles.ParticleType;
 
 import java.util.function.Function;
 
-/** 兼容 NeoForge RegisterParticleProvidersEvent：转发到 Fabric ParticleFactoryRegistry。 */
+/** 兼容 源项目加载器 RegisterParticleProvidersEvent：转发到 Fabric ParticleFactoryRegistry。 */
 public final class RegisterParticleProvidersEvent {
-	public <T extends ParticleType<?>> void registerSpriteSet(
-			ParticleType<T> type, Function<SpriteSet, ParticleProvider<T>> factory) {
-		ParticleFactoryRegistry.getInstance().register(type,
-				spriteProvider -> factory.apply((SpriteSet) spriteProvider));
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	public void registerSpriteSet(ParticleType<?> type, Function<SpriteSet, ? extends ParticleProvider<?>> factory) {
+		ParticleFactoryRegistry.getInstance().register((ParticleType) type,
+				spriteProvider -> (ParticleProvider) factory.apply((SpriteSet) spriteProvider));
 	}
 }

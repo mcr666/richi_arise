@@ -2,7 +2,7 @@ package mcr.riichi_arise.event;
 
 import net.minecraft.world.entity.player.Player;
 
-/** 兼容 NeoForge PlayerEvent 的两个生命周期事件。 */
+/** 兼容 源项目加载器 PlayerEvent 的两个生命周期事件。 */
 public class PlayerEvent {
 	public static class PlayerLoggedOutEvent extends PlayerEvent {
 		private final Player entity;

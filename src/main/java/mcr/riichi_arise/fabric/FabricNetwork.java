@@ -16,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 将 NeoForge 的中央 addNetworkMessage 注册表适配为 Fabric Networking API。
+ * 将 源项目加载器 的中央 addNetworkMessage 注册表适配为 Fabric Networking API。
  * 所有 payload 的 record/StreamCodec/handleData 保持不变，只把 IPayloadContext 换成兼容接口。
  * 本类不含任何客户端类引用；S→C receiver 在 client 入口注册。
  */

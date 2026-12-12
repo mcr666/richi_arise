@@ -1,6 +1,6 @@
 package mcr.riichi_arise.client;
 
-import com.mojang.blaze3d.platform.InputUtil;
+import com.mojang.blaze3d.platform.InputConstants;
 import mcr.riichi_arise.MahjongParticles;
 import mcr.riichi_arise.event.client.ClientTickEvent;
 import mcr.riichi_arise.event.client.EntityRenderersEvent;
@@ -36,7 +36,7 @@ public final class RichiiAriseClient implements ClientModInitializer {
 			// 源项目 InputEvent.Key 在 Fabric 无直接对应：逐 tick 轮询 GLFW 按键并构造按下/松开事件。
 			var window = minecraft.getWindow().getWindow();
 			for (int key = 0; key < KEY_DOWN.length; key++) {
-				boolean down = InputUtil.isKeyPressed(window, key);
+				boolean down = InputConstants.isKeyDown(window, key);
 				if (down == KEY_DOWN[key])
 					continue;
 				KEY_DOWN[key] = down;

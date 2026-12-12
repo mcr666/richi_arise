@@ -5,7 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** 兼容 NeoForge BlockEvent.BreakEvent 的最小载荷（Fabric 侧由 BEFORE 回调构造）。 */
+/** 兼容 源项目加载器 BlockEvent.BreakEvent 的最小载荷（Fabric 侧由 BEFORE 回调构造）。 */
 public class BlockEvent {
 	public static final class BreakEvent extends BlockEvent {
 		private final BlockState state;
