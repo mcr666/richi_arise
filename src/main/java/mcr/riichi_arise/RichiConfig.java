@@ -189,7 +189,14 @@ public final class RichiConfig {
 	public static final EnumValue<CandidatePosition> CANDIDATE_POSITION =
 			new EnumValue<>("candidatePosition", CandidatePosition.class, CandidatePosition.BOTTOM_LEFT);
 	public static final BooleanValue FLAT_GLASS_HAND_TILES = new BooleanValue("flatGlassHandTiles", false);
-	public static final BooleanValue SETTLEMENT_OVERLAY = new BooleanValue("settlementOverlay", false);
+	/** 结算界面显示方式（默认悬浮牌桌上空）：CENTER=屏幕居中 GUI、LEFT=停靠屏幕左侧（旧式叠加层）、
+	 *  FLOAT=悬浮参战桌上空（竖直立牌始终面向玩家，自动倒计时确认）。同时作用于和牌/终局结算与点数变动。 */
+	public enum SettlementDisplay {
+		CENTER, LEFT, FLOAT
+	}
+
+	public static final EnumValue<SettlementDisplay> SETTLEMENT_DISPLAY =
+			new EnumValue<>("settlementDisplay", SettlementDisplay.class, SettlementDisplay.FLOAT);
 
 	public static final ConfigSpec SPEC = new ConfigSpec();
 

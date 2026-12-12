@@ -32,11 +32,13 @@ import mcr.riichi_arise.network.MahjongSettlementPayload;
 public class MahjongSettlementScreen extends Screen {
 	/** 牌面绘制步长 = 贴图宽（缩放后 14px 宽 × 18px 高），牌与牌紧贴 */
 	private static final int TILE_STEP = 14;
+	/** 役种网格列宽 */
+	private static final int COL_W = 78;
 
 	// ---- 共享展示状态（GUI 与叠加层共用）----
 	private static MahjongSettlementPayload.Settlement data;
 	private static int age;
-	/** 已播报条数：每新出现一条役种播放一次木板放置音效 */
+	/** 已显现的役种条数：每新出现一条播放一次打点音效（经验球吸取声） */
 	private static int announced;
 	/** 番数段位音效是否已播（番数在役种播报完后才显示，此刻按段位播一次） */
 	private static boolean tierPlayed;
@@ -48,6 +50,11 @@ public class MahjongSettlementScreen extends Screen {
 	private static boolean levelPlayed;
 	/** 是否以 HUD 叠加层形式展示（true = 不打开 Screen，仅左侧面板） */
 	private static boolean overlayActive;
+	/** 是否以世界悬浮立牌形式展示（设置「结算界面悬浮牌桌上空」）：渲染在参战桌上空，不接管输入 */
+	public static boolean worldActive;
+
+	/** 世界模式面板尺寸（panelBounds 最近一次计算结果，供 FBO 与世界四边形取尺寸） */
+	static int panelW, panelH;
 
 	/** 回放模式：不回传 settle_confirm（回放无服务端结算阶段），展示逻辑与真实对局一致 */
 	public static boolean replayMode;
@@ -55,7 +62,7 @@ public class MahjongSettlementScreen extends Screen {
 	/** 结算是否正在展示（GUI / 叠加层 / 等语音待开，任一形态） */
 	public static boolean showing() {
 		Minecraft mc = Minecraft.getInstance();
-		return data != null || overlayActive || pendingOpen || mc.screen instanceof MahjongSettlementScreen;
+		return data != null || overlayActive || worldActive || pendingOpen || mc.screen instanceof MahjongSettlementScreen;
 	}
 
 	/** "确定"按钮（仅 GUI 模式）：报番+番符/点数/段位全部显现前隐藏，防止播报进行中误点跳过 */
@@ -85,12 +92,20 @@ public class MahjongSettlementScreen extends Screen {
 		if (mc.player == null)
 			return;
 		resetState();
-		// 客户端设置：结算界面停靠左侧 → 一律走 HUD 叠加层，不接管输入、不影响玩家操作
-		if (RichiConfig.SETTLEMENT_OVERLAY.get()) {
-			overlayActive = true;
-			return;
+		// 客户端设置「结算界面样式」：FLOAT=悬浮牌桌上空（世界立牌）、LEFT=停靠左侧叠加层，都不打开 GUI、不接管输入
+		switch (RichiConfig.SETTLEMENT_DISPLAY.get()) {
+			case FLOAT -> {
+				worldActive = true;
+				overlayActive = false;
+				return;
+			}
+			case LEFT -> {
+				overlayActive = true;
+				return;
+			}
+			default -> {
+			}
 		}
-		overlayActive = false;
 		mc.setScreen(new MahjongSettlementScreen());
 	}
 
@@ -115,6 +130,8 @@ public class MahjongSettlementScreen extends Screen {
 		mcr.riichi_arise.voice.FanAnnouncer.cancel(); // 报番到此为止，残留语音不要带到下一局
 		if (overlayActive)
 			closeOverlay();
+		if (worldActive)
+			closeWorld();
 	}
 
 	/** 服务端推进下一局：关闭已打开的结算界面（GUI 与叠加层两种形态都清掉） */
@@ -125,6 +142,7 @@ public class MahjongSettlementScreen extends Screen {
 		if (mc.screen instanceof MahjongSettlementScreen)
 			mc.setScreen(null);
 		overlayActive = false;
+		worldActive = false;
 		replayMode = false;
 		data = null;
 	}
@@ -140,10 +158,20 @@ public class MahjongSettlementScreen extends Screen {
 		voiceEndAge = null;
 	}
 
-	/** 结束本次展示（GUI = 关闭界面；叠加层 = 清掉面板）——由计时兜底调用 */
+	/** 世界悬浮形态关闭（同 closeOverlay，只清展示状态并回传确认） */
+	private static void closeWorld() {
+		closeOverlay();
+		worldActive = false;
+	}
+
+	/** 结束本次展示（GUI = 关闭界面；叠加层/世界悬浮 = 清掉面板）——由计时兜底调用 */
 	private static void exitDisplay() {
 		if (overlayActive) {
 			closeOverlay();
+			return;
+		}
+		if (worldActive) {
+			closeWorld();
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
@@ -177,9 +205,13 @@ public class MahjongSettlementScreen extends Screen {
 		// 服务端在队列全部展示完后统一推送点数结算（MahjongPointDeltaPayload.MODE_SHOW）
 	}
 
-	/** 回传 settle_confirm（同一局只发一次；回放模式不发） */
+	/** 回传 settle_confirm（同一局只发一次；回放模式不发）。
+	 *  和牌与终局结算都回确认：服务端 confirmSettle 两阶段通用，GUI 模式的"确定"按钮等同确认；
+	 *  叠加层/世界悬浮模式没有按钮，不回确认会让终局结算干等 20s 服务端兜底才推进。 */
 	private static void sendConfirmIfNeeded() {
-		if (confirmSent || replayMode || data == null || data.mode() != MahjongSettlementPayload.MODE_HAND_WIN)
+		if (confirmSent || replayMode || data == null
+				|| (data.mode() != MahjongSettlementPayload.MODE_HAND_WIN
+						&& data.mode() != MahjongSettlementPayload.MODE_FINAL))
 			return;
 		confirmSent = true;
 		mcr.riichi_arise.fabric.PacketDistributor.sendToServer(
@@ -194,6 +226,19 @@ public class MahjongSettlementScreen extends Screen {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) {
 			overlayActive = false;
+			data = null;
+			return;
+		}
+		tickState();
+	}
+
+	/** 世界悬浮面板每 tick（MahjongClient 转发）：驱动与叠加层完全相同的计时/播报/自动确认 */
+	public static void tickWorld() {
+		if (!worldActive)
+			return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) {
+			worldActive = false;
 			data = null;
 			return;
 		}
@@ -234,21 +279,13 @@ public class MahjongSettlementScreen extends Screen {
 		if (timingReady
 				&& age >= tierAt + RichiTableState.SETTLE_CONFIRM_TICKS + RichiTableState.SETTLE_FALLBACK_TICKS)
 			exitDisplay();
-		// 无报番语音时的固定节奏音效：每新出现一条役种播放一次木板放置声（可见条数由 age 推导，与渲染一致）；
-		// 有报番语音时由 FanAnnouncer 在每条语音开始时播打点音，这里不再另响
-		if (!mcr.riichi_arise.voice.FanAnnouncer.isActive()
-				&& data != null && !data.yakuList().isBlank()) {
-			int n = data.yakuList().split(";").length;
-			int visible = 0;
-			for (int i = 0; i < n; i++)
-				if (age >= RichiTableState.SETTLE_ANNOUNCE_DELAY + 15 + RichiTableState.SETTLE_ANNOUNCE_STEP * i)
-					visible++;
-			if (visible > announced) {
-				announced = visible;
-				Minecraft.getInstance().getSoundManager().play(
-						net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-								net.minecraft.sounds.SoundEvents.WOOD_PLACE, 1.0F));
-			}
+		// 役种显现音效：每新显现出一条役种播一次打点音（经验球吸取声）。
+		// 统一放在这里（客户端线程），按「当前实际可见条数」判定，语音模式与固定节奏共用同一套节奏：
+		// 之前音效挂在语音播放线程的回调里，语音路径一旦没走到就整轮静默
+		int revealed = revealedYakuCount();
+		if (revealed > announced) {
+			announced = revealed;
+			playRevealSound();
 		}
 		// 段位显现时刻（番符 +1s、点数 +0.5s 后）：按打点段位播一次音效——役满=不死图腾、三倍满=信标、
 		// 倍满=铁砧放置、跳满=喷溅药水迸发、满贯（含流局满贯）=粘液块放置、满贯以下无
@@ -268,6 +305,54 @@ public class MahjongSettlementScreen extends Screen {
 			levelPlayed = true;
 			mcr.riichi_arise.voice.FanAnnouncer.playLevel(tierVoiceKey());
 		}
+	}
+
+	/**
+	 * 当前已显现的役种条目数（与 renderPanel 的显现节奏逐一对应；无役种时为 0）。
+	 * 语音模式下跟着报番进度走，无语音时走固定节奏——两边的"已显示条数"都由这里算，
+	 * 音效与文字因此不会各说各话。
+	 */
+	private static int revealedYakuCount() {
+		if (data == null || data.mode() != MahjongSettlementPayload.MODE_HAND_WIN || data.yakuList().isBlank())
+			return 0;
+		List<String> yakus = List.of(data.yakuList().split(";"));
+		int cols = yakus.size() <= 4 ? 1 : (yakus.size() + 3) / 4;
+		int shown = Math.min(yakus.size(), cols * 4);
+		int limit = -1; // 已显现的最大条目下标
+		if (mcr.riichi_arise.voice.FanAnnouncer.isActive()) {
+			if (voiceEndAge != null) {
+				limit = yakus.size() - 1;
+			} else {
+				// 已开始播报的役种按中文名对应到列表下标（其之前的未播报条目一并显现）
+				for (String zh : mcr.riichi_arise.voice.FanAnnouncer.startedZh()) {
+					int idx = yakus.indexOf(zh);
+					if (idx >= 0)
+						limit = Math.max(limit, idx);
+				}
+				// 宝牌/红宝牌/里宝牌条目排在列表末尾，随对应宝牌语音逐条显现；影牌无语音，等报番结束才显现
+				int voicedTail = yakus.size();
+				if (voicedTail > 0 && yakus.get(voicedTail - 1).startsWith("影牌"))
+					voicedTail--;
+				int extraTotal = Math.min(mcr.riichi_arise.voice.FanAnnouncer.extrasTotal(), voicedTail);
+				int extraStarted = mcr.riichi_arise.voice.FanAnnouncer.startedExtras();
+				if (extraTotal > 0 && extraStarted > 0)
+					limit = Math.max(limit,
+							Math.min(voicedTail - 1, voicedTail - extraTotal + extraStarted - 1));
+			}
+		} else {
+			for (int i = 0; i < shown; i++)
+				if (age >= RichiTableState.SETTLE_ANNOUNCE_DELAY + 15
+						+ RichiTableState.SETTLE_ANNOUNCE_STEP * i)
+					limit = i;
+		}
+		return Math.max(0, Math.min(shown, limit + 1));
+	}
+
+	/** 役种显现音效（模仿天凤报番的打点音）：经验球吸取声，每条役种响一次 */
+	private static void playRevealSound() {
+		Minecraft.getInstance().getSoundManager().play(
+				net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.5F, 0.7F));
 	}
 
 	/** 单条报番语音的保守时长（刻，2s）：役名与宝牌语音长短差异大，按上限留足，避免提前判"报番结束" */
@@ -420,7 +505,7 @@ public class MahjongSettlementScreen extends Screen {
 	@Override
 	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
 		super.render(g, mouseX, mouseY, partialTick); // 确认按钮
-		renderPanel(g, this.width, this.height, this.font, false);
+		renderPanel(g, this.width, this.height, this.font, false, false);
 	}
 
 	/** HUD 叠加层渲染（MahjongClient 的 RegisterGuiLayersEvent 转发）：左侧面板，不接管输入 */
@@ -433,17 +518,73 @@ public class MahjongSettlementScreen extends Screen {
 			data = null;
 			return;
 		}
-		renderPanel(g, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.font, true);
+		renderPanel(g, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.font, true, false);
+	}
+
+	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0)，宽度不裁剪；尺寸记入 panelW/panelH */
+	public static void renderWorldPanel(GuiGraphics g) {
+		if (!worldActive || data == null)
+			return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null) {
+			worldActive = false;
+			data = null;
+			return;
+		}
+		renderPanel(g, Integer.MAX_VALUE / 2, Integer.MAX_VALUE / 2, mc.font, false, true);
+	}
+
+	/** 手牌行牌数（手牌张数 + 各副露组张数） */
+	private static int meldTileCount() {
+		if (data == null || data.mode() != MahjongSettlementPayload.MODE_HAND_WIN)
+			return 0;
+		int n = 0;
+		for (List<Integer> m : meldGroups())
+			n += m.size();
+		return n;
+	}
+
+	/** 面板内容尺寸（w,h）：与 renderPanel 的绘制布局完全一致；maxW 用于宽度裁剪（世界模式传大值 = 不裁剪） */
+	static int[] panelSize(int maxW) {
+		if (data == null)
+			return new int[] { 60, 20 };
+		int pad = 12;
+		final int MELD_GAP = 6;
+		boolean win = data.mode() == MahjongSettlementPayload.MODE_HAND_WIN;
+		List<Integer> doraTiles = win ? parseCsv(data.doraCsv()) : List.of();
+		List<Integer> uraTiles = win ? parseCsv(data.uraCsv()) : List.of();
+		List<String> yakus = win && !data.yakuList().isBlank()
+				? List.of(data.yakuList().split(";"))
+				: List.of();
+		int cols = yakus.size() <= 4 ? 1 : (yakus.size() + 3) / 4;
+		int yakuRows = yakus.isEmpty() ? 0 : Math.min(4, yakus.size());
+		int melds = win ? meldGroups().size() : 0;
+		int rowUnits = parseCsv(data.handCsv()).size() + meldTileCount();
+		int naturalRow = rowUnits * TILE_STEP + melds * MELD_GAP; // 手牌行自然宽度（等比缩放前）
+		int indRows = win && (!doraTiles.isEmpty() || !uraTiles.isEmpty()) ? 1 : 0;
+		int indW = (doraTiles.size() + uraTiles.size()) * TILE_STEP + 110;
+		int seats = Math.max(1, Math.min(4, data.playerCount()));
+		int h = pad + 12 + (win ? 12 + (indRows * 32) + 22
+				+ (yakuRows == 0 ? 0 : yakuRows * 13 + 4) + 14 : seats * 18 + 8) + pad;
+		int w = Math.min(maxW - 8, win
+				? Math.max(220, Math.max(naturalRow,
+						yakus.size() > 1 ? cols * COL_W : 0) + pad * 2)
+				: 180);
+		if (win)
+			w = Math.min(maxW - 8, Math.max(w, indW));
+		return new int[] { w, h };
 	}
 
 	/**
-	 * 面板绘制主体（GUI 与叠加层共用）。
+	 * 面板绘制主体（GUI、叠加层与世界悬浮共用）。
 	 *
-	 * @param width   可用屏幕宽（GUI = Screen 宽、叠加层 = 窗口 GUI 宽）
-	 * @param height  可用屏幕高
-	 * @param overlay true = 贴屏幕左缘停靠；false = 屏幕居中（按钮位置由 Screen 自己维护）
+	 * @param width    可用屏幕宽（GUI = Screen 宽、叠加层 = 窗口 GUI 宽、世界 = 不裁剪的大值）
+	 * @param height   可用屏幕高
+	 * @param overlay  true = 贴屏幕左缘停靠；false = 屏幕居中（按钮位置由 Screen 自己维护）
+	 * @param atOrigin true = 以 (0,0) 为面板左上角原样绘制（世界 FBO 离屏渲染用）
 	 */
-	private static void renderPanel(GuiGraphics g, int width, int height, Font font, boolean overlay) {
+	private static void renderPanel(GuiGraphics g, int width, int height, Font font, boolean overlay,
+			boolean atOrigin) {
 		if (data == null) {
 			g.drawCenteredString(font, "...", width / 2, height / 2, 0xAAAAAA);
 			return;
@@ -464,32 +605,21 @@ public class MahjongSettlementScreen extends Screen {
 		int hanFuAt = pending ? Integer.MAX_VALUE : announceEnd + 5; // 番数符数
 		int pointAt = pending ? Integer.MAX_VALUE : announceEnd + 10;
 		int tierAt = pending ? Integer.MAX_VALUE : announceEnd + RichiTableState.SETTLE_TIER_OFFSET;
-		// 役种网格：固定每列 4 个（排满一列再排下一列，≤4 条目单列）
-		int cols = yakus.size() <= 4 ? 1 : (yakus.size() + 3) / 4;
-		int yakuRows = yakus.isEmpty() ? 0 : Math.min(4, yakus.size());
-		int COL_W = 78;
 		int pad = 12;
 		// 动态高度：标题+宝牌指示牌（表/里同一排）+手牌（与副露同一行）+役种网格+番符点数；终局 = 标题+4 行排名
 		List<List<Integer>> melds = win ? meldGroups() : List.of();
-		int meldTileCount = 0;
-		for (List<Integer> m : melds)
-			meldTileCount += m.size();
 		final int MELD_GAP = 6; // 手牌与副露组、组与组之间的间隔
-		int rowUnits = parseCsv(data.handCsv()).size() + meldTileCount;
-		int naturalRow = rowUnits * TILE_STEP + melds.size() * MELD_GAP; // 手牌行自然宽度（等比缩放前）
-		int indRows = win && (!doraTiles.isEmpty() || !uraTiles.isEmpty()) ? 1 : 0;
-		int indW = (doraTiles.size() + uraTiles.size()) * TILE_STEP + 110;
+		int rowUnits = parseCsv(data.handCsv()).size() + meldTileCount(); // 手牌行牌数（等比缩放基准）
 		int seats = Math.max(1, Math.min(4, data.playerCount())); // 参战人数（三麻 3 / 四麻 4）
-		int h = pad + 12 + (win ? 12 + (indRows * 32) + 22
-				+ (yakuRows == 0 ? 0 : yakuRows * 13 + 4) + 14 : seats * 18 + 8) + pad;
-		int w = Math.min(width - 8, win
-				? Math.max(220, Math.max(naturalRow,
-						yakus.size() > 1 ? cols * COL_W : 0) + pad * 2)
-				: 180);
-		if (win)
-			w = Math.min(width - 8, Math.max(w, indW));
-		int left = overlay ? 8 : width / 2 - w / 2; // 叠加层：贴屏幕左缘停靠
-		int top = overlay ? Math.max(8, height / 2 - h / 2) : height / 2 - h / 2 - 8;
+		int cols = yakus.size() <= 4 ? 1 : (yakus.size() + 3) / 4; // 役种网格：固定每列 4 个
+		int yakuRows = yakus.isEmpty() ? 0 : Math.min(4, yakus.size());
+		int[] sz = panelSize(width);
+		int w = sz[0];
+		int h = sz[1];
+		int left = atOrigin ? 0 : overlay ? 8 : width / 2 - w / 2; // 世界：原点绘制；叠加层：贴屏幕左缘停靠
+		int top = atOrigin ? 0 : overlay ? Math.max(8, height / 2 - h / 2) : height / 2 - h / 2 - 8;
+		panelW = w;
+		panelH = h;
 		g.fill(left, top, left + w, top + h, 0xE0000000);
 		int border = 0xFFB8860B;
 		g.fill(left, top, left + w, top + 1, border);

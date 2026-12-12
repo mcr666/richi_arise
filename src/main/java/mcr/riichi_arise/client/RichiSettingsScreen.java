@@ -37,7 +37,8 @@ public class RichiSettingsScreen extends Screen {
 
 	/** 行类型 */
 	private static final int HEADER = 0, CLIENT_TOGGLE = 1, PERSONAL_VOICE = 2, WORLD_TOGGLE = 3, NET_TOGGLE = 4,
-			VOICE_VOLUME = 5, WIN_EFFECT = 6, CLIENT_CANDIDATE_POS = 7, RIICHI_EFFECT = 8;
+			VOICE_VOLUME = 5, WIN_EFFECT = 6, CLIENT_CANDIDATE_POS = 7, RIICHI_EFFECT = 8,
+			CLIENT_SETTLEMENT_DISPLAY = 9;
 
 	/** 右键候选列表行高（与风盘座位选角列表一致） */
 	private static final int POPUP_ROW = 13;
@@ -142,7 +143,8 @@ public class RichiSettingsScreen extends Screen {
 			r.add(clientRow("gui.riichi_arise.settings.client_action_anim", RichiConfig.TILE_MOVE_ANIMATIONS));
 			r.add(clientRow("gui.riichi_arise.settings.client_swap_buttons", RichiConfig.SWAP_HAND_BUTTONS));
 			r.add(clientRow("gui.riichi_arise.settings.client_flat_glass", RichiConfig.FLAT_GLASS_HAND_TILES));
-			r.add(clientRow("gui.riichi_arise.settings.client_settlement_overlay", RichiConfig.SETTLEMENT_OVERLAY));
+			r.add(new Row(CLIENT_SETTLEMENT_DISPLAY, 0, "gui.riichi_arise.settings.client_settlement_display",
+					settlementDisplayText(), true, 0));
 			r.add(new Row(CLIENT_CANDIDATE_POS, 0, "gui.riichi_arise.settings.client_candidate_pos",
 					candidatePosText(), true, 0));
 			r.add(new Row(VOICE_VOLUME, 0, "gui.riichi_arise.voice.volume", voiceVolumeText(), true, 0));
@@ -180,6 +182,14 @@ public class RichiSettingsScreen extends Screen {
 	/** 角色语音音量显示（百分比） */
 	private String voiceVolumeText() {
 		return Math.round(RichiConfig.VOICE_VOLUME.get() * 100) + "%";
+	}
+
+	/** 结算界面样式显示名（屏幕居中/停靠左侧/悬浮桌上空） */
+	private String settlementDisplayText() {
+		String[] keys = { "gui.riichi_arise.settings.settlement_display.center",
+				"gui.riichi_arise.settings.settlement_display.left",
+				"gui.riichi_arise.settings.settlement_display.float" };
+		return Component.translatable(keys[RichiConfig.SETTLEMENT_DISPLAY.get().ordinal()]).getString();
 	}
 
 	/** 备选牌渲染位置显示名（左上/右上/左下/右下） */
@@ -271,6 +281,7 @@ public class RichiSettingsScreen extends Screen {
 		return switch (r.kind()) {
 			case CLIENT_TOGGLE, WORLD_TOGGLE, NET_TOGGLE -> 2;
 			case CLIENT_CANDIDATE_POS -> RichiConfig.CandidatePosition.values().length;
+			case CLIENT_SETTLEMENT_DISPLAY -> RichiConfig.SettlementDisplay.values().length;
 			case VOICE_VOLUME -> 11;
 			case WIN_EFFECT, RIICHI_EFFECT -> TableTileEffect.STYLE_COUNT;
 			case PERSONAL_VOICE -> 1 + mcr.riichi_arise.voice.VoiceCache.voiceIds().size();
@@ -304,6 +315,20 @@ public class RichiSettingsScreen extends Screen {
 					final int idx = i;
 					list.add(new SettingOption(Component.translatable(keys[i]).getString(), i == cur, () -> {
 						RichiConfig.CANDIDATE_POSITION.set(all[idx]);
+						RichiConfig.SPEC.save();
+					}));
+				}
+			}
+			case CLIENT_SETTLEMENT_DISPLAY -> {
+				RichiConfig.SettlementDisplay[] all = RichiConfig.SettlementDisplay.values();
+				String[] keys = { "gui.riichi_arise.settings.settlement_display.center",
+						"gui.riichi_arise.settings.settlement_display.left",
+						"gui.riichi_arise.settings.settlement_display.float" };
+				int cur = RichiConfig.SETTLEMENT_DISPLAY.get().ordinal();
+				for (int i = 0; i < all.length; i++) {
+					final int idx = i;
+					list.add(new SettingOption(Component.translatable(keys[i]).getString(), i == cur, () -> {
+						RichiConfig.SETTLEMENT_DISPLAY.set(all[idx]);
 						RichiConfig.SPEC.save();
 					}));
 				}
@@ -375,7 +400,6 @@ public class RichiSettingsScreen extends Screen {
 			case "gui.riichi_arise.settings.client_swap_buttons" -> RichiConfig.SWAP_HAND_BUTTONS;
 			case "gui.riichi_arise.settings.client_flat_glass" -> RichiConfig.FLAT_GLASS_HAND_TILES;
 			case "gui.riichi_arise.settings.client_spectator_show" -> RichiConfig.SPECTATOR_SHOW_TABLE;
-			case "gui.riichi_arise.settings.client_settlement_overlay" -> RichiConfig.SETTLEMENT_OVERLAY;
 			default -> null;
 		};
 	}
@@ -669,6 +693,13 @@ public class RichiSettingsScreen extends Screen {
 				RichiConfig.CandidatePosition[] all = RichiConfig.CandidatePosition.values();
 				RichiConfig.CANDIDATE_POSITION
 						.set(all[(RichiConfig.CANDIDATE_POSITION.get().ordinal() + 1) % all.length]);
+				RichiConfig.SPEC.save();
+			}
+			case CLIENT_SETTLEMENT_DISPLAY -> {
+				// 结算界面样式：单击循环切换（屏幕居中 → 停靠左侧 → 悬浮桌上空 → 屏幕居中），本地即时生效
+				RichiConfig.SettlementDisplay[] all = RichiConfig.SettlementDisplay.values();
+				RichiConfig.SETTLEMENT_DISPLAY
+						.set(all[(RichiConfig.SETTLEMENT_DISPLAY.get().ordinal() + 1) % all.length]);
 				RichiConfig.SPEC.save();
 			}
 			case WIN_EFFECT -> {

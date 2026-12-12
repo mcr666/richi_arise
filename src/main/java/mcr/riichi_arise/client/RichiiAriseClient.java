@@ -73,5 +73,9 @@ public final class RichiiAriseClient implements ClientModInitializer {
 			MahjongClient.onClientTick(new ClientTickEvent.Post());
 			PaipuReplay.onClientTick(new ClientTickEvent.Post());
 		});
+
+		// 结算悬浮面板：世界渲染末段（对应源项目 RenderLevelStageEvent.AFTER_PARTICLES）
+		net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(
+				MahjongWorldPanels::onRenderLevelLast);
 	}
 }

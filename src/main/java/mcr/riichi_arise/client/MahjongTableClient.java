@@ -85,6 +85,8 @@ public final class MahjongTableClient {
 		boolean lazurite;
 		int centerId = 0;    // 桌心信息悬浮文本实体 id（0 = 无；本地实体为负数 id，0 不可达）
 		String centerSig = ""; // 桌心信息上次文本（内容变化就地 load 更新，不重建）
+		String centerLast = ""; // 桌心信息最后文本（悬浮结算面板期间隐藏后恢复用）
+		Vec3 centerPos = null; // 桌心信息悬浮位置（恢复用）
 		/** 手切归位延迟截止（tickCounter）：该座位刚手切，其刚摸的牌在分离位停留到此刻再滑回手牌序列；-1 = 无 */
 		final int[] handCutHoldUntil = { -1, -1, -1, -1 };
 	}
@@ -96,6 +98,36 @@ public final class MahjongTableClient {
 	private static final Map<Long, Map<Integer, Avatar>> AVATARS = new HashMap<>();
 	/** 各桌牌桌中心（桌 key → 桌心世界坐标），供形象落地后重调视线使用 */
 	private static final Map<Long, Vec3> TABLE_CENTERS = new HashMap<>();
+	/** 悬浮结算面板展示期间隐藏桌心信息文本（与面板重叠） */
+	private static boolean centerInfoHidden;
+
+	/** 悬浮结算面板展示开关：false=隐藏各桌桌心信息文本，true=用最后文本恢复 */
+	public static void setCenterInfoVisible(boolean visible) {
+		centerInfoHidden = !visible;
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null)
+			return;
+		for (TableRender table : TABLES.values()) {
+			if (centerInfoHidden) {
+				if (table.centerId != 0) {
+					Entity cur = level.getEntity(table.centerId);
+					if (cur != null && !cur.isRemoved() && cur.getId() < 0)
+						cur.discard();
+					table.centerId = 0;
+					table.centerSig = "";
+				}
+				continue;
+			}
+			// 恢复：用隐藏前记录的最后文本与位置重建（下次快照会照常刷新）
+			if (table.centerId == 0 && !table.centerLast.isEmpty() && table.centerPos != null) {
+				Entity ne = spawnLocal(level,
+						DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", table.centerLast),
+						table.centerPos, 0);
+				table.centerId = ne == null ? 0 : ne.getId();
+				table.centerSig = table.centerLast;
+			}
+		}
+	}
 	/** 各形象上一 tick 是否落地（onGround），用于检测"刚落定"后重调视线 */
 	private static final Map<Avatar, Boolean> AVATAR_GROUND = new HashMap<>();
 	/** 客户端本地实体 id 计数（负数且递减，与服务端实体 id 区间隔离；座位形象与牌面显示实体共用） */
@@ -614,6 +646,24 @@ public final class MahjongTableClient {
 			if (t.last != null && t.last.viewerSeat() >= 0)
 				return t.last;
 		return null;
+	}
+
+	/** 悬浮结算面板锚点：优先参战桌桌心，否则取相机 12 格内最近已知桌心；上方抬 0.3 格。无可用桌返回 null */
+	public static Vec3 floatingPanelAnchor() {
+		MahjongTablePayload.ViewMessage own = participatingView();
+		Vec3 best = own != null ? TABLE_CENTERS.get(own.originPacked()) : null;
+		if (best == null) {
+			Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+			double bestD = 12 * 12;
+			for (Vec3 c : TABLE_CENTERS.values()) {
+				double d = c.distanceToSqr(cam);
+				if (d < bestD) {
+					bestD = d;
+					best = c;
+				}
+			}
+		}
+		return best == null ? null : best.add(0, 0.3, 0);
 	}
 
 	/**
@@ -1841,6 +1891,19 @@ public final class MahjongTableClient {
 			RichiTableState st, MahjongTablePayload.ViewMessage msg) {
 		String text = centerText(st, msg);
 		Vec3 pos = center.add(0, 1.5, 0); // 桌心中央往上 1.5 格
+		table.centerLast = text; // 记录最后文本与位置：悬浮结算面板期间隐藏、结束后恢复
+		table.centerPos = pos;
+		if (centerInfoHidden) {
+			// 悬浮结算面板展示期间：桌心信息隐藏（与面板重叠）
+			if (table.centerId != 0) {
+				Entity cur = level.getEntity(table.centerId);
+				if (cur != null && !cur.isRemoved() && cur.getId() < 0)
+					cur.discard();
+				table.centerId = 0;
+				table.centerSig = "";
+			}
+			return;
+		}
 		Entity e = table.centerId == 0 ? null : level.getEntity(table.centerId);
 		if (e instanceof TextDisplay td && !td.isRemoved()
 				&& td.distanceToSqr(pos.x, pos.y, pos.z) <= 1.0E-8) {

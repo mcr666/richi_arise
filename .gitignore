@@ -9,6 +9,7 @@
 !/gradlew.bat
 !/gradle/
 !/docs/
+!/tools/
 
 # 忽略构建产物和 IDE 目录
 build/
@@ -19,3 +20,6 @@ bin/
 .vscode/
 run/
 logs/
+__pycache__/
+*.pyc
+tools/richinet_bridge/ms.jsonl

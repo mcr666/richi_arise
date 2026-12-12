@@ -1,6 +1,7 @@
 package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -61,21 +62,77 @@ public class MahjongPointDeltaScreen extends Screen {
 		autoConfirm = countdownStart + countdownTicks;
 	}
 
+	/** 世界悬浮模式（设置「结算界面悬浮牌桌上空」）下的活体实例：不 setScreen，由 MahjongWorldPanels 手动驱动 tick 与渲染 */
+	private static MahjongPointDeltaScreen worldInstance;
+
+	/** 世界悬浮面板是否正在展示 */
+	public static boolean isActiveWorld() {
+		return worldInstance != null;
+	}
+	/** 世界模式面板尺寸（最近一次计算，供 FBO 与世界四边形取尺寸） */
+	static int panelW, panelH;
+
 	public static void open(MahjongPointDeltaPayload.PointDeltaMessage data) {
 		mcr.riichi_arise.client.MahjongSettlementScreen.discardPendingOpen();
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null)
 			return;
 		// 已在等待其他玩家（界面可关）或本界面已打开：不重复打开/重置动画
-		if (waitingForOthers || mc.screen instanceof MahjongPointDeltaScreen)
+		if (waitingForOthers || mc.screen instanceof MahjongPointDeltaScreen || worldInstance != null)
 			return;
+		// 设置「结算界面样式」= FLOAT：不开 GUI，面板渲染在参战桌上空（确认仍走倒计时/键盘确认包重发）
+		if (mcr.riichi_arise.RichiConfig.SETTLEMENT_DISPLAY.get() == mcr.riichi_arise.RichiConfig.SettlementDisplay.FLOAT) {
+			worldInstance = new MahjongPointDeltaScreen(data);
+			return;
+		}
 		mc.setScreen(new MahjongPointDeltaScreen(data));
+	}
+
+	/** 世界悬浮面板每 tick（MahjongClient 转发）：驱动动画计时与自动确认 */
+	public static void tickWorld() {
+		if (worldInstance == null)
+			return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) {
+			worldInstance = null;
+			return;
+		}
+		worldInstance.tick();
+	}
+
+	/** 面板尺寸（宽固定 210）：世界模式 FBO 尺寸用；无活体实例返回 null */
+	static int[] measurePanel() {
+		if (worldInstance == null)
+			return null;
+		int n = worldInstance.seats();
+		int h = 14 * 2 + 14 + 12 + n * 20 + 14;
+		return new int[] { 210, h };
+	}
+
+	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0) */
+	public static void renderWorldPanel(GuiGraphics g) {
+		if (worldInstance == null || worldInstance.data == null)
+			return;
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || mc.level == null) {
+			worldInstance = null;
+			return;
+		}
+		int pad = 14;
+		int rowH = 20;
+		int n = worldInstance.seats();
+		int h = pad * 2 + 14 + 12 + n * rowH + 14;
+		int w = 210;
+		panelW = w;
+		panelH = h;
+		worldInstance.renderPanelInto(g, mc.font, 0, 0, w, h);
 	}
 
 	/** 服务端推进下一局：关闭已打开的点数变化界面，并清掉等待提示 */
 	public static void closeIfOpen() {
 		waitingForOthers = false;
 		waitTicks = 0;
+		worldInstance = null;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.screen instanceof MahjongPointDeltaScreen)
 			mc.setScreen(null);
@@ -142,7 +199,12 @@ public class MahjongPointDeltaScreen extends Screen {
 			sendConfirm(this.data.originPacked());
 		}
 		if (!isParticipant()) {
-			// 观战者：确认不会推进服务端结算，直接关闭界面
+			// 观战者：确认不会推进服务端结算，直接关闭界面；
+			// 世界悬浮实例不经过 Screen.init()（this.minecraft 为 null），不能走 onClose()，直接清实例
+			if (worldInstance == this) {
+				worldInstance = null;
+				return;
+			}
 			onClose();
 			return;
 		}
@@ -159,6 +221,11 @@ public class MahjongPointDeltaScreen extends Screen {
 
 	@Override
 	public void onClose() {
+		// 世界悬浮实例不经过 Screen.init()（this.minecraft 为 null），super.onClose() 会 NPE：只清实例
+		if (worldInstance == this) {
+			worldInstance = null;
+			return;
+		}
 		// ESC/任意方式关闭 = 确认：tick 停止后不会再自动确认，只靠服务端长兜底会表现为"对局卡住"。
 		// 观战者不参与推进（confirm 内部也会跳过），已确认/正在等待的不重复发包。
 		if (!this.waiting && this.data != null && isParticipant())
@@ -232,6 +299,15 @@ public class MahjongPointDeltaScreen extends Screen {
 		int w = 210;
 		int left = this.width / 2 - w / 2;
 		int top = this.height / 2 - h / 2 - 8;
+		renderPanelInto(g, this.font, left, top, w, h);
+	}
+
+	/** 面板绘制主体（GUI 与世界悬浮共用）：以 (left,top) 为左上角绘制动画面板。
+	 *  font 由调用方显式传入（世界悬浮实例不经过 Screen.init()，this.font 为 null）。 */
+	private void renderPanelInto(GuiGraphics g, Font font, int left, int top, int w, int h) {
+		int pad = 14;
+		int rowH = 20;
+		int n = seats();
 		g.fill(left, top, left + w, top + h, 0xE0000000);
 		int border = 0xFFB8860B;
 		g.fill(left, top, left + w, top + 1, border);
@@ -240,8 +316,8 @@ public class MahjongPointDeltaScreen extends Screen {
 		g.fill(left + w - 1, top, left + w, top + h, border);
 
 		int y = top + 6;
-		g.drawCenteredString(this.font,
-				Component.translatable("gui.riichi_arise.points.title").getString(), this.width / 2, y, 0xFFFF55);
+		g.drawCenteredString(font,
+				Component.translatable("gui.riichi_arise.points.title").getString(), left + w / 2, y, 0xFFFF55);
 		y += 16;
 		String pt = Component.translatable("gui.riichi_arise.settlement.pt").getString();
 		// 变动前/变动后两套排名口径一致：各自按对应的点数高→低排（同分按座位序）
@@ -263,20 +339,20 @@ public class MahjongPointDeltaScreen extends Screen {
 				rowF = initialRow + (targetRow - initialRow) * e;
 			}
 			int rowY = (int) Math.round(y + rowF * rowH);
-			g.drawString(this.font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
-			g.drawString(this.font, String.valueOf(shown), left + pad + 70, rowY, 0xCCCCCC, false);
+			g.drawString(font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
+			g.drawString(font, String.valueOf(shown), left + pad + 70, rowY, 0xCCCCCC, false);
 			String deltaStr = (delta >= 0 ? "+" : "") + delta;
 			int color = delta > 0 ? 0x7FFF7F : delta < 0 ? 0xFF7F7F : 0xFFFFFF;
 			String line = deltaStr + pt;
-			g.drawString(this.font, line, left + w - pad - this.font.width(line), rowY, color, true);
+			g.drawString(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
 		// 3s 自动确认倒计时：名字排序完成后才开始（正在等待其他玩家时改为显示等待提示）
 		if (waitingForOthers) {
-			g.drawCenteredString(this.font, waitingText(), this.width / 2, y + n * rowH + 2, 0xFFAA55);
+			g.drawCenteredString(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFAA55);
 		} else if (age >= countdownStart) {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString();
-			g.drawCenteredString(this.font, cd, this.width / 2, y + n * rowH + 2, 0xFFAA55);
+			g.drawCenteredString(font, cd, left + w / 2, y + n * rowH + 2, 0xFFAA55);
 		}
 	}
 
