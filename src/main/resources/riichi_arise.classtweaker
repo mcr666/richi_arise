@@ -1,4 +1,8 @@
-accessWidener v2 named
+classTweaker v1 official
+
+# 26.4 迁移：由 accesswidener v2 named 转换而来。
+# 26.1+ 不再混淆，命名空间为 official（Mojang 名），且不再 remap。
+# 校验：./gradlew validateAccessWidener
 
 # 客户端假玩家渲染调试用（保留源项目 NeoForge AT 的全部条目）
 accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer setupRotations (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V

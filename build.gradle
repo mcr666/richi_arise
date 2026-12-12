@@ -1,5 +1,6 @@
 plugins {
-    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+    // 26.1 起 Minecraft 不再混淆：使用非 remap 插件，无 mappings、无 remapJar
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
@@ -15,18 +16,15 @@ repositories {
         forRepository { maven { url = 'https://maven.fabricmc.net/' } }
         filter { includeGroupByRegex('net\\.fabricmc.*') }
     }
-    exclusiveContent {
-        // Loom 生成的 layered mappings 只存在于本地 minecraftMaven，固定从这里解析
-        forRepository { maven { url = new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/minecraftMaven') } }
-        filter { includeGroup('loom') }
-    }
     mavenCentral()
     // mahjong4j 在 JitPack；其余依赖由 Loom 自动加入
     maven { url = 'https://jitpack.io' }
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/riichi_arise.accesswidener")
+    // 26.1+ 的类调整器（原访问加宽器），首行 classTweaker v1 official
+    // 校验：./gradlew validateAccessWidener
+    accessWidenerPath = file("src/main/resources/riichi_arise.classtweaker")
 
     mods {
         riichi_arise {
@@ -37,11 +35,9 @@ loom {
 
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    // 使用 Mojang 官方映射：源项目（源项目加载器）即基于 Mojmap，保持纯逻辑代码原样复制，
-    // 便于两侧 cherry-pick；Loom 会在运行时重映射到 Yarn/混淆名。
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // 无 mappings 行：26.4 的 jar 自带 Mojang 官方名，零 remap
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
     // mahjong4j：和牌/役判定库。POM 误引 maven-gpg-plugin 会拖入 maven 2.2.1 依赖链，必须排除。
     implementation("com.github.mahjong4j:mahjong4j:0.3.2") {
@@ -73,13 +69,17 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 21
+    options.release = 25
+    // 迁移期需要看到完整错误量，javac 默认 100 条即截断
+    options.compilerArgs += ['-Xmaxerrs', '4000']
 }
 
 java {
+    // 26.1 起要求 Java 25；本机若无 25 由 foojay-resolver 自动获取
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {

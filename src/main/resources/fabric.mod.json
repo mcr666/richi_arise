@@ -22,11 +22,11 @@
   "mixins": [
     "riichi_arise.mixins.json"
   ],
-  "accessWidener": "riichi_arise.accesswidener",
+  "accessWidener": "riichi_arise.classtweaker",
   "depends": {
-    "fabricloader": ">=0.16.10",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
-    "fabric-api": ">=0.116.19"
+    "fabricloader": ">=0.20.1",
+    "minecraft": ">=26.4",
+    "java": ">=25",
+    "fabric-api": ">=0.169.3"
   }
 }
