@@ -38,7 +38,7 @@ public class MahjongClient {
 	private static final int CIRCLE_POINTS = 12;
 	/** 粒子圈半径（格） */
 	private static final double CIRCLE_RADIUS = 0.5;
-	/** 报番语音资源包缺失状态（进世界延迟复查后确认；由 {@link FanVoiceMissingOverlay} 渲染） */
+	/** 报番语音资源包缺失状态（进世界延迟复查后确认；大厅界面右下角提示依据） */
 	private static boolean fanVoiceMissing;
 	/** 本次进服第几次尝试检查（资源包可能在客户端登录后仍异步加载） */
 	private static int fanPackTries;
@@ -106,10 +106,6 @@ public class MahjongClient {
 		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "settlement_overlay"),
 				(guiGraphics, partialTick) -> MahjongSettlementScreen.renderOverlay(guiGraphics));
-		// 报番语音资源包缺失提示：屏幕右下角一行小字（取代旧的聊天框提示）
-		event.registerAboveAll(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
-				mcr.riichi_arise.RichiiAriseMod.MODID, "fan_voice_missing"),
-				(guiGraphics, partialTick) -> FanVoiceMissingOverlay.render(guiGraphics));
 	}
 
 	/** 报番语音资源包是否确认缺失（对局中的右下角提示依据） */
