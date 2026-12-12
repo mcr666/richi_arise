@@ -5,11 +5,11 @@ import java.util.List;
 import java.util.TreeSet;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import mcr.riichi_arise.game.MahjongLobby;
 import mcr.riichi_arise.game.riichi.AiCharacters;
@@ -77,7 +77,7 @@ public class AiCharacterSelectScreen extends Screen {
 	}
 
 	public static void open(BlockPos origin, int seat) {
-		Minecraft.getInstance().setScreen(new AiCharacterSelectScreen(origin, seat));
+		Minecraft.getInstance().gui.setScreen(new AiCharacterSelectScreen(origin, seat));
 	}
 
 	private int left() {
@@ -106,12 +106,15 @@ public class AiCharacterSelectScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partialTick = graphics.partialTicks();
 		this.renderBackground(graphics, mouseX, mouseY, partialTick);
 		int left = left();
 		var font = this.font;
-		graphics.drawCenteredString(font, this.title, this.width / 2, top() - 12, 0xFFFFFF);
-		graphics.drawCenteredString(font,
+		graphics.centeredText(font, this.title, this.width / 2, top() - 12, 0xFFFFFF);
+		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.ch_select.current",
 						seat + 1, CharacterNames.displayName(currentMode())).getString(),
 				this.width / 2, top() + 2, 0xAAAAAA);
@@ -138,13 +141,13 @@ public class AiCharacterSelectScreen extends Screen {
 							: "gui.riichi_arise.voice.tag_pack")
 					.getString());
 			int color = selected ? 0xFFCC66 : 0xFFFFFF;
-			graphics.drawString(font, label.toString(), left + 4 + PREVIEW + 4, y + 3, color, false);
+			graphics.text(font, label.toString(), left + 4 + PREVIEW + 4, y + 3, color, false);
 			String flow = flowLabel(id);
 			if (!flow.isEmpty())
-				graphics.drawString(font, flow, left + 4 + PREVIEW + 4, y + 12, 0x8899AA, false);
+				graphics.text(font, flow, left + 4 + PREVIEW + 4, y + 12, 0x8899AA, false);
 		}
 		// 底部提示
-		graphics.drawCenteredString(font,
+		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.ch_select.hint").getString(),
 				this.width / 2, rowY(VISIBLE) + 6, 0x808080);
 	}
@@ -161,24 +164,24 @@ public class AiCharacterSelectScreen extends Screen {
 	}
 
 	/** 皮肤预览：脸部 8×8（+ 头饰层）放大为 16×16；无皮肤贴图时画灰框 */
-	private void drawPreview(GuiGraphics graphics, String id, int x, int y) {
-		ResourceLocation tex = AiSkins.skin(id);
+	private void drawPreview(GuiGraphicsExtractor graphics, String id, int x, int y) {
+		Identifier tex = AiSkins.skin(id);
 		if (tex == null) {
 			graphics.fill(x, y, x + PREVIEW, y + PREVIEW, 0x50607080);
-			graphics.renderOutline(x, y, PREVIEW, PREVIEW, 0x80808080);
+			graphics.outline(x, y, PREVIEW, PREVIEW, 0x80808080);
 			return;
 		}
 		// 脸部 8×8 → 16×16（含头饰层）
-		graphics.blit(tex, x, y, PREVIEW, PREVIEW, 8f, 8f, 8, 8, 64, 64);
-		graphics.blit(tex, x, y, PREVIEW, PREVIEW, 40f, 8f, 8, 8, 64, 64);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, PREVIEW, PREVIEW, 8f, 8f, 8, 8, 64, 64);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, PREVIEW, PREVIEW, 40f, 8f, 8, 8, 64, 64);
 	}
 
 	/** 灰色半透明按钮（与大厅同款） */
-	private void drawBtn(GuiGraphics graphics, int x, int y, int w, int h, String label, int mouseX, int mouseY,
+	private void drawBtn(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String label, int mouseX, int mouseY,
 			boolean enabled) {
 		boolean hov = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 		graphics.fill(x, y, x + w, y + h, hov ? 0x509090C0 : 0x30A0A0A0);
-		graphics.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + 4,
+		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 4,
 				enabled ? 0xFFFFFF : 0x808080, false);
 	}
 

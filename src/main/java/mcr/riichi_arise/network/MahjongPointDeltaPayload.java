@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -29,7 +29,7 @@ public class MahjongPointDeltaPayload {
 	public record PointDeltaMessage(int mode, long originPacked, int playerCount, java.util.List<String> names,
 			java.util.List<Integer> before, java.util.List<Integer> after, boolean fast) implements CustomPacketPayload {
 		public static final Type<PointDeltaMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_point_delta"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_point_delta"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, PointDeltaMessage> STREAM_CODEC = StreamCodec.of(
 				MahjongPointDeltaPayload::write, MahjongPointDeltaPayload::read);

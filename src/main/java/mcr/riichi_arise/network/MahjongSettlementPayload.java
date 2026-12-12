@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -35,7 +35,7 @@ public class MahjongSettlementPayload {
 			int han, int fu, int gain, boolean parent, int playerCount,
 			java.util.List<String> names, java.util.List<Integer> points) implements CustomPacketPayload {
 		public static final Type<SettlementMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settlement"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settlement"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, SettlementMessage> STREAM_CODEC = StreamCodec.of(
 				MahjongSettlementPayload::write, MahjongSettlementPayload::read);

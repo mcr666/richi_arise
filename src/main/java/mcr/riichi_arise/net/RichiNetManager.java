@@ -1013,7 +1013,7 @@ public final class RichiNetManager {
 			return p != null ? p.participantName() : "NPC";
 		}
 		net.minecraft.server.level.ServerPlayer p = level.getServer().getPlayerList().getPlayer(java.util.UUID.fromString(uuid));
-		return p != null ? p.getGameProfile().getName() : (uuid.length() > 8 ? uuid.substring(0, 8) : uuid);
+		return p != null ? p.getGameProfile().name() : (uuid.length() > 8 ? uuid.substring(0, 8) : uuid);
 	}
 
 	/** 桌 key："x,y,z" */

@@ -17,21 +17,21 @@ import net.minecraft.client.Minecraft;
 public final class RichiiAriseClient implements ClientModInitializer {
 	/** 本模组实际处理的 GLFW 键位白名单：避免轮询非法键位触发 GLFW "Invalid key" 刷屏 */
 	private static final int[] POLL_KEYS = {
-			org.lwjgl.glfw.GLFW.GLFW_KEY_0, org.lwjgl.glfw.GLFW.GLFW_KEY_1,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_2, org.lwjgl.glfw.GLFW.GLFW_KEY_3,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_4, org.lwjgl.glfw.GLFW.GLFW_KEY_5,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_6, org.lwjgl.glfw.GLFW.GLFW_KEY_7,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_8, org.lwjgl.glfw.GLFW.GLFW_KEY_9,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_KP_0, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_1,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_KP_2, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_3,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_KP_4, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_5,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_KP_6, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_7,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_KP_8, org.lwjgl.glfw.GLFW.GLFW_KEY_KP_9,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT, org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_PAUSE, org.lwjgl.glfw.GLFW.GLFW_KEY_P,
-			org.lwjgl.glfw.GLFW.GLFW_KEY_END, org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE
+			com.mojang.blaze3d.platform.InputConstants.KEY_0, com.mojang.blaze3d.platform.InputConstants.KEY_1,
+			com.mojang.blaze3d.platform.InputConstants.KEY_2, com.mojang.blaze3d.platform.InputConstants.KEY_3,
+			com.mojang.blaze3d.platform.InputConstants.KEY_4, com.mojang.blaze3d.platform.InputConstants.KEY_5,
+			com.mojang.blaze3d.platform.InputConstants.KEY_6, com.mojang.blaze3d.platform.InputConstants.KEY_7,
+			com.mojang.blaze3d.platform.InputConstants.KEY_8, com.mojang.blaze3d.platform.InputConstants.KEY_9,
+			com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1,
+			com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD2, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD3,
+			com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD4, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD5,
+			com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD6, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD7,
+			com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD8, com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD9,
+			com.mojang.blaze3d.platform.InputConstants.KEY_UP, com.mojang.blaze3d.platform.InputConstants.KEY_DOWN,
+			com.mojang.blaze3d.platform.InputConstants.KEY_LEFT, com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT,
+			com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP, com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN,
+			com.mojang.blaze3d.platform.InputConstants.KEY_PAUSE, com.mojang.blaze3d.platform.InputConstants.KEY_P,
+			com.mojang.blaze3d.platform.InputConstants.KEY_END, com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE
 	};
 	private static final boolean[] KEY_DOWN = new boolean[POLL_KEYS.length];
 
@@ -52,14 +52,13 @@ public final class RichiiAriseClient implements ClientModInitializer {
 
 		ClientTickEvents.START_CLIENT_TICK.register(minecraft -> {
 			// 源项目 InputEvent.Key 在 Fabric 无直接对应：只轮询本模组关心的 GLFW 按键并构造按下/松开事件。
-			var window = minecraft.getWindow().getWindow();
 			for (int i = 0; i < POLL_KEYS.length; i++) {
 				int key = POLL_KEYS[i];
-				boolean down = InputConstants.isKeyDown(window, key);
+				boolean down = InputConstants.isKeyDown(key);
 				if (down == KEY_DOWN[i])
 					continue;
 				KEY_DOWN[i] = down;
-				int action = down ? org.lwjgl.glfw.GLFW.GLFW_PRESS : org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+				int action = down ? com.mojang.blaze3d.platform.InputConstants.PRESS : com.mojang.blaze3d.platform.InputConstants.RELEASE;
 				InputEvent.Key event = new InputEvent.Key(key, action);
 				MahjongHud.onKey(event);
 				MahjongTableOverlay.onKey(event);

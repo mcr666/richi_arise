@@ -17,7 +17,7 @@ import org.joml.Quaternionf;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -102,7 +102,7 @@ public final class MahjongWorldPanels {
 		// 与原版 GUI 相同：正交投影用 near=1000/far=21000，模型视图先推进 z=-11000 使 z≈0 的面板落在可视区间内
 		mv.translation(0f, 0f, -11000f);
 		RenderSystem.applyModelViewMatrix();
-		GuiGraphics g = new GuiGraphics(mc, PANEL_SOURCE);
+		GuiGraphicsExtractor g = new GuiGraphicsExtractor(mc, PANEL_SOURCE);
 		if (settle)
 			MahjongSettlementScreen.renderWorldPanel(g);
 		else

@@ -11,7 +11,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -50,7 +50,7 @@ public class MahjongTablePayload {
 			int chaosMask) implements CustomPacketPayload {
 
 		public static final Type<ViewMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_table"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_table"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, ViewMessage> STREAM_CODEC = StreamCodec.of(
 				MahjongTablePayload::write, MahjongTablePayload::read);
@@ -183,7 +183,7 @@ public class MahjongTablePayload {
 	/** 客户端通知：形象缓存已清空（服务端应忘记"已发送过的索引"，下一包重发真值） */
 	public record ResetAvatarPins() implements CustomPacketPayload {
 		public static final Type<ResetAvatarPins> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_reset_avatar_pins"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_reset_avatar_pins"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, ResetAvatarPins> STREAM_CODEC = StreamCodec
 				.unit(new ResetAvatarPins());
 

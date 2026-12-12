@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -25,7 +25,7 @@ public class MahjongCountdownPayload {
 
 	public record CountdownMessage(int shortSec, int longSec) implements CustomPacketPayload {
 		public static final Type<CountdownMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_countdown"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_countdown"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, CountdownMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, CountdownMessage msg) -> {

@@ -5,7 +5,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -21,7 +21,7 @@ public class WinEffectPayload {
 	public record Notice(BlockPos origin, int seat, int style, double x, double y, double z, boolean tsumo)
 			implements CustomPacketPayload {
 		public static final Type<Notice> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "win_effect"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "win_effect"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Notice> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, Notice msg) -> {

@@ -4,7 +4,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
@@ -63,7 +63,7 @@ public class MahjongSettingsPayloads {
 	/** S→C：对局偏好同步（自动和牌 / 关闭鸣牌） */
 	public record GamePrefSync(boolean autoWin, boolean noClaims) implements CustomPacketPayload {
 		public static final Type<GamePrefSync> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_pref_sync"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_pref_sync"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, GamePrefSync> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, GamePrefSync m) -> {
@@ -89,7 +89,7 @@ public class MahjongSettingsPayloads {
 			boolean netRunning, int netPort, String netBind, int netConn, boolean canManage)
 			implements CustomPacketPayload {
 		public static final Type<SettingsSync> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settings_sync"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settings_sync"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, SettingsSync> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, SettingsSync m) -> {
@@ -117,7 +117,7 @@ public class MahjongSettingsPayloads {
 	/** C→S：设置动作（extra = gamerule 下标；flag = 布尔值 0/1；开/关端口时 extra/flag 忽略） */
 	public record SettingsAction(int action, int extra, int flag) implements CustomPacketPayload {
 		public static final Type<SettingsAction> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settings_action"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settings_action"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, SettingsAction> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, SettingsAction m) -> {

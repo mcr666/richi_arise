@@ -7,7 +7,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 
 /**
@@ -45,9 +45,7 @@ public class FengPanMusicClient {
 		// 周围玩家显示一次"正在播放xxx"（曲名绿色）
 		LocalPlayer player = mc.player;
 		if (player != null)
-			player.displayClientMessage(
-					Component.translatable("message.riichi_arise.playing_disc",
-							msg.name().copy().withStyle(ChatFormatting.GREEN)),
-					true);
+			player.sendOverlayMessage(Component.translatable("message.riichi_arise.playing_disc",
+							msg.name().copy().withStyle(ChatFormatting.GREEN)));
 	}
 }

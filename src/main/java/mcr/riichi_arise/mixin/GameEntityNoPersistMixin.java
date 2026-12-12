@@ -21,7 +21,7 @@ public abstract class GameEntityNoPersistMixin {
 	@Inject(method = "shouldBeSaved()Z", at = @At("HEAD"), cancellable = true, remap = true)
 	private void riichiArise$skipPersistingGameEntities(CallbackInfoReturnable<Boolean> cir) {
 		Entity self = (Entity) (Object) this;
-		if (!self.level().isClientSide() && self.getTags().contains("richi_display"))
+		if (!self.level().isClientSide() && self.entityTags().contains("richi_display"))
 			cir.setReturnValue(false);
 	}
 }

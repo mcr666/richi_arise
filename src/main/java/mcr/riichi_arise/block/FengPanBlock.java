@@ -78,8 +78,7 @@ public class FengPanBlock extends Block {
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		if (context.getClickedFace() != Direction.UP) {
 			if (context.getPlayer() != null)
-				context.getPlayer().displayClientMessage(
-						Component.translatable("message.riichi_arise.fengpan_ground"), true);
+				context.getPlayer().sendOverlayMessage(Component.translatable("message.riichi_arise.fengpan_ground"));
 			return null; // 只能放在方块之上
 		}
 		Direction forward = context.getHorizontalDirection();
@@ -91,8 +90,7 @@ public class FengPanBlock extends Block {
 			for (int j = 0; j < CHECK_SIZE; j++) {
 				if (!level.getBlockState(checkStart.relative(forward, i).relative(right, j)).canBeReplaced()) {
 					if (context.getPlayer() != null)
-						context.getPlayer().displayClientMessage(
-								Component.translatable("message.riichi_arise.fengpan_blocked"), true);
+						context.getPlayer().sendOverlayMessage(Component.translatable("message.riichi_arise.fengpan_blocked"));
 					return null; // 有阻挡，放置失败
 				}
 			}
@@ -444,7 +442,7 @@ public class FengPanBlock extends Block {
 		if (game != null)
 			game.onTileAttack(player, seat); // 左键：摸切 / 取消立直 / 跳过鸣牌
 		else
-			player.displayClientMessage(Component.translatable("message.riichi_arise.skip_call"), true);
+			player.sendOverlayMessage(Component.translatable("message.riichi_arise.skip_call"));
 	}
 
 	/** 向本桌所有已入座（在线）玩家发动作栏消息（超时自动摸切等无操作者场合使用） */
@@ -453,7 +451,7 @@ public class FengPanBlock extends Block {
 		for (int seat = 0; seat < 4; seat++) {
 			var p = st.playerOf(level, seat);
 			if (p != null)
-				p.displayClientMessage(Component.translatable(key, args), true);
+				p.sendOverlayMessage(Component.translatable(key, args));
 		}
 	}
 
@@ -498,8 +496,8 @@ public class FengPanBlock extends Block {
 			else if (u < 8) { x = c.x + half; z = c.z - half + (u - 4); }
 			else if (u < 12) { x = c.x + half - (u - 8); z = c.z + half; }
 			else { x = c.x - half; z = c.z + half - (u - 12); }
-			x += (level.random.nextDouble() - 0.5) * 0.15;
-			z += (level.random.nextDouble() - 0.5) * 0.15;
+			x += (level.getRandom().nextDouble() - 0.5) * 0.15;
+			z += (level.getRandom().nextDouble() - 0.5) * 0.15;
 			for (var p : players)
 				level.sendParticles(p, particle, true, x, y, z, 1, 0, 0, 0, 0);
 		}
@@ -580,8 +578,8 @@ public class FengPanBlock extends Block {
 	private static String skinUuidOf(net.minecraft.server.level.ServerLevel level, String name) {
 		return SKIN_UUID.computeIfAbsent(name, n -> {
 			for (var p : level.getServer().getPlayerList().getPlayers())
-				if (n.equals(p.getGameProfile().getName()))
-					return p.getGameProfile().getId().toString();
+				if (n.equals(p.getGameProfile().name()))
+					return p.getGameProfile().id().toString();
 			return "";
 		});
 	}
@@ -590,7 +588,7 @@ public class FengPanBlock extends Block {
 	private static String randomHumanName(net.minecraft.server.level.ServerLevel level) {
 		String[] a = { "Sky", "Night", "Iron", "Cloud", "Storm", "Silent", "Red", "Myst", "Ember", "Frost" };
 		String[] b = { "Wolf", "Fox", "Blade", "River", "Wind", "Leaf", "Stone", "Raven", "Flame", "Drift" };
-		return a[level.random.nextInt(a.length)] + b[level.random.nextInt(b.length)] + (level.random.nextInt(90) + 10);
+		return a[level.getRandom().nextInt(a.length)] + b[level.getRandom().nextInt(b.length)] + (level.getRandom().nextInt(90) + 10);
 	}
 
 	/** 牌河第 index 张的桌面位置（6 张一排；结算粒子定位用） */
@@ -764,7 +762,7 @@ public class FengPanBlock extends Block {
 		AABB box = AABB.encapsulatingFullBlocks(origin, farCorner).expandTowards(0, 1, 0)
 				.expandTowards(5, 4, 5).expandTowards(-5, 0, -5);
 		for (Entity e : level.getEntitiesOfClass(Entity.class, box,
-				e -> e.getType() == EntityType.INTERACTION && e.getTags().contains(tag)))
+				e -> e.getType() == EntityType.INTERACTION && e.entityTags().contains(tag)))
 			e.discard();
 	}
 

@@ -1,7 +1,7 @@
 package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import mcr.riichi_arise.network.MahjongPointDeltaPayload;
@@ -123,7 +123,7 @@ public final class MahjongPointDeltaOverlay {
 	}
 
 	/** HUD 层渲染（MahjongClient 的 RegisterGuiLayersEvent 转发）：面板停靠屏幕左侧、垂直居中 */
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		if (data == null)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -143,7 +143,7 @@ public final class MahjongPointDeltaOverlay {
 		g.fill(left + w - 1, top, left + w, top + h, border);
 
 		int y = top + 5;
-		g.drawCenteredString(font, Component.translatable("gui.riichi_arise.points.title").getString(),
+		g.centeredText(font, Component.translatable("gui.riichi_arise.points.title").getString(),
 				left + w / 2, y, 0xFFFF55);
 		y += 13;
 		String pt = Component.translatable("gui.riichi_arise.settlement.pt").getString();
@@ -164,23 +164,23 @@ public final class MahjongPointDeltaOverlay {
 				rowF = initialRow + (targetRow - initialRow) * e;
 			}
 			int rowY = (int) Math.round(y + rowF * rowH);
-			g.drawString(font, data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
-			g.drawString(font, String.valueOf(shown), left + pad + 60, rowY, 0xCCCCCC, false);
+			g.text(font, data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
+			g.text(font, String.valueOf(shown), left + pad + 60, rowY, 0xCCCCCC, false);
 			String deltaStr = (delta >= 0 ? "+" : "") + delta;
 			int color = delta > 0 ? 0x7FFF7F : delta < 0 ? 0xFF7F7F : 0xFFFFFF;
 			String line = deltaStr + pt;
-			g.drawString(font, line, left + w - pad - font.width(line), rowY, color, true);
+			g.text(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
 		// 底部提示：确认后等待其他玩家；否则显示 3s 超时剩余秒数
 		int hintY = y + n * rowH + 2;
 		if (confirmSent) {
 			int dots = age / 5 % 6 + 1;
-			g.drawCenteredString(font,
+			g.centeredText(font,
 					Component.translatable("gui.riichi_arise.points.waiting").getString() + ".".repeat(dots),
 					left + w / 2, hintY, 0xFFAA55);
 		} else {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
-			g.drawCenteredString(font,
+			g.centeredText(font,
 					Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString(),
 					left + w / 2, hintY, 0xFFAA55);
 		}

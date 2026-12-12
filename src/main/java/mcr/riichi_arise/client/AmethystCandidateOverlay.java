@@ -3,7 +3,7 @@ package mcr.riichi_arise.client;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import mcr.riichi_arise.RichiConfig;
@@ -33,10 +33,10 @@ public final class AmethystCandidateOverlay {
 	private AmethystCandidateOverlay() {
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		// 打开任何界面（大厅/设置/结算）时不叠加，避免遮挡面板
-		if (mc.screen != null)
+		if (mc.gui.screen() != null)
 			return;
 		MahjongTablePayload.ViewMessage view = MahjongTableClient.amethystView();
 		if (view == null)
@@ -54,10 +54,10 @@ public final class AmethystCandidateOverlay {
 
 		int border = mine ? 0xFFFFD75E : 0x66FFFFFF;
 		g.fill(x, y, x + panelW, y + panelH, 0xC0101014);
-		g.renderOutline(x, y, panelW, panelH, border);
+		g.outline(x, y, panelW, panelH, border);
 
 		var font = mc.font;
-		g.drawString(font, Component.translatable("gui.riichi_arise.table.candidates").getString(), x + PAD,
+		g.text(font, Component.translatable("gui.riichi_arise.table.candidates").getString(), x + PAD,
 				y + PAD - 1, 0xFFFFE9A8, false);
 		// 当前选牌者提示改由 boss 栏显示（此处不再绘制，避免与"备选牌"标题重叠）
 
@@ -73,24 +73,24 @@ public final class AmethystCandidateOverlay {
 				if (mine) {
 					num++;
 					String n = String.valueOf(num);
-					g.drawString(font, n, sx + (TILE_W - font.width(n)) / 2, sy + TILE_H + 1, 0xFFFFD75E, true);
+					g.text(font, n, sx + (TILE_W - font.width(n)) / 2, sy + TILE_H + 1, 0xFFFFD75E, true);
 				}
 			} else {
 				// 已被选走（空位）或尚未翻出：只画空槽
-				g.renderOutline(sx, sy, TILE_W, TILE_H, 0x33FFFFFF);
+				g.outline(sx, sy, TILE_W, TILE_H, 0x33FFFFFF);
 			}
 		}
 	}
 
 	/** 选牌阶段的临时停靠位置：屏幕水平居中，底边抬到副露/手牌一排的 HUD 基线（不贴屏幕底边） */
-	private static int[] pickPosition(GuiGraphics g, int panelW, int panelH) {
+	private static int[] pickPosition(GuiGraphicsExtractor g, int panelW, int panelH) {
 		int x = (g.guiWidth() - panelW) / 2;
 		int y = g.guiHeight() - panelH - PICK_BOTTOM_RESERVE;
 		return new int[] { x, y };
 	}
 
 	/** 按客户端配置计算面板左上角坐标：四个预设角，统一留 MARGIN 边距（仅常驻显示用） */
-	private static int[] position(GuiGraphics g, int panelW, int panelH) {
+	private static int[] position(GuiGraphicsExtractor g, int panelW, int panelH) {
 		RichiConfig.CandidatePosition pos = RichiConfig.CANDIDATE_POSITION.get();
 		int x = switch (pos) {
 			case TOP_LEFT, BOTTOM_LEFT -> MARGIN;

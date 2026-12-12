@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -72,7 +72,7 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	public static void open(BlockPos origin) {
-		Minecraft.getInstance().setScreen(new RichiSettingsScreen(origin));
+		Minecraft.getInstance().gui.setScreen(new RichiSettingsScreen(origin));
 	}
 
 	/** 网络包回调：更新世界规则/端口状态 */
@@ -437,7 +437,7 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	/** 绘制候选列表（最后绘制，盖住内容列表） */
-	private void drawPopup(GuiGraphics graphics, int mouseX, int mouseY) {
+	private void drawPopup(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		if (this.popupRow == null)
 			return;
 		List<SettingOption> opts = popupOptions(this.popupRow);
@@ -453,14 +453,14 @@ public class RichiSettingsScreen extends Screen {
 		int w = popupW();
 		int h = visible * POPUP_ROW + 6;
 		graphics.fill(px - 4, py, px + w + 4, py + h, 0xFF101018); // 背景不透明
-		graphics.renderOutline(px - 4, py, w + 8, h, 0x505000FF); // 描边
+		graphics.outline(px - 4, py, w + 8, h, 0x505000FF); // 描边
 		for (int i = 0; i < visible; i++) {
 			SettingOption opt = opts.get(this.popupScroll + i);
 			int ey = py + 3 + i * POPUP_ROW;
 			if (mouseX >= px - 2 && mouseX < px + w + 2 && mouseY >= ey && mouseY < ey + POPUP_ROW)
 				graphics.fill(px - 2, ey, px + w + 2, ey + POPUP_ROW, 0x405088FF);
 			String label = (opt.selected() ? "✔ " : "  ") + opt.label();
-			graphics.drawString(this.font, label, px + 2, ey + 2, opt.selected() ? 0xFFCC66 : 0xFFFFFF, false);
+			graphics.text(this.font, label, px + 2, ey + 2, opt.selected() ? 0xFFCC66 : 0xFFFFFF, false);
 		}
 		// 长列表滚动条（右侧细条，随滚动位置移动）
 		if (total > visible) {
@@ -529,12 +529,15 @@ public class RichiSettingsScreen extends Screen {
 	// ==================================================================
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partialTick = graphics.partialTicks();
 		this.renderBackground(graphics, mouseX, mouseY, partialTick);
 		int left = left();
 		int top = top();
 		var font = this.font;
-		graphics.drawCenteredString(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
 
 		List<Row> rows = rows();
 		if (scroll > maxScroll())
@@ -552,19 +555,19 @@ public class RichiSettingsScreen extends Screen {
 				graphics.fill(left, y, left + PANEL_W, y + ROW_H, 0x55A0A0A0);
 				graphics.fill(left, y, left + PANEL_W, y + 1, bc);
 				graphics.fill(left, y + ROW_H - 1, left + PANEL_W, y + ROW_H, bc);
-				graphics.drawCenteredString(font, Component.translatable(row.labelKey()).getString(),
+				graphics.centeredText(font, Component.translatable(row.labelKey()).getString(),
 						left + PANEL_W / 2, y + 5, 0xFFFFA0);
-				graphics.drawString(font, row.value(), left + PANEL_W - 14, y + 5, 0xFFFFFF, false);
+				graphics.text(font, row.value(), left + PANEL_W - 14, y + 5, 0xFFFFFF, false);
 			} else {
 				boolean hov = row.enabled() && mouseX >= left && mouseX < left + PANEL_W && mouseY >= y
 						&& mouseY < y + ROW_H;
 				graphics.fill(left, y, left + PANEL_W, y + ROW_H, hov ? 0x509090C0 : 0x30A0A0A0);
 				String label = Component.translatable(row.labelKey()).getString();
-				graphics.drawString(font, label, left + 8, y + 5, row.enabled() ? 0xFFFFFF : 0x808080, false);
+				graphics.text(font, label, left + 8, y + 5, row.enabled() ? 0xFFFFFF : 0x808080, false);
 				String val = row.value();
 				int color = row.kind() == NET_TOGGLE ? (row.enabled() ? 0x88DDFF : 0x808080)
 						: (row.enabled() ? 0xFFCC66 : 0x808080);
-				graphics.drawString(font, val, left + PANEL_W - 8 - font.width(val), y + 5, color, false);
+				graphics.text(font, val, left + PANEL_W - 8 - font.width(val), y + 5, color, false);
 			}
 		}
 		// 上翻 / 下翻
@@ -574,14 +577,14 @@ public class RichiSettingsScreen extends Screen {
 		// 内容区右侧滑块条：内容不足一屏（maxScroll=0）时自然隐藏
 		drawScrollbar(graphics, mouseX, mouseY);
 		// 底部提示：世界规则需管理员
-		graphics.drawCenteredString(font,
+		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.settings.hint").getString(), this.width / 2, downY + 16, 0x808080);
 		// 右键候选列表：最后绘制，盖住内容列表
 		drawPopup(graphics, mouseX, mouseY);
 	}
 
 	/** 内容区右侧竖向滑块条（轨道 + 金色滑块，可点击定位与拖拽） */
-	private void drawScrollbar(GuiGraphics graphics, int mouseX, int mouseY) {
+	private void drawScrollbar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		if (maxScroll() <= 0)
 			return;
 		int x = scrollbarX();
@@ -598,11 +601,11 @@ public class RichiSettingsScreen extends Screen {
 		return top() + 42 + i * ROW_GAP;
 	}
 
-	private void drawArrow(GuiGraphics graphics, int x, int y, int w, int h, String label, int mx, int my,
+	private void drawArrow(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String label, int mx, int my,
 			boolean enabled) {
 		boolean hov = enabled && mx >= x && mx < x + w && my >= y && my < y + h;
 		graphics.fill(x, y, x + w, y + h, hov ? 0x509090C0 : 0x30A0A0A0);
-		graphics.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + 3,
+		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 3,
 				enabled ? 0xFFFFFF : 0x808080, false);
 	}
 

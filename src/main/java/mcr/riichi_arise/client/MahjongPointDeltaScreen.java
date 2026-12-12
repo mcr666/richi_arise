@@ -2,7 +2,7 @@ package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -78,14 +78,14 @@ public class MahjongPointDeltaScreen extends Screen {
 		if (mc.player == null)
 			return;
 		// 已在等待其他玩家（界面可关）或本界面已打开：不重复打开/重置动画
-		if (waitingForOthers || mc.screen instanceof MahjongPointDeltaScreen || worldInstance != null)
+		if (waitingForOthers || mc.gui.screen() instanceof MahjongPointDeltaScreen || worldInstance != null)
 			return;
 		// 设置「结算界面样式」= FLOAT：不开 GUI，面板渲染在参战桌上空（确认仍走倒计时/键盘确认包重发）
 		if (mcr.riichi_arise.RichiConfig.SETTLEMENT_DISPLAY.get() == mcr.riichi_arise.RichiConfig.SettlementDisplay.FLOAT) {
 			worldInstance = new MahjongPointDeltaScreen(data);
 			return;
 		}
-		mc.setScreen(new MahjongPointDeltaScreen(data));
+		mc.gui.setScreen(new MahjongPointDeltaScreen(data));
 	}
 
 	/** 世界悬浮面板每 tick（MahjongClient 转发）：驱动动画计时与自动确认 */
@@ -110,7 +110,7 @@ public class MahjongPointDeltaScreen extends Screen {
 	}
 
 	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0) */
-	public static void renderWorldPanel(GuiGraphics g) {
+	public static void renderWorldPanel(GuiGraphicsExtractor g) {
 		if (worldInstance == null || worldInstance.data == null)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -134,8 +134,8 @@ public class MahjongPointDeltaScreen extends Screen {
 		waitTicks = 0;
 		worldInstance = null;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen instanceof MahjongPointDeltaScreen)
-			mc.setScreen(null);
+		if (mc.gui.screen() instanceof MahjongPointDeltaScreen)
+			mc.gui.setScreen(null);
 	}
 
 	/** 客户端每 tick（MahjongClient 转发）：等待其他玩家时驱动省略号动画、周期重发确认并在动作栏提示 */
@@ -164,7 +164,7 @@ public class MahjongPointDeltaScreen extends Screen {
 		if (waitTicks % 20 == 1)
 			sendConfirm(prepared.originPacked());
 		// 界面已关闭时在动作栏继续提示，直到全员确认、服务端推进
-		if (!(mc.screen instanceof MahjongPointDeltaScreen))
+		if (!(mc.gui.screen() instanceof MahjongPointDeltaScreen))
 			mc.gui.setOverlayMessage(Component.literal(waitingText()), false);
 	}
 
@@ -272,9 +272,9 @@ public class MahjongPointDeltaScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-				|| keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE
-				|| keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_E) {
+		if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN
+				|| keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_SPACE
+				|| keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_E) {
 			confirm();
 			return true;
 		}
@@ -288,8 +288,11 @@ public class MahjongPointDeltaScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = g.partialTicks();
+		super.extractRenderState(g);
 		if (this.data == null)
 			return;
 		int pad = 14;
@@ -304,7 +307,7 @@ public class MahjongPointDeltaScreen extends Screen {
 
 	/** 面板绘制主体（GUI 与世界悬浮共用）：以 (left,top) 为左上角绘制动画面板。
 	 *  font 由调用方显式传入（世界悬浮实例不经过 Screen.init()，this.font 为 null）。 */
-	private void renderPanelInto(GuiGraphics g, Font font, int left, int top, int w, int h) {
+	private void renderPanelInto(GuiGraphicsExtractor g, Font font, int left, int top, int w, int h) {
 		int pad = 14;
 		int rowH = 20;
 		int n = seats();
@@ -316,7 +319,7 @@ public class MahjongPointDeltaScreen extends Screen {
 		g.fill(left + w - 1, top, left + w, top + h, border);
 
 		int y = top + 6;
-		g.drawCenteredString(font,
+		g.centeredText(font,
 				Component.translatable("gui.riichi_arise.points.title").getString(), left + w / 2, y, 0xFFFF55);
 		y += 16;
 		String pt = Component.translatable("gui.riichi_arise.settlement.pt").getString();
@@ -339,20 +342,20 @@ public class MahjongPointDeltaScreen extends Screen {
 				rowF = initialRow + (targetRow - initialRow) * e;
 			}
 			int rowY = (int) Math.round(y + rowF * rowH);
-			g.drawString(font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
-			g.drawString(font, String.valueOf(shown), left + pad + 70, rowY, 0xCCCCCC, false);
+			g.text(font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
+			g.text(font, String.valueOf(shown), left + pad + 70, rowY, 0xCCCCCC, false);
 			String deltaStr = (delta >= 0 ? "+" : "") + delta;
 			int color = delta > 0 ? 0x7FFF7F : delta < 0 ? 0xFF7F7F : 0xFFFFFF;
 			String line = deltaStr + pt;
-			g.drawString(font, line, left + w - pad - font.width(line), rowY, color, true);
+			g.text(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
 		// 3s 自动确认倒计时：名字排序完成后才开始（正在等待其他玩家时改为显示等待提示）
 		if (waitingForOthers) {
-			g.drawCenteredString(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFAA55);
+			g.centeredText(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFAA55);
 		} else if (age >= countdownStart) {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString();
-			g.drawCenteredString(font, cd, left + w / 2, y + n * rowH + 2, 0xFFAA55);
+			g.centeredText(font, cd, left + w / 2, y + n * rowH + 2, 0xFFAA55);
 		}
 	}
 

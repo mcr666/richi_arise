@@ -1,7 +1,7 @@
 package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import mcr.riichi_arise.event.Dist;
 import mcr.riichi_arise.event.SubscribeEvent;
@@ -35,7 +35,7 @@ public final class MahjongTableOverlay {
 		noClaims = noClaimsVal;
 	}
 
-	public static void render(GuiGraphics g) {
+	public static void render(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		// 仅按 Tab 打开玩家列表时显示
 		if (!mc.options.keyPlayerList.isDown())
@@ -62,14 +62,14 @@ public final class MahjongTableOverlay {
 		int y = top + pad;
 		String round = (view.roundWind() == 0 ? "東" : "南") + view.round() + "局"
 				+ (view.honba() > 0 ? " " + view.honba() + "本场" : "");
-		g.drawString(mc.font, round, left + pad, y, 0xFFE8A0);
+		g.text(mc.font, round, left + pad, y, 0xFFE8A0);
 		y += lineH;
-		g.drawString(mc.font, "牌山 " + view.wallCount(), left + pad, y, 0xCCCCCC);
+		g.text(mc.font, "牌山 " + view.wallCount(), left + pad, y, 0xCCCCCC);
 		y += lineH + 4;
 		int totalSticks = view.carriedSticks();
 		for (int s = 0; s < n; s++)
 			totalSticks += view.riichiSticks()[s];
-		g.drawString(mc.font, "场供 " + totalSticks, left + pad, y, 0xCCCCCC);
+		g.text(mc.font, "场供 " + totalSticks, left + pad, y, 0xCCCCCC);
 		y += lineH + 6;
 
 		// 四家点数与排名（点数高→低，同分保持座位序）
@@ -81,9 +81,9 @@ public final class MahjongTableOverlay {
 			int s = order[r];
 			String name = view.names()[s] == null || view.names()[s].isBlank() ? "?" : view.names()[s];
 			String label = (r + 1) + ". " + name;
-			g.drawString(mc.font, label, left + pad, y, 0xFFFFFF);
+			g.text(mc.font, label, left + pad, y, 0xFFFFFF);
 			String pt = String.valueOf(view.points()[s]);
-			g.drawString(mc.font, pt, left + w - pad - mc.font.width(pt), y, 0xFFFFAA);
+			g.text(mc.font, pt, left + w - pad - mc.font.width(pt), y, 0xFFFFAA);
 			y += lineH + 3;
 		}
 
@@ -96,29 +96,29 @@ public final class MahjongTableOverlay {
 		drawPref(g, mc, left + pad, y, "2", "gui.riichi_arise.table.no_claims", noClaims);
 	}
 
-	private static void drawPref(GuiGraphics g, Minecraft mc, int x, int y, String key, String langKey,
+	private static void drawPref(GuiGraphicsExtractor g, Minecraft mc, int x, int y, String key, String langKey,
 			boolean on) {
 		String label = "[" + (on ? "x" : " ") + "] " + key + "·"
 				+ Component.translatable(langKey).getString();
-		g.drawString(mc.font, label, x, y, on ? 0xFF7CFC00 : 0xFFAAAAAA, false);
+		g.text(mc.font, label, x, y, on ? 0xFF7CFC00 : 0xFFAAAAAA, false);
 	}
 
 	/** 数字键 1/2：Tab 叠加层打开时切换对局偏好 */
 	@SubscribeEvent
 	public static void onKey(InputEvent.Key event) {
-		if (event.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS)
+		if (event.getAction() != com.mojang.blaze3d.platform.InputConstants.PRESS)
 			return;
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen != null || !mc.options.keyPlayerList.isDown())
+		if (mc.gui.screen() != null || !mc.options.keyPlayerList.isDown())
 			return;
 		MahjongTablePayload.ViewMessage view = MahjongTableClient.participatingView();
 		if (view == null || view.phase() == RichiTableState.PHASE_WAITING)
 			return;
 		int key = event.getKey();
-		if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_1 || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_1) {
+		if (key == com.mojang.blaze3d.platform.InputConstants.KEY_1 || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1) {
 			autoWin = !autoWin;
 			MahjongSettingsPayloads.sendGamePref(MahjongSettingsPayloads.PREF_AUTO_WIN, autoWin);
-		} else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_2 || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_2) {
+		} else if (key == com.mojang.blaze3d.platform.InputConstants.KEY_2 || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD2) {
 			noClaims = !noClaims;
 			MahjongSettingsPayloads.sendGamePref(MahjongSettingsPayloads.PREF_NO_CLAIMS, noClaims);
 		}
@@ -128,7 +128,7 @@ public final class MahjongTableOverlay {
 	@SubscribeEvent
 	public static void onClientTick(ClientTickEvent.Pre event) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen != null || !mc.options.keyPlayerList.isDown())
+		if (mc.gui.screen() != null || !mc.options.keyPlayerList.isDown())
 			return;
 		if (MahjongTableClient.participatingView() == null)
 			return;

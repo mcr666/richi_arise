@@ -290,7 +290,7 @@ public final class RichiTableSync {
 			return override;
 		ServerPlayer p = st.playerOf(level, seat);
 		if (p != null)
-			return p.getGameProfile().getName();
+			return p.getGameProfile().name();
 		if (st.aiSeat[seat])
 			return mcr.riichi_arise.game.riichi.RiichiBot.aiName(seat);
 		return "";

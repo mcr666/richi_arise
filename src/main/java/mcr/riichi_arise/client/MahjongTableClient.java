@@ -31,7 +31,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -133,7 +133,7 @@ public final class MahjongTableClient {
 	/** 客户端本地实体 id 计数（负数且递减，与服务端实体 id 区间隔离；座位形象与牌面显示实体共用） */
 	private static int nextAvatarEntityId = -1_000_000;
 	/** 角色皮肤是否细手臂（slim）的解析缓存（贴图 → slim） */
-	private static final Map<net.minecraft.resources.ResourceLocation, Boolean> SLIM_CACHE = new HashMap<>();
+	private static final Map<net.minecraft.resources.Identifier, Boolean> SLIM_CACHE = new HashMap<>();
 
 	/**
 	 * AI 座位形象记录：假玩家（+隐形骑乘载具）。
@@ -378,11 +378,11 @@ public final class MahjongTableClient {
 	private static void spawnSlamImpact(ClientLevel level, Vec3 impact) {
 		BlockParticleOption particle = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
 		for (int i = 0; i < SLAM_PARTICLE_COUNT; i++) {
-			double dx = (level.random.nextDouble() - 0.5) * 2 * SLAM_PARTICLE_SPREAD;
-			double dz = (level.random.nextDouble() - 0.5) * 2 * SLAM_PARTICLE_SPREAD;
-			double vx = (level.random.nextDouble() - 0.5) * 0.12;
-			double vy = 0.04 + level.random.nextDouble() * 0.08;
-			double vz = (level.random.nextDouble() - 0.5) * 0.12;
+			double dx = (level.getRandom().nextDouble() - 0.5) * 2 * SLAM_PARTICLE_SPREAD;
+			double dz = (level.getRandom().nextDouble() - 0.5) * 2 * SLAM_PARTICLE_SPREAD;
+			double vx = (level.getRandom().nextDouble() - 0.5) * 0.12;
+			double vy = 0.04 + level.getRandom().nextDouble() * 0.08;
+			double vz = (level.getRandom().nextDouble() - 0.5) * 0.12;
 			level.addParticle(particle, impact.x + dx, impact.y + 0.01, impact.z + dz, vx, vy, vz);
 		}
 		level.playLocalSound(impact.x, impact.y, impact.z, SoundEvents.STONE_BREAK, SoundSource.BLOCKS,
@@ -1167,8 +1167,8 @@ public final class MahjongTableClient {
 			}
 			Vec3 pos = waiting
 					// 等待阶段：预约后即出现，站在桌边随机位置（创建时定一次，不随同步重摆）；同座位标记向内收 0.25
-				? center.add(level.random.nextDouble() * 3.5 - 1.75, 0,
-						level.random.nextDouble() * 3.5 - 1.75)
+				? center.add(level.getRandom().nextDouble() * 3.5 - 1.75, 0,
+						level.getRandom().nextDouble() * 3.5 - 1.75)
 					: center.add(geom.outs()[seat].scale(geom.seatDist() + (geom.small() ? 0.25 : -0.25))); // 小型外移 0.5 格；大风盘保持原内收 0.25 格
 			float yaw = (float) Math.toDegrees(Math.atan2(-(center.x - pos.x), center.z - pos.z));
 			UUID uuid = profileUuidOf(key, seat, msg);
@@ -1218,7 +1218,7 @@ public final class MahjongTableClient {
 	}
 
 	/** 皮肤是否为细手臂（slim）：64×64 且手臂展开区最右两列（x=54/55）透明；旧版 64×32 皮肤一律经典手臂。 */
-	private static boolean isSlimSkin(net.minecraft.resources.ResourceLocation tex) {
+	private static boolean isSlimSkin(net.minecraft.resources.Identifier tex) {
 		return SLIM_CACHE.computeIfAbsent(tex, t -> {
 			Minecraft mc = Minecraft.getInstance();
 			if (mc.getResourceManager() == null)

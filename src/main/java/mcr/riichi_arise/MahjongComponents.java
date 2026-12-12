@@ -6,7 +6,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** 麻雀内容数据组件（Fabric 直接注册，保留原 .get() 调用形式）。 */
 public class MahjongComponents {
@@ -24,7 +24,7 @@ public class MahjongComponents {
 
 	private static <T> Reg<DataComponentType<T>> register(String id, DataComponentType<T> type) {
 		Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
-				ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
+				Identifier.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
 		return new Reg<>(type);
 	}
 }

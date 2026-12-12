@@ -3,7 +3,7 @@ package mcr.riichi_arise;
 import mcr.riichi_arise.fabric.Reg;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import java.util.ArrayList;
@@ -47,7 +47,7 @@ public class MahjongItems {
 	public static final Reg<Item> STICK_1000 = ITEMS.get(0);
 
 	private static <T extends Item> Reg<T> register(String id, T item) {
-		Registry.register(BuiltInRegistries.ITEM, ResourceLocation.fromNamespaceAndPath(NAMESPACE, id), item);
+		Registry.register(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath(NAMESPACE, id), item);
 		return new Reg<>(item);
 	}
 }

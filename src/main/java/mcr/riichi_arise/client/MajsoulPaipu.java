@@ -97,7 +97,7 @@ public final class MajsoulPaipu {
 				return;
 			}
 			Minecraft.getInstance().execute(() -> {
-				Minecraft.getInstance().setScreen(null);
+				Minecraft.getInstance().gui.setScreen(null);
 				PaipuReplay.open(anchor, log, true, 0, () -> PaipuListScreen.open());
 			});
 		}, "majsoul-paipu");
@@ -107,12 +107,12 @@ public final class MajsoulPaipu {
 
 	private static void msg(Minecraft mc, String key) {
 		if (mc.player != null)
-			mc.player.displayClientMessage(Component.translatable(key), false);
+			mc.player.sendSystemMessage(Component.translatable(key));
 	}
 
 	private static void msg(Minecraft mc, Component c) {
 		if (mc.player != null)
-			mc.player.displayClientMessage(c, false);
+			mc.player.sendSystemMessage(c);
 	}
 
 	/** 16 格内最近的风盘桌（回放实体锚点）；无则返回 0。只扫已加载区块，避免主线程同步加载区块卡顿 */

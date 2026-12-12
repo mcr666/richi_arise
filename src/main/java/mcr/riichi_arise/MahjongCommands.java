@@ -151,7 +151,7 @@ public class MahjongCommands {
 													ctx.getSource().sendFailure(Component.literal("§c找不到可加入牌局的参牌者"));
 													return 0;
 												}
-												ServerLevel level = player.serverLevel();
+												ServerLevel level = player.level();
 												BlockPos nearest = RichiTableManager.nearest(level, target.position(), 16);
 												if (nearest == null
 														|| !MahjongLobby.npcJoinTable(level, target, nearest)) {

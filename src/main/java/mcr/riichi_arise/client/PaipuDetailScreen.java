@@ -1,7 +1,7 @@
 package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -55,7 +55,7 @@ public class PaipuDetailScreen extends Screen {
 		pendingGameIdx = -1;
 		Detail d = parse(content, gameIdx);
 		d.content = content == null ? "" : content;
-		Minecraft.getInstance().setScreen(new PaipuDetailScreen(originPacked, gameIdx, d));
+		Minecraft.getInstance().gui.setScreen(new PaipuDetailScreen(originPacked, gameIdx, d));
 	}
 
 	// ==================================================================
@@ -138,17 +138,20 @@ public class PaipuDetailScreen extends Screen {
 
 	@Override
 	protected void init() {
-		replayReturn = () -> Minecraft.getInstance().setScreen(
+		replayReturn = () -> Minecraft.getInstance().gui.setScreen(
 				new PaipuDetailScreen(originPacked, gameIdx, detail));
 	}
 
 	@Override
-	public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
-		super.render(gfx, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor gfx) {
+		int mouseX = gfx.mouseX();
+		int mouseY = gfx.mouseY();
+		float partialTick = gfx.partialTicks();
+		super.extractRenderState(gfx);
 		var font = this.font;
 		int left = this.width / 2 - PANEL_W / 2;
 		int top = 34;
-		gfx.drawCenteredString(font, this.title, this.width / 2, top - 20, 0xFFFFFF);
+		gfx.centeredText(font, this.title, this.width / 2, top - 20, 0xFFFFFF);
 
 		// 表头：玩家 | 立直 | 荣和 | 自摸 | 放铳 | 顺位 | 终局点数
 		int[] colX = { 10, 130, 172, 214, 256, 292, 340 };
@@ -157,24 +160,24 @@ public class PaipuDetailScreen extends Screen {
 				"gui.riichi_arise.paipu.detail_houjuu", "gui.riichi_arise.paipu.detail_rank",
 				"gui.riichi_arise.paipu.detail_points" };
 		for (int i = 0; i < head.length; i++)
-			gfx.drawString(font, Component.translatable(head[i]).getString(), left + colX[i], top, 0x99CCFF, false);
+			gfx.text(font, Component.translatable(head[i]).getString(), left + colX[i], top, 0x99CCFF, false);
 		int rowH = 18;
 		for (int seat = 0; seat < detail.playerCount; seat++) {
 			int y = top + 14 + seat * rowH;
 			gfx.fill(left + 4, y - 2, left + PANEL_W - 4, y + rowH - 4,
 					seat % 2 == 0 ? 0x30A0A0A0 : 0x20808080);
-			gfx.drawString(font, detail.names[seat], left + colX[0], y, 0xFFFFFF, false);
-			gfx.drawString(font, String.valueOf(detail.riichi[seat]), left + colX[1], y, 0xFFFFFF, false);
-			gfx.drawString(font, String.valueOf(detail.ron[seat]), left + colX[2], y, 0xFFFFFF, false);
-			gfx.drawString(font, String.valueOf(detail.tsumo[seat]), left + colX[3], y, 0xFFFFFF, false);
-			gfx.drawString(font, String.valueOf(detail.houjuu[seat]), left + colX[4], y, 0xFFFFFF, false);
+			gfx.text(font, detail.names[seat], left + colX[0], y, 0xFFFFFF, false);
+			gfx.text(font, String.valueOf(detail.riichi[seat]), left + colX[1], y, 0xFFFFFF, false);
+			gfx.text(font, String.valueOf(detail.ron[seat]), left + colX[2], y, 0xFFFFFF, false);
+			gfx.text(font, String.valueOf(detail.tsumo[seat]), left + colX[3], y, 0xFFFFFF, false);
+			gfx.text(font, String.valueOf(detail.houjuu[seat]), left + colX[4], y, 0xFFFFFF, false);
 			int r = detail.rank[seat];
 			int rankColor = r == 1 ? 0xFFD700 : r == 2 ? 0xC0C0C0 : r == 3 ? 0xCD7F32 : 0xAAAAAA;
-			gfx.drawString(font, String.valueOf(r), left + colX[5], y, rankColor, false);
-			gfx.drawString(font, String.valueOf(detail.points[seat]), left + colX[6], y, 0xFFFFFF, false);
+			gfx.text(font, String.valueOf(r), left + colX[5], y, rankColor, false);
+			gfx.text(font, String.valueOf(detail.points[seat]), left + colX[6], y, 0xFFFFFF, false);
 		}
 		if (!detail.hasEnd) {
-			gfx.drawCenteredString(font,
+			gfx.centeredText(font,
 					Component.translatable("gui.riichi_arise.paipu.detail_no_end").getString(),
 					this.width / 2, top + 14 + 4 * 18 + 4, 0xFFCC66);
 		}
@@ -196,10 +199,10 @@ public class PaipuDetailScreen extends Screen {
 
 	private int[] playRect, dlRect;
 
-	private void drawButton(GuiGraphics gfx, int x, int y, int w, int h, int mx, int my, String text) {
+	private void drawButton(GuiGraphicsExtractor gfx, int x, int y, int w, int h, int mx, int my, String text) {
 		boolean hov = mx >= x && mx < x + w && my >= y && my < y + h;
 		gfx.fill(x, y, x + w, y + h, hov ? 0x5060A0C0 : 0x30406080);
-		gfx.drawCenteredString(this.font, text, x + w / 2, y + 6, 0xFFFFFF);
+		gfx.centeredText(this.font, text, x + w / 2, y + 6, 0xFFFFFF);
 	}
 
 	@Override
@@ -223,7 +226,7 @@ public class PaipuDetailScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 			PaipuListScreen.open();
 			return true;
 		}

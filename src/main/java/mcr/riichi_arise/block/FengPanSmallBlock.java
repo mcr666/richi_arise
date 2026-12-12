@@ -66,16 +66,14 @@ public class FengPanSmallBlock extends FengPanBlock {
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		if (context.getClickedFace() != Direction.UP) {
 			if (context.getPlayer() != null)
-				context.getPlayer().displayClientMessage(
-						Component.translatable("message.riichi_arise.fengpan_ground"), true);
+				context.getPlayer().sendOverlayMessage(Component.translatable("message.riichi_arise.fengpan_ground"));
 			return null; // 只能放在方块之上
 		}
 		Direction forward = context.getHorizontalDirection();
 		BlockPos target = context.getClickedPos(); // 落块位置（点击面顶上的格子，即风盘单块所在格）
 		if (!context.getLevel().getBlockState(target).canBeReplaced()) {
 			if (context.getPlayer() != null)
-				context.getPlayer().displayClientMessage(
-						Component.translatable("message.riichi_arise.fengpan_blocked"), true);
+				context.getPlayer().sendOverlayMessage(Component.translatable("message.riichi_arise.fengpan_blocked"));
 			return null; // 有阻挡，放置失败
 		}
 		// 落在下半砖上：整桌下移半格贴合砖面（上半砖/整方块顶面即格子底面，无需下移）

@@ -4,7 +4,7 @@ import mcr.riichi_arise.event.OnlyIn;
 import mcr.riichi_arise.event.Dist;
 
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.ParticleProvider;
@@ -17,7 +17,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * 垂直方向匀加速上升形成螺旋，0.5 秒后销毁（独立于星幻冲击的短寿命版本）。
  */
 @OnlyIn(Dist.CLIENT)
-public class RiichiBurstParticle extends TextureSheetParticle {
+public class RiichiBurstParticle extends SingleQuadParticle {
 	public static RiichiBurstParticleProvider provider(SpriteSet spriteSet) {
 		return new RiichiBurstParticleProvider(spriteSet);
 	}

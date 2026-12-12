@@ -3,13 +3,13 @@ package mcr.riichi_arise.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.event.Dist;
 import mcr.riichi_arise.event.SubscribeEvent;
 import mcr.riichi_arise.event.EventBusSubscriber;
@@ -53,11 +53,11 @@ public class MahjongHud {
 
 	@SubscribeEvent
 	public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_countdown"),
-				(LayeredDraw.Layer) MahjongHud::render);
+		event.registerAboveAll(Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_countdown"),
+				(HudElement) MahjongHud::render);
 	}
 
-	private static void render(GuiGraphics guiGraphics, DeltaTracker partialTick) {
+	private static void render(GuiGraphicsExtractor guiGraphics) {
 		if (MahjongCountdownPayload.receiveCounter != lastSeenCounter) {
 			lastSeenCounter = MahjongCountdownPayload.receiveCounter;
 			lastPacketMillis = Util.getMillis();
@@ -73,14 +73,14 @@ public class MahjongHud {
 				String s = shortSec + "+";
 				String l = String.valueOf(longSec);
 				int startX = cx - (font.width(s) + font.width(l)) / 2;
-				guiGraphics.drawString(font, s, startX, y, COLOR_SHORT, true);
-				guiGraphics.drawString(font, l, startX + font.width(s), y, COLOR_LONG, true);
+				guiGraphics.text(font, s, startX, y, COLOR_SHORT, true);
+				guiGraphics.text(font, l, startX + font.width(s), y, COLOR_LONG, true);
 			} else if (shortSec > 0) {
 				// 仅短考（长考银行已空）：白色
-				guiGraphics.drawCenteredString(font, String.valueOf(shortSec), cx, y, COLOR_SHORT);
+				guiGraphics.centeredText(font, String.valueOf(shortSec), cx, y, COLOR_SHORT);
 			} else {
 				// 短考耗尽：只显示黄色长考
-				guiGraphics.drawCenteredString(font, String.valueOf(longSec), cx, y, COLOR_LONG);
+				guiGraphics.centeredText(font, String.valueOf(longSec), cx, y, COLOR_LONG);
 			}
 		}
 		renderButtons(guiGraphics);
@@ -146,7 +146,7 @@ public class MahjongHud {
 		}
 	}
 
-	private static void renderButtons(GuiGraphics guiGraphics) {
+	private static void renderButtons(GuiGraphicsExtractor guiGraphics) {
 		String options = MahjongGamePayloads.clientOptions;
 		buttons.clear();
 		if (options == null || options.isEmpty())
@@ -203,7 +203,7 @@ public class MahjongHud {
 			Row p = parts.get(i);
 			String label = (i + 1) + "·" + p.label();
 			buttons.add(new ActButton(label, p.action(), p.data(), p.tiles(), panelX, y, panelW, lineH));
-			guiGraphics.drawString(font, label, panelX + padX, y + 6, 0xFFFF55, true);
+			guiGraphics.text(font, label, panelX + padX, y + 6, 0xFFFF55, true);
 			// 行右端直绘牌面组合（等比 12×16），从右往左排
 			int[] tiles = p.tiles();
 			int tx = panelX + panelW - padX - tileW;
@@ -213,7 +213,7 @@ public class MahjongHud {
 			}
 			y += lineH;
 		}
-		guiGraphics.drawString(font, hint, panelX + padX, y + 3, 0xAAAAAA, false);
+		guiGraphics.text(font, hint, panelX + padX, y + 3, 0xAAAAAA, false);
 	}
 
 	/** 发送对局动作包 */
@@ -242,7 +242,7 @@ public class MahjongHud {
 	/** 键盘快捷键：0（含小键盘）= 跳过，1-9 = 第 n 个选项 */
 	@SubscribeEvent
 	public static void onKey(InputEvent.Key event) {
-		if (event.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS
+		if (event.getAction() != com.mojang.blaze3d.platform.InputConstants.PRESS
 				|| Minecraft.getInstance().screen != null || buttons.isEmpty())
 			return;
 		// Tab 叠加层打开时数字键 1/2 用于切换对局偏好，不触发选项
@@ -250,10 +250,10 @@ public class MahjongHud {
 			return;
 		int key = event.getKey();
 		int idx;
-		if (key >= org.lwjgl.glfw.GLFW.GLFW_KEY_0 && key <= org.lwjgl.glfw.GLFW.GLFW_KEY_9)
-			idx = key - org.lwjgl.glfw.GLFW.GLFW_KEY_0;
-		else if (key >= org.lwjgl.glfw.GLFW.GLFW_KEY_KP_0 && key <= org.lwjgl.glfw.GLFW.GLFW_KEY_KP_9)
-			idx = key - org.lwjgl.glfw.GLFW.GLFW_KEY_KP_0;
+		if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_0 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_9)
+			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_0;
+		else if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD9)
+			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0;
 		else
 			return;
 		drainHotbarClicks(); // 数字键已被选项占用：立即吞掉点击计数，屏蔽快捷栏切换

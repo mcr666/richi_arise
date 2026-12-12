@@ -60,7 +60,7 @@ public final class FabricEventBridge {
 			if (level.isClientSide())
 				return InteractionResult.PASS;
 			if (!(target instanceof net.minecraft.world.entity.Interaction interaction)
-					|| !interaction.getTags().contains("richi_hand"))
+					|| !interaction.entityTags().contains("richi_hand"))
 				return InteractionResult.PASS;
 			// 客户端 interactAt 不消费时原版会回落重发一个无位置的 INTERACT 包；
 			// 只处理带命中位置的 INTERACT_AT 包，否则一次右键会被触发两次（选中→立即打出）。

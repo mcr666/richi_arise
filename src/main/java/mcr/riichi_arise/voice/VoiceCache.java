@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.TreeSet;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
@@ -114,13 +114,13 @@ public final class VoiceCache {
 	/** 索引所属的资源管理器；{@code null} 表示需要重建（重载监听器会主动清空，见 invalidate） */
 	private static Object indexOwner;
 	/** 「角色id|相对路径（不含 .mp3）」→ 语音定位符 */
-	private static Map<String, ResourceLocation> voiceIndex = Map.of();
+	private static Map<String, Identifier> voiceIndex = Map.of();
 	/** 至少有一条 act 语音的角色 id（升序） */
 	private static List<String> actIds = List.of();
 	/** 资源包角色名册（{@code sounds/voice/characters.json} 合并结果）：角色 id → 显示名 */
 	private static Map<String, String> roster = Map.of();
 
-	private static Map<String, ResourceLocation> index() {
+	private static Map<String, Identifier> index() {
 		ResourceManager rm = Minecraft.getInstance().getResourceManager();
 		synchronized (VoiceCache.class) {
 			if (indexOwner != rm) {
@@ -135,10 +135,10 @@ public final class VoiceCache {
 	private static void buildIndex(ResourceManager rm) {
 		final String prefix = "sounds/voice/";
 		final String mainNs = "riichi_arise";
-		Map<String, ResourceLocation> out = new HashMap<>();
+		Map<String, Identifier> out = new HashMap<>();
 		TreeSet<String> ids = new TreeSet<>();
 		try {
-			for (ResourceLocation loc : rm
+			for (Identifier loc : rm
 					.listResources("sounds/voice", l -> l.getPath().endsWith(".mp3")).keySet()) {
 				String ns = loc.getNamespace();
 				if ("minecraft".equals(ns))
@@ -155,7 +155,7 @@ public final class VoiceCache {
 				if (rel.isEmpty() || !VoiceCharacters.isValidId(id))
 					continue;
 				String key = id + "|" + rel;
-				ResourceLocation prev = out.get(key);
+				Identifier prev = out.get(key);
 				// 主命名空间优先；同一命名空间内由资源包优先级决定（listResources 已解析）
 				if (prev == null || (!mainNs.equals(prev.getNamespace()) && mainNs.equals(ns)))
 					out.put(key, loc);
@@ -176,15 +176,15 @@ public final class VoiceCache {
 	 */
 	private static Map<String, String> buildRoster(ResourceManager rm) {
 		final String mainNs = "riichi_arise";
-		Map<String, ResourceLocation> files = new HashMap<>();
+		Map<String, Identifier> files = new HashMap<>();
 		try {
-			for (ResourceLocation loc : rm
+			for (Identifier loc : rm
 					.listResources("sounds/voice", l -> l.getPath().equals("sounds/voice/characters.json"))
 					.keySet()) {
 				String ns = loc.getNamespace();
 				if ("minecraft".equals(ns))
 					continue;
-				ResourceLocation prev = files.get(ns);
+				Identifier prev = files.get(ns);
 				if (prev == null || (!mainNs.equals(prev.getNamespace()) && mainNs.equals(ns)))
 					files.put(ns, loc);
 			}
@@ -192,7 +192,7 @@ public final class VoiceCache {
 		}
 		Map<String, String> out = new HashMap<>();
 		// 先解析主命名空间（优先占位），再按命名空间名序解析兜底名册
-		List<ResourceLocation> ordered = new ArrayList<>(files.values());
+		List<Identifier> ordered = new ArrayList<>(files.values());
 		ordered.sort((a, b) -> {
 			boolean ma = mainNs.equals(a.getNamespace());
 			boolean mb = mainNs.equals(b.getNamespace());
@@ -200,7 +200,7 @@ public final class VoiceCache {
 				return ma ? -1 : 1;
 			return a.getNamespace().compareTo(b.getNamespace());
 		});
-		for (ResourceLocation loc : ordered) {
+		for (Identifier loc : ordered) {
 			try (InputStream in = rm.getResource(loc).orElseThrow().open()) {
 				var obj = com.google.gson.JsonParser
 						.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8))
@@ -235,7 +235,7 @@ public final class VoiceCache {
 			return null;
 		try {
 			ResourceManager rm = Minecraft.getInstance().getResourceManager();
-			ResourceLocation direct = ResourceLocation.fromNamespaceAndPath("riichi_arise",
+			Identifier direct = Identifier.fromNamespaceAndPath("riichi_arise",
 					"sounds/voice/" + id + "/" + relative + ".mp3");
 			var opt = rm.getResource(direct);
 			if (opt.isPresent())
@@ -243,7 +243,7 @@ public final class VoiceCache {
 		} catch (Throwable ignored) {
 		}
 		try {
-			ResourceLocation loc = index().get(id + "|" + relative);
+			Identifier loc = index().get(id + "|" + relative);
 			if (loc == null)
 				return null;
 			var opt = Minecraft.getInstance().getResourceManager().getResource(loc);

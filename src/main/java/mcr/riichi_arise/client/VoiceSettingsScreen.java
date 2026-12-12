@@ -3,7 +3,7 @@ package mcr.riichi_arise.client;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -49,7 +49,7 @@ public class VoiceSettingsScreen extends Screen {
 	}
 
 	public static void open(BlockPos origin) {
-		Minecraft.getInstance().setScreen(new VoiceSettingsScreen(origin));
+		Minecraft.getInstance().gui.setScreen(new VoiceSettingsScreen(origin));
 	}
 
 	private int left() {
@@ -101,13 +101,13 @@ public class VoiceSettingsScreen extends Screen {
 	}
 
 	/** 角色音量滑块：标签 + 轨道（填充）+ 百分比 + 圆点 */
-	private void drawVolumeSlider(GuiGraphics graphics) {
+	private void drawVolumeSlider(GuiGraphicsExtractor graphics) {
 		int left = left();
 		int y = sliderY();
 		int trackX = sliderTrackX();
 		int trackY = y + (SLIDER_H - 6) / 2;
 		graphics.fill(left, y, left + PANEL_W, y + SLIDER_H, 0x30A0A0A0);
-		graphics.drawString(this.font,
+		graphics.text(this.font,
 				Component.translatable("gui.riichi_arise.voice.volume").getString(), left + 8, y + 5, 0xFFFFFF, false);
 		// 轨道底色 + 已填充部分
 		graphics.fill(trackX, trackY, trackX + SLIDER_TRACK_W, trackY + 6, 0x808080);
@@ -115,24 +115,27 @@ public class VoiceSettingsScreen extends Screen {
 		int fill = (int) Math.round(SLIDER_TRACK_W * vol);
 		graphics.fill(trackX, trackY, trackX + fill, trackY + 6, 0xFFCC66);
 		// 百分比文字
-		graphics.drawString(this.font, Math.round(vol * 100) + "%", trackX + SLIDER_TRACK_W + 6, y + 5, 0xFFCC66, false);
+		graphics.text(this.font, Math.round(vol * 100) + "%", trackX + SLIDER_TRACK_W + 6, y + 5, 0xFFCC66, false);
 		// 滑块圆点
 		int knobX = trackX + fill;
 		graphics.fill(knobX - 3, y + 2, knobX + 3, y + SLIDER_H - 2, 0xFFFFFF);
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partialTick = graphics.partialTicks();
 		this.renderBackground(graphics, mouseX, mouseY, partialTick);
 		int left = left();
 		int top = top();
 		var font = this.font;
 		// 标题 + 当前语音
-		graphics.drawCenteredString(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
 		String cur = currentVoice.isEmpty()
 				? Component.translatable("gui.riichi_arise.voice.none").getString()
 				: VoiceCache.displayName(currentVoice);
-		graphics.drawCenteredString(font,
+		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.voice.current", cur).getString(), this.width / 2, top + 2, 0xAAAAAA);
 		// 顶部：关闭语音 / 返回（灰色半透明按钮）
 		drawBtn(graphics, left, top + 16, PANEL_W / 2 - 2, 18,
@@ -162,22 +165,22 @@ public class VoiceSettingsScreen extends Screen {
 					? "gui.riichi_arise.voice.tag_offline"
 					: "gui.riichi_arise.voice.tag_pack").getString());
 			int color = selected ? 0xFFCC66 : 0xFFFFFF;
-			graphics.drawString(font, label.toString(), left + 8, y + 5, color, false);
+			graphics.text(font, label.toString(), left + 8, y + 5, color, false);
 		}
 		// 下翻
 		int downY = rowY(VISIBLE);
 		drawBtn(graphics, left, downY, PANEL_W, 14, "▼", mouseX, mouseY, scroll < maxScroll());
 		// 底部提示
-		graphics.drawCenteredString(font,
+		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.voice.hint").getString(), this.width / 2, downY + 16, 0x808080);
 	}
 
 	/** 灰色半透明按钮（与大厅同款）：悬停高亮，禁用暗灰文字不可点 */
-	private void drawBtn(GuiGraphics graphics, int x, int y, int w, int h, String label, int mouseX, int mouseY,
+	private void drawBtn(GuiGraphicsExtractor graphics, int x, int y, int w, int h, String label, int mouseX, int mouseY,
 			boolean enabled) {
 		boolean hov = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 		graphics.fill(x, y, x + w, y + h, hov ? 0x509090C0 : 0x30A0A0A0);
-		graphics.drawString(this.font, label, x + (w - this.font.width(label)) / 2, y + 4,
+		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 4,
 				enabled ? 0xFFFFFF : 0x808080, false);
 	}
 

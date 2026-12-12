@@ -84,8 +84,7 @@ public class MahjongTicker {
 		if (st != null && st.phase == mcr.riichi_arise.game.RichiTableState.PHASE_PLAYING) {
 			event.setCanceled(true);
 			if (event.getPlayer() != null)
-				event.getPlayer().displayClientMessage(
-						net.minecraft.network.chat.Component.translatable("message.riichi_arise.fengpan_locked"), true);
+				event.getPlayer().sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.riichi_arise.fengpan_locked"));
 		}
 	}
 
@@ -94,7 +93,7 @@ public class MahjongTicker {
 	public static void onEntityInteract(mcr.riichi_arise.event.PlayerInteractEvent.EntityInteract event) {
 		if (event.getLevel().isClientSide()
 				|| !(event.getTarget() instanceof net.minecraft.world.entity.Interaction interaction)
-				|| !interaction.getTags().contains("richi_hand"))
+				|| !interaction.entityTags().contains("richi_hand"))
 			return;
 		event.setCanceled(true); // 阻止原版交互（如手持方块误放置）
 		if (!(event.getLevel() instanceof net.minecraft.server.level.ServerLevel serverLevel))
@@ -124,9 +123,9 @@ public class MahjongTicker {
 		if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
 				|| player.level().isClientSide())
 			return;
-		if (!event.getTarget().getTags().contains("richi_hand"))
+		if (!event.getTarget().entityTags().contains("richi_hand"))
 			return;
-		var origin = mcr.riichi_arise.game.RichiTableManager.nearest(player.serverLevel(), event.getTarget().position(), 8);
+		var origin = mcr.riichi_arise.game.RichiTableManager.nearest(player.level(), event.getTarget().position(), 8);
 		if (origin == null)
 			return;
 		var st = mcr.riichi_arise.game.RichiTableManager.get(origin);
@@ -136,12 +135,12 @@ public class MahjongTicker {
 		if (mcr.riichi_arise.network.MahjongSettingsPayloads.isHandSwapped(player.getUUID())) {
 			// 对调后左键 = 选中/打牌（与右键手牌行为一致）
 			if (event.getTarget() instanceof net.minecraft.world.entity.Interaction interaction
-					&& interaction.getTags().contains("richi_hand"))
-				mcr.riichi_arise.block.FengPanBlock.handleHandInteract(player.serverLevel(), origin, interaction, player);
+					&& interaction.entityTags().contains("richi_hand"))
+				mcr.riichi_arise.block.FengPanBlock.handleHandInteract(player.level(), origin, interaction, player);
 			return;
 		}
 		for (int seat = 0; seat < 4; seat++) {
-			if (st.playerOf(player.serverLevel(), seat) == player) {
+			if (st.playerOf(player.level(), seat) == player) {
 				mcr.riichi_arise.block.FengPanBlock.handleHandAttack(player, origin, st, seat);
 				return;
 			}
@@ -164,7 +163,7 @@ public class MahjongTicker {
 				&& (event.getEntity().getType() == net.minecraft.world.entity.EntityType.ITEM_DISPLAY
 						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
 						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.INTERACTION)
-				&& event.getEntity().getTags().contains("richi_display")) {
+				&& event.getEntity().entityTags().contains("richi_display")) {
 			event.setCanceled(true);
 		}
 	}

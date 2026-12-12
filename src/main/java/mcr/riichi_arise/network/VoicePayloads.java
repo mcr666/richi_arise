@@ -8,7 +8,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
@@ -32,7 +32,7 @@ public class VoicePayloads {
 	/** C→S：设置自己的语音 */
 	public record VoiceSetMessage(String voiceId) implements CustomPacketPayload {
 		public static final Type<VoiceSetMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_set"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_set"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, VoiceSetMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, VoiceSetMessage msg) -> buf.writeUtf(msg.voiceId(), 64),
@@ -56,7 +56,7 @@ public class VoicePayloads {
 	/** C→S：设置自己的和牌特效风格（0..3，个人设定；全桌可见） */
 	public record WinEffectSetMessage(int style) implements CustomPacketPayload {
 		public static final Type<WinEffectSetMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_win_effect_set"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_win_effect_set"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, WinEffectSetMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, WinEffectSetMessage msg) -> buf.writeVarInt(msg.style()),
@@ -80,7 +80,7 @@ public class VoicePayloads {
 	/** S→C：对局事件 → 播报某座位玩家的语音 */
 	public record VoiceEventPayload(long originPacked, int seat, int event) implements CustomPacketPayload {
 		public static final Type<VoiceEventPayload> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_event"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_event"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, VoiceEventPayload> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, VoiceEventPayload msg) -> {
@@ -131,7 +131,7 @@ public class VoicePayloads {
 	 */
 	public record VoiceFanPayload(long originPacked, int seat, List<String> keys) implements CustomPacketPayload {
 		public static final Type<VoiceFanPayload> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_fan"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_voice_fan"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, VoiceFanPayload> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, VoiceFanPayload msg) -> {

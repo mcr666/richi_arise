@@ -1,7 +1,7 @@
 package mcr.riichi_arise.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -30,7 +30,7 @@ public class RichiNetScreen extends Screen {
 	}
 
 	public static void open(BlockPos origin) {
-		Minecraft.getInstance().setScreen(new RichiNetScreen(origin));
+		Minecraft.getInstance().gui.setScreen(new RichiNetScreen(origin));
 	}
 
 	private record UiBtn(int x, int y, int w, int h, java.util.function.Supplier<String> label, Runnable action) {
@@ -97,16 +97,19 @@ public class RichiNetScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.render(graphics, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partialTick = graphics.partialTicks();
+		super.extractRenderState(graphics);
 		var font = this.font;
 		int left = this.width / 2 - PANEL_W / 2;
 		int top = this.height / 2 - PANEL_H / 2;
-		graphics.drawCenteredString(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
 		graphics.fill(left, top, left + PANEL_W, top + PANEL_H, 0x60101018);
-		graphics.renderOutline(left, top, PANEL_W, PANEL_H, 0x505000FF);
+		graphics.outline(left, top, PANEL_W, PANEL_H, 0x505000FF);
 		if (this.state == null) {
-			graphics.drawCenteredString(font, "...", this.width / 2, top + 20, 0xAAAAAA);
+			graphics.centeredText(font, "...", this.width / 2, top + 20, 0xAAAAAA);
 			return;
 		}
 		int lineY = top + 10;
@@ -122,19 +125,19 @@ public class RichiNetScreen extends Screen {
 		// 未接管时的操作提示：开始连接后由外部程序（桥接器）接入本桌
 		if (!this.state.takeover()) {
 			String hint = Component.translatable("gui.riichi_arise.net.hint", this.state.port()).getString();
-			graphics.drawString(font, hint, left + 8, top + PANEL_H - 40, 0xAAAAAA, false);
+			graphics.text(font, hint, left + 8, top + PANEL_H - 40, 0xAAAAAA, false);
 		}
 		for (UiBtn b : this.btns) {
 			boolean hov = mouseX >= b.x() && mouseX < b.x() + b.w() && mouseY >= b.y() && mouseY < b.y() + b.h();
 			graphics.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), hov ? 0x509090C0 : 0x30A0A0A0);
 			String label = b.label().get();
-			graphics.drawString(font, label, b.x() + (b.w() - font.width(label)) / 2, b.y() + 5, 0xFFFFFF, false);
+			graphics.text(font, label, b.x() + (b.w() - font.width(label)) / 2, b.y() + 5, 0xFFFFFF, false);
 		}
 	}
 
-	private void line(GuiGraphics graphics, int x, int y, String key, String value) {
-		graphics.drawString(this.font, Component.translatable(key).getString(), x, y, 0xFFFFA0, false);
-		graphics.drawString(this.font, value, x + 120, y, 0xFFFFFF, false);
+	private void line(GuiGraphicsExtractor graphics, int x, int y, String key, String value) {
+		graphics.text(this.font, Component.translatable(key).getString(), x, y, 0xFFFFA0, false);
+		graphics.text(this.font, value, x + 120, y, 0xFFFFFF, false);
 	}
 
 	private String onOff(boolean on) {

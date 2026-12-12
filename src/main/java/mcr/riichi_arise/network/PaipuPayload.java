@@ -4,7 +4,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -16,7 +16,7 @@ import mcr.riichi_arise.RichiiAriseMod;
 public class PaipuPayload {
 	public record Request(long originPacked, int gameIdx) implements CustomPacketPayload {
 		public static final Type<Request> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_request"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_request"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeRequest, PaipuPayload::readRequest);
@@ -32,7 +32,7 @@ public class PaipuPayload {
 					if (!(context.player() instanceof net.minecraft.server.level.ServerPlayer sp))
 						return;
 					var origin = net.minecraft.core.BlockPos.of(message.originPacked());
-					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.serverLevel(), origin);
+					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.level(), origin);
 					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new Data(message.originPacked(), content == null ? "" : content, message.gameIdx()));
 				});
@@ -42,7 +42,7 @@ public class PaipuPayload {
 
 	public record Data(long originPacked, String content, int gameIdx) implements CustomPacketPayload {
 		public static final Type<Data> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_data"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_data"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, Data> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeData, PaipuPayload::readData);
@@ -92,7 +92,7 @@ public class PaipuPayload {
 
 	public record ListRequest() implements CustomPacketPayload {
 		public static final Type<ListRequest> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_list_request"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_list_request"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, ListRequest> STREAM_CODEC = StreamCodec.of(
 				(buf, msg) -> {
@@ -108,7 +108,7 @@ public class PaipuPayload {
 				context.enqueueWork(() -> {
 					if (!(context.player() instanceof net.minecraft.server.level.ServerPlayer sp))
 						return;
-					var entries = mcr.riichi_arise.game.MahjongGameLog.list(sp.serverLevel());
+					var entries = mcr.riichi_arise.game.MahjongGameLog.list(sp.level());
 					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new ListData(entries.toArray(new String[0])));
 				});
@@ -118,7 +118,7 @@ public class PaipuPayload {
 
 	public record ListData(String[] entries) implements CustomPacketPayload {
 		public static final Type<ListData> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_list_data"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_list_data"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, ListData> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeListData, PaipuPayload::readListData);
@@ -168,7 +168,7 @@ public class PaipuPayload {
 	/** 下载：C→S 请求整桌 .log 全文（服务端 list 条目按局拆分，下载按桌一文件） */
 	public record DownloadRequest(long originPacked) implements CustomPacketPayload {
 		public static final Type<DownloadRequest> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_download_request"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_download_request"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, DownloadRequest> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeDownloadRequest, PaipuPayload::readDownloadRequest);
@@ -184,7 +184,7 @@ public class PaipuPayload {
 					if (!(context.player() instanceof net.minecraft.server.level.ServerPlayer sp))
 						return;
 					var origin = net.minecraft.core.BlockPos.of(message.originPacked());
-					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.serverLevel(), origin);
+					String content = mcr.riichi_arise.game.MahjongGameLog.read(sp.level(), origin);
 					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new DownloadData(message.originPacked(), content == null ? "" : content));
 				});
@@ -195,7 +195,7 @@ public class PaipuPayload {
 	/** 下载：S→C 整桌牌谱全文（客户端保存到 游戏根目录/richi/&lt;x&gt;_&lt;y&gt;_&lt;z&gt;.log） */
 	public record DownloadData(long originPacked, String content) implements CustomPacketPayload {
 		public static final Type<DownloadData> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_download_data"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_download_data"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, DownloadData> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeDownloadData, PaipuPayload::readDownloadData);
@@ -215,7 +215,7 @@ public class PaipuPayload {
 	/** 上传：C→S 客户端牌谱全文（服务端覆写 data/mahjong/&lt;x&gt;_&lt;y&gt;_&lt;z&gt;.log） */
 	public record UploadData(long originPacked, String content) implements CustomPacketPayload {
 		public static final Type<UploadData> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_upload_data"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_upload_data"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, UploadData> STREAM_CODEC = StreamCodec.of(
 				PaipuPayload::writeUploadData, PaipuPayload::readUploadData);
@@ -231,7 +231,7 @@ public class PaipuPayload {
 					if (!(context.player() instanceof net.minecraft.server.level.ServerPlayer sp))
 						return;
 					boolean ok = message.content() != null && message.content().length() <= 2_097_151
-							&& mcr.riichi_arise.game.MahjongGameLog.writeFile(sp.serverLevel(),
+							&& mcr.riichi_arise.game.MahjongGameLog.writeFile(sp.level(),
 									net.minecraft.core.BlockPos.of(message.originPacked()), message.content());
 					mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(sp,
 							new UploadResult(ok));
@@ -243,7 +243,7 @@ public class PaipuPayload {
 	/** 上传结果：S→C（客户端聊天框提示） */
 	public record UploadResult(boolean ok) implements CustomPacketPayload {
 		public static final Type<UploadResult> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_upload_result"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_upload_result"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, UploadResult> STREAM_CODEC = StreamCodec.of(
 				(buf, msg) -> buf.writeBoolean(msg.ok()), buf -> new UploadResult(buf.readBoolean()));

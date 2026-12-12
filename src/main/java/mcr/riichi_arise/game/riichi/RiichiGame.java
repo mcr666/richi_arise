@@ -248,7 +248,7 @@ public class RiichiGame {
 		try {
 			ServerPlayer p = level.getServer().getPlayerList().getPlayer(java.util.UUID.fromString(uuid));
 			if (p != null)
-				return p.getGameProfile().getName();
+				return p.getGameProfile().name();
 		} catch (IllegalArgumentException ignored) {
 		}
 		return uuid.length() > 8 ? uuid.substring(0, 8) : uuid;
@@ -269,7 +269,7 @@ public class RiichiGame {
 		if (u == null || !st.npcUuids.contains(u))
 			return;
 		if (level.getEntity(java.util.UUID.fromString(u)) instanceof net.minecraft.world.entity.LivingEntity living)
-			living.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			living.swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
 	}
 
 	// ==================================================================
@@ -510,7 +510,7 @@ public class RiichiGame {
 			swapSel[s].clear();
 		java.util.Arrays.fill(swapSubmitted, false);
 		// 换牌方向：顺时针 / 逆时针 / 对换（三麻没有"对家"座位，只有顺时针与逆时针）
-		swapDirection = pc() >= 4 ? level.random.nextInt(3) : level.random.nextInt(2);
+		swapDirection = pc() >= 4 ? level.getRandom().nextInt(3) : level.getRandom().nextInt(2);
 		st.swapPending = true;
 		java.util.Arrays.fill(st.swapPicks, "");
 		// 换牌阶段不进入摸打：清掉回合态，避免界面显示谁在行动
@@ -530,12 +530,12 @@ public class RiichiGame {
 		for (int s = 0; s < pc(); s++) {
 			ServerPlayer hp = st.playerOf(level, s);
 			if (hp != null)
-				hp.displayClientMessage(swapHint(0), true);
+				hp.sendOverlayMessage(swapHint(0));
 		}
 		for (int s = 0; s < pc(); s++)
 			if (ps[s].ai || st.externalUuids.contains(ps[s].uuid)) {
 				final int seat = s;
-				schedule((8 + level.random.nextInt(8)) * aiMul(), () -> aiPickSwap(seat));
+				schedule((8 + level.getRandom().nextInt(8)) * aiMul(), () -> aiPickSwap(seat));
 			}
 		schedule(SWAP_WINDOW_TICKS + 1, this::forceSwapEnd);
 	}
@@ -574,7 +574,7 @@ public class RiichiGame {
 		if (mcr.riichi_arise.game.TileFlag.isWild(p.hand.get(index))) {
 			ServerPlayer wmsg = st.playerOf(level, seat);
 			if (wmsg != null)
-				wmsg.displayClientMessage(Component.translatable("message.riichi_arise.wild_no_swap"), true);
+				wmsg.sendOverlayMessage(Component.translatable("message.riichi_arise.wild_no_swap"));
 			return;
 		}
 		List<Integer> sel = swapSel[seat];
@@ -599,7 +599,7 @@ public class RiichiGame {
 			return;
 		List<Integer> sel = swapSel[seat];
 		// 动作栏提示已选张数（叠加层已移除，改由手牌选中 + 选项面板反馈）
-		p.displayClientMessage(swapHint(sel.size()), true);
+		p.sendOverlayMessage(swapHint(sel.size()));
 		if (swapActive && !swapSubmitted[seat] && sel.size() == 3) {
 			StringBuilder codes = new StringBuilder();
 			for (int idx : sel) {
@@ -626,7 +626,7 @@ public class RiichiGame {
 		ServerPlayer p = st.playerOf(level, seat);
 		if (p != null) {
 			mcr.riichi_arise.network.MahjongGamePayloads.sendOptions(p, origin, "");
-			p.displayClientMessage(Component.translatable("gui.riichi_arise.table.swap_done"), true);
+			p.sendOverlayMessage(Component.translatable("gui.riichi_arise.table.swap_done"));
 		}
 		st.selectedSeat = -1;
 		st.selectedIndex = -1;
@@ -834,9 +834,9 @@ public class RiichiGame {
 				continue;
 			// 自风按参战人数轮转：三麻只有东/南/西（三角轮换），不能再按 4 取模（否则会出现"北家"）
 			String selfWind = winds[Math.floorMod(seat - dealerSeat(), pc())];
-			p.displayClientMessage(Component.translatable("message.riichi_arise.round_start",
+			p.sendSystemMessage(Component.translatable("message.riichi_arise.round_start",
 					(st.roundWind == 0 ? "東" : "南"), st.round, st.honba,
-					Component.literal(selfWind).withStyle(net.minecraft.ChatFormatting.YELLOW)), false);
+					Component.literal(selfWind).withStyle(net.minecraft.ChatFormatting.YELLOW)));
 			// 每局开始副标题栏显示一次局目/本场（空格标题触发副标题显现）
 			p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(sub));
 			p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(
@@ -978,7 +978,7 @@ public class RiichiGame {
 			if (candidates.get(i) >= 0)
 				opts.add("pick:" + i + ":" + candidates.get(i));
 		if (ps[seat].ai && !st.mirrorAll) {
-			schedule((8 + level.random.nextInt(8)) * aiMul(), () -> aiPickCandidate(seat));
+			schedule((8 + level.getRandom().nextInt(8)) * aiMul(), () -> aiPickCandidate(seat));
 			return;
 		}
 		if (st.externalUuids.contains(ps[seat].uuid)) {
@@ -1227,11 +1227,11 @@ public class RiichiGame {
 		if (ps[seat].riichi && !st.mirrorAll && !(justDrew && canWinNow(seat, true))
 				&& (findAnkan(seat) < 0 || !kongAllowed()) && !canKita(seat)) {
 			int last = autoDiscardIndex(seat); // 跳过万能牌（固定留手不可打出）
-			schedule((8 + level.random.nextInt(6)) * aiMul(), () -> playerDiscard(seat, last));
+			schedule((8 + level.getRandom().nextInt(6)) * aiMul(), () -> playerDiscard(seat, last));
 			return;
 		}
 		if (ps[seat].ai && !st.mirrorAll) {
-			int delay = (8 + level.random.nextInt(8)) * aiMul();
+			int delay = (8 + level.getRandom().nextInt(8)) * aiMul();
 			// 副露（吃/碰）后先停 1s 再切牌（原先"切牌后再停 1s"的节奏移到出牌之前）
 			if (!drew)
 				delay += 20;
@@ -1335,7 +1335,7 @@ public class RiichiGame {
 		if (mcr.riichi_arise.game.TileFlag.isWild(p.hand.get(index))) {
 			ServerPlayer wmsg = st.playerOf(level, seat);
 			if (wmsg != null)
-				wmsg.displayClientMessage(Component.translatable("message.riichi_arise.wild_no_discard"), true);
+				wmsg.sendOverlayMessage(Component.translatable("message.riichi_arise.wild_no_discard"));
 			return;
 		}
 		// 食替（可选）：吃/碰后当巡不能打出与所鸣相同的那张牌
@@ -1343,7 +1343,7 @@ public class RiichiGame {
 		if (st.kuikae && ban >= 0 && sameTile(p.hand.get(index), ban)) {
 			ServerPlayer msgp = st.playerOf(level, seat);
 			if (msgp != null)
-				msgp.displayClientMessage(Component.translatable("message.riichi_arise.kuikae_blocked"), true);
+				msgp.sendOverlayMessage(Component.translatable("message.riichi_arise.kuikae_blocked"));
 			return;
 		}
 		swingIfNpc(seat); // NPC 打牌挥手
@@ -1357,7 +1357,7 @@ public class RiichiGame {
 				cancelRiichi();
 				ServerPlayer cp = st.playerOf(level, seat);
 				if (cp != null)
-					cp.displayClientMessage(Component.translatable("message.riichi_arise.riichi_invalid"), true);
+					cp.sendOverlayMessage(Component.translatable("message.riichi_arise.riichi_invalid"));
 				// AI 不等待超时：立即改打一张合法牌，避免听牌切牌卡住
 				if (ps[seat].ai && !st.mirrorAll) {
 					int alt = autoDiscardIndex(seat);
@@ -2081,15 +2081,15 @@ public class RiichiGame {
 		if (!justDrew) {
 			ServerPlayer hp = st.playerOf(level, seat);
 			if (hp != null)
-				hp.displayClientMessage(Component.translatable("message.riichi_arise.kan_not_draw_turn"), true);
+				hp.sendOverlayMessage(Component.translatable("message.riichi_arise.kan_not_draw_turn"));
 			return;
 		}
 		// 岭上/补充守卫：杠必须能摸岭上补牌；紫水晶之间还要求牌山足够补充备选牌区
 		if (!kongAllowed()) {
 			ServerPlayer hp = st.playerOf(level, seat);
 			if (hp != null)
-				hp.displayClientMessage(Component.literal(amethystMode && candidatesReady
-						? "§c牌山剩余不足，无法开杠" : "§c岭上牌已耗尽，无法杠"), true);
+				hp.sendOverlayMessage(Component.literal(amethystMode && candidatesReady
+						? "§c牌山剩余不足，无法开杠" : "§c岭上牌已耗尽，无法杠"));
 			return;
 		}
 		swingIfNpc(seat);
@@ -2700,7 +2700,7 @@ public class RiichiGame {
 	 */
 	private int resolveEffectStyle(int style) {
 		if (style == EFFECT_STYLE_RANDOM)
-			return EFFECT_ACTIVE_STYLES[level.random.nextInt(EFFECT_ACTIVE_STYLES.length)];
+			return EFFECT_ACTIVE_STYLES[level.getRandom().nextInt(EFFECT_ACTIVE_STYLES.length)];
 		return style;
 	}
 
@@ -3733,7 +3733,7 @@ public class RiichiGame {
 						ServerPlayer p = st.playerOf(level, seat);
 						if (p != null) {
 							mcr.riichi_arise.network.MahjongGamePayloads.sendOptions(p, origin, "");
-							p.displayClientMessage(Component.translatable("message.riichi_arise.riichi_pick"), true);
+							p.sendOverlayMessage(Component.translatable("message.riichi_arise.riichi_pick"));
 						}
 					}
 				}
@@ -3779,14 +3779,14 @@ public class RiichiGame {
 			return;
 		// 紫水晶之间：选牌阶段先要求从备选牌区选择，手牌点击不生效
 		if (pickPending && seat == turn) {
-			player.displayClientMessage(Component.translatable("message.riichi_arise.candidate_pick_first"), true);
+			player.sendOverlayMessage(Component.translatable("message.riichi_arise.candidate_pick_first"));
 			return;
 		}
 		if (turn != seat || !waitingDiscard) {
 			if (pendingRiichi) {
 				// 点到错误的牌（别家手牌）→ 取消立直
 				cancelRiichi();
-				player.displayClientMessage(Component.translatable("message.riichi_arise.riichi_cancel"), true);
+				player.sendOverlayMessage(Component.translatable("message.riichi_arise.riichi_cancel"));
 			} else {
 				// 提示中的当前回合家名取自桌面同步用的座位显示名（整桌投影时用外部昵称，AI 用流派 AI 名），
 				// 避免与桌面/座位列表显示的玩家名不一致
@@ -3795,8 +3795,7 @@ public class RiichiGame {
 						: "";
 				if (turnName.isEmpty())
 					turnName = turn >= 0 ? ps[turn].name : "-";
-				player.displayClientMessage(
-						Component.translatable("message.riichi_arise.not_your_turn", turnName), true);
+				player.sendOverlayMessage(Component.translatable("message.riichi_arise.not_your_turn", turnName));
 			}
 			return;
 		}
@@ -3813,12 +3812,12 @@ public class RiichiGame {
 	public void onTileAttack(Player player, int seat) {
 		if (pendingRiichi && seat == turn) {
 			cancelRiichi();
-			player.displayClientMessage(Component.translatable("message.riichi_arise.riichi_cancel"), true);
+			player.sendOverlayMessage(Component.translatable("message.riichi_arise.riichi_cancel"));
 			return;
 		}
 		// 紫水晶之间：选牌阶段左键手牌不生效，先要求从备选牌区选择
 		if (pickPending && seat == turn) {
-			player.displayClientMessage(Component.translatable("message.riichi_arise.candidate_pick_first"), true);
+			player.sendOverlayMessage(Component.translatable("message.riichi_arise.candidate_pick_first"));
 			return;
 		}
 		if (turn == seat && waitingDiscard) {
@@ -3864,7 +3863,7 @@ public class RiichiGame {
 			if (p != null) {
 				mcr.riichi_arise.network.MahjongGamePayloads.sendOptions(p, origin, "");
 				FengPanBlock.clearCountdown(p);
-				p.displayClientMessage(Component.translatable("message.riichi_arise.skip_call"), true);
+				p.sendOverlayMessage(Component.translatable("message.riichi_arise.skip_call"));
 			}
 			resolveWindow(); // 人类全部表态后收口（多家荣和 / 抢杠 / 正常推进）
 			return;
@@ -3875,7 +3874,7 @@ public class RiichiGame {
 			if (p != null) {
 				mcr.riichi_arise.network.MahjongGamePayloads.sendOptions(p, origin, "");
 				FengPanBlock.clearCountdown(p);
-				p.displayClientMessage(Component.translatable("message.riichi_arise.skip_call"), true);
+				p.sendOverlayMessage(Component.translatable("message.riichi_arise.skip_call"));
 			}
 			// 立直家跳过自摸/拔北选项 → 立即摸切刚摸的牌（不等超时）；
 			// 紫水晶之间选牌本身就是手动选择，选完后同样按普通模式摸切

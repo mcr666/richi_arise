@@ -5,13 +5,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
 
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.event.Dist;
 import mcr.riichi_arise.event.SubscribeEvent;
 import mcr.riichi_arise.event.EventBusSubscriber;
@@ -74,7 +73,7 @@ public final class PaipuReplay {
 	public static void open(long originPacked, String content, boolean fromList, int startGame, Runnable returnTo) {
 		end();
 		// 回放是 HUD 叠加层，必须关闭当前 Screen（列表/详情），否则键盘事件被界面挡住
-		Minecraft.getInstance().setScreen(null);
+		Minecraft.getInstance().gui.setScreen(null);
 		session = new Session(originPacked, content, fromList);
 		MahjongTableClient.beginReplay(originPacked); // 回放驱动风盘实体，实时同步暂时屏蔽
 		if (startGame > 0 && !session.games.isEmpty())
@@ -636,42 +635,42 @@ public final class PaipuReplay {
 
 	@SubscribeEvent
 	public static void onKey(InputEvent.Key event) {
-		if (event.getAction() != GLFW.GLFW_PRESS || session == null)
+		if (event.getAction() != com.mojang.blaze3d.platform.InputConstants.PRESS || session == null)
 			return;
 		// 有 Screen 打开（如结算界面）时不接管键盘，避免 Esc 同时关闭结算与退出回放
 		if (Minecraft.getInstance().screen != null)
 			return;
 		Session s = session;
 		switch (event.getKey()) {
-			case GLFW.GLFW_KEY_UP -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_UP -> {
 				s.playing = false;
 				step(-1);
 			}
-			case GLFW.GLFW_KEY_DOWN -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_DOWN -> {
 				s.playing = false;
 				step(1);
 			}
-			case GLFW.GLFW_KEY_LEFT -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_LEFT -> {
 				s.playing = false;
 				switchHand(-1);
 			}
-			case GLFW.GLFW_KEY_RIGHT -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT -> {
 				s.playing = false;
 				switchHand(1);
 			}
-			case GLFW.GLFW_KEY_PAGE_UP -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_PAGEUP -> {
 				s.playing = false;
 				switchGame(-1);
 			}
-			case GLFW.GLFW_KEY_PAGE_DOWN -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_PAGEDOWN -> {
 				s.playing = false;
 				switchGame(1);
 			}
-			case GLFW.GLFW_KEY_PAUSE -> {
+			case com.mojang.blaze3d.platform.InputConstants.KEY_PAUSE -> {
 				s.playing = !s.playing;
 				s.playCooldown = 0;
 			}
-			case GLFW.GLFW_KEY_END, GLFW.GLFW_KEY_ESCAPE -> end();
+			case com.mojang.blaze3d.platform.InputConstants.KEY_END, com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE -> end();
 		}
 	}
 
@@ -823,11 +822,11 @@ public final class PaipuReplay {
 
 	@SubscribeEvent
 	public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_replay"),
-				(GuiGraphics gfx, DeltaTracker partialTick) -> render(gfx));
+		event.registerAboveAll(Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "paipu_replay"),
+				gfx -> render(gfx));
 	}
 
-	private static void render(GuiGraphics gfx) {
+	private static void render(GuiGraphicsExtractor gfx) {
 		Session s = session;
 		if (s == null)
 			return;
@@ -837,7 +836,7 @@ public final class PaipuReplay {
 
 		if (s.errorMsg != null) {
 			gfx.fill(left, top, left + 140, top + 24, 0x990E141C);
-			gfx.drawString(font, Component.translatable(s.errorMsg).getString(), left + 6, top + 8, 0xFFCC66, false);
+			gfx.text(font, Component.translatable(s.errorMsg).getString(), left + 6, top + 8, 0xFFCC66, false);
 			return;
 		}
 		Game g = curGame();
@@ -865,24 +864,24 @@ public final class PaipuReplay {
 		int roundNo = Math.floorMod(s.handIdx, g.playerCount) + 1;
 		String title = wind + roundNo + "局　巡 " + (snap.discards / g.playerCount + 1) + "　" + (s.cursor) + "/" + h.events.size()
 				+ (s.playing ? " ▶" : " ‖");
-		gfx.drawString(font, title, left + 6, top + 6, 0xFFFFA0, false);
+		gfx.text(font, title, left + 6, top + 6, 0xFFFFA0, false);
 		// 宝牌指示牌
 		List<Integer> doraStack = tryParse(h.dora);
 		StringBuilder ind = new StringBuilder("指示 ");
 		for (int i = 0; i < snap.indicators && 2 * i + 1 < doraStack.size(); i++)
 			ind.append(mcr.riichi_arise.game.MahjongTileNotation
 					.format(List.of(doraStack.get(2 * i + 1)))).append(' ');
-		gfx.drawString(font, ind.toString(), left + 6, top + 17, 0x88CCFF, false);
+		gfx.text(font, ind.toString(), left + 6, top + 17, 0x88CCFF, false);
 
 		int y = top + 30;
 		for (int seat = 0; seat < g.playerCount && y < bottom - 24; seat++) {
 			List<String> lines = seatBlocks.get(seat);
 			boolean riichi = snap.riichi[seat];
-			gfx.drawString(font, (riichi ? "[立直] " : "") + nameOf(g, seat), left + 6, y,
+			gfx.text(font, (riichi ? "[立直] " : "") + nameOf(g, seat), left + 6, y,
 					seat == Math.floorMod(s.handIdx, g.playerCount) ? 0xFFCC66 : 0xFFFFFF, false);
 			y += 12;
 			for (String l : lines) {
-				gfx.drawString(font, l, left + 6, y, 0xE0E0E0, false);
+				gfx.text(font, l, left + 6, y, 0xE0E0E0, false);
 				y += 11;
 			}
 			y += 5;
@@ -891,21 +890,21 @@ public final class PaipuReplay {
 		if (y < bottom - 34) {
 			if (s.cursor == h.events.size() && !h.result.isEmpty()) {
 				for (String l : h.result.split("\n")) {
-					gfx.drawString(font, l, left + 6, y, 0x7FFF7F, false);
+					gfx.text(font, l, left + 6, y, 0x7FFF7F, false);
 					y += 11;
 				}
 				if (!h.drawResult.isEmpty()) {
-					gfx.drawString(font, "【流局】" + h.drawResult, left + 6, y, 0xFFCC66, false);
+					gfx.text(font, "【流局】" + h.drawResult, left + 6, y, 0xFFCC66, false);
 					y += 11;
 				}
 				if (s.handIdx == g.hands.size() - 1 && !g.end.isEmpty())
-					gfx.drawString(font, g.end, left + 6, y, 0x88CCFF, false);
+					gfx.text(font, g.end, left + 6, y, 0x88CCFF, false);
 			} else {
-				gfx.drawString(font, eventText(s), left + 6, y, 0x7FFF7F, false);
+				gfx.text(font, eventText(s), left + 6, y, 0x7FFF7F, false);
 			}
 		}
-		gfx.drawString(font, "↑↓ 巡目　←→ 局目", left + 6, bottom - 23, 0x909090, false);
-		gfx.drawString(font, "PgUp/Dn 对局　Pause 播放　End 退出", left + 6, bottom - 12, 0x909090, false);
+		gfx.text(font, "↑↓ 巡目　←→ 局目", left + 6, bottom - 23, 0x909090, false);
+		gfx.text(font, "PgUp/Dn 对局　Pause 播放　End 退出", left + 6, bottom - 12, 0x909090, false);
 	}
 
 	/** 单座位展示行：点数 + 副露（拔北数单列显示；手牌/牌河由风盘实体渲染，不再显示文本） */

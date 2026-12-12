@@ -3,7 +3,7 @@ package mcr.riichi_arise.client;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -25,7 +25,7 @@ public class PaipuLocalScreen extends Screen {
 	}
 
 	public static void open() {
-		Minecraft.getInstance().setScreen(new PaipuLocalScreen());
+		Minecraft.getInstance().gui.setScreen(new PaipuLocalScreen());
 	}
 
 	@Override
@@ -44,15 +44,18 @@ public class PaipuLocalScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
-		super.render(gfx, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor gfx) {
+		int mouseX = gfx.mouseX();
+		int mouseY = gfx.mouseY();
+		float partialTick = gfx.partialTicks();
+		super.extractRenderState(gfx);
 		var font = this.font;
 		int left = this.width / 2 - PANEL_W / 2;
 		int top = 30;
-		gfx.drawCenteredString(font, this.title, this.width / 2, top - 16, 0xFFFFFF);
+		gfx.centeredText(font, this.title, this.width / 2, top - 16, 0xFFFFFF);
 
 		if (files.isEmpty()) {
-			gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.local_none").getString(),
+			gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.local_none").getString(),
 					this.width / 2, top + 20, 0xFFCC66);
 		} else {
 			int max = Math.min(files.size(), scroll + rowsVisible());
@@ -63,19 +66,19 @@ public class PaipuLocalScreen extends Screen {
 						&& mouseY >= y && mouseY < y + ROW_H - 2;
 				gfx.fill(left, y, left + PANEL_W, y + ROW_H - 2, hovRow ? 0x509090C0 : 0x30A0A0A0);
 				String label = e.name().substring(0, e.name().length() - 4).replace("_", ", ");
-				gfx.drawString(font, label, left + 6, y + 4, 0xFFFFA0, false);
+				gfx.text(font, label, left + 6, y + 4, 0xFFFFA0, false);
 				String size = e.bytes() < 1024 ? e.bytes() + "B" : (e.bytes() / 1024) + "KB";
-				gfx.drawString(font, size, left + PANEL_W - UPLOAD_W - 8 - font.width(size), y + 4, 0xAAAAAA, false);
+				gfx.text(font, size, left + PANEL_W - UPLOAD_W - 8 - font.width(size), y + 4, 0xAAAAAA, false);
 				// 上传按钮
 				boolean hovUp = mouseX >= left + PANEL_W - UPLOAD_W && mouseX < left + PANEL_W
 						&& mouseY >= y && mouseY < y + ROW_H - 2;
 				gfx.fill(left + PANEL_W - UPLOAD_W, y, left + PANEL_W, y + ROW_H - 2,
 						hovUp ? 0x5060A0C0 : 0x30406080);
-				gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.upload").getString(),
+				gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.upload").getString(),
 						left + PANEL_W - UPLOAD_W / 2, y + 4, 0x99FF99);
 			}
 		}
-		gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.local_hint").getString(),
+		gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.local_hint").getString(),
 				this.width / 2, this.height - 18, 0x909090);
 	}
 
@@ -119,7 +122,7 @@ public class PaipuLocalScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-		if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+		if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 			PaipuListScreen.open();
 			return true;
 		}

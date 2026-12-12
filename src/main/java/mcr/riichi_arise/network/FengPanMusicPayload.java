@@ -7,7 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -18,10 +18,10 @@ import mcr.riichi_arise.RichiiAriseMod;
  * sound = 唱片音效 id，durationSec = 唱片时长（秒，来自 JukeboxSong），name = 曲名（客户端提示用）。
  */
 public class FengPanMusicPayload {
-	public record PlayRecord(double x, double y, double z, ResourceLocation sound,
+	public record PlayRecord(double x, double y, double z, Identifier sound,
 			float durationSec, Component name) implements CustomPacketPayload {
 		public static final Type<PlayRecord> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "fengpan_music"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "fengpan_music"));
 
 		/** Component 的 StreamCodec（RegistryFriendlyByteBuf 无 writeComponent，走 Codec 编码） */
 		static final StreamCodec<io.netty.buffer.ByteBuf, Component> NAME_CODEC = ByteBufCodecs

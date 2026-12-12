@@ -5,7 +5,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -29,7 +29,7 @@ public class MahjongGamePayloads {
 	/** C→S：玩家操作。action ∈ discard/chi/pon/minkan/riichi/ron/tsumo/skip，data 视 action 而定 */
 	public record ActionMessage(long originPacked, String action, String data) implements CustomPacketPayload {
 		public static final Type<ActionMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_action"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_action"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, ActionMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, ActionMessage msg) -> {
@@ -58,7 +58,7 @@ public class MahjongGamePayloads {
 	/** S→C：选项推送（data 为 ";" 分隔选项，空串 = 清除该桌选项） */
 	public record EventMessage(long originPacked, String data) implements CustomPacketPayload {
 		public static final Type<EventMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_event"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_game_event"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, EventMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, EventMessage msg) -> {

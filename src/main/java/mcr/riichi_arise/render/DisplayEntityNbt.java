@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +27,7 @@ public final class DisplayEntityNbt {
 
 	/** 立直千点棒物品堆 */
 	public static ItemStack riichiStickStack() {
-		return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation
+		return new ItemStack(BuiltInRegistries.ITEM.get(Identifier
 				.fromNamespaceAndPath(MahjongItems.NAMESPACE, "mahjong_stick_1000")));
 	}
 

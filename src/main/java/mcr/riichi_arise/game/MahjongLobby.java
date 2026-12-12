@@ -59,7 +59,7 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING && extra >= 0 && extra <= 2) {
 					st.gameType = extra;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_THINK -> {
@@ -68,7 +68,7 @@ public final class MahjongLobby {
 						&& extra >= 0 && extra < RichiTableState.THINK_PRESETS.length) {
 					st.thinkIdx = extra;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_SPEED -> {
@@ -77,7 +77,7 @@ public final class MahjongLobby {
 						&& extra >= 0 && extra < RichiTableState.AI_SPEED_MUL.length) {
 					st.aiSpeedIdx = extra;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 		case MahjongLobbyPayloads.ACT_SET_PLAYERS -> {
@@ -85,8 +85,8 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING
 						&& (extra == 3 || extra == 4) && extra != st.playerCount) {
 					if (st.queue.size() > extra) {
-						sp.displayClientMessage(Component.translatable(
-								"message.riichi_arise.lobby_players_busy", st.queue.size(), extra), true);
+						sp.sendOverlayMessage(Component.translatable(
+								"message.riichi_arise.lobby_players_busy", st.queue.size(), extra));
 					} else {
 						st.playerCount = extra;
 						if (extra == 3) {
@@ -98,7 +98,7 @@ public final class MahjongLobby {
 						}
 						saveSettings(sp, origin, st);
 					}
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 		case MahjongLobbyPayloads.ACT_SET_ROOM -> {
@@ -112,9 +112,9 @@ public final class MahjongLobby {
 						st.roomType = extra;
 						saveSettings(sp, origin, st);
 					} else {
-						sp.displayClientMessage(Component.translatable("message.riichi_arise.room_locked"), true);
+						sp.sendOverlayMessage(Component.translatable("message.riichi_arise.room_locked"));
 					}
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 		case MahjongLobbyPayloads.ACT_SET_CHAOS_MASK -> {
@@ -124,15 +124,15 @@ public final class MahjongLobby {
 						st.chaosMask = extra & RichiTableState.CHAOS_ALL;
 						saveSettings(sp, origin, st);
 					} else {
-						sp.displayClientMessage(Component.translatable("message.riichi_arise.room_locked"), true);
+						sp.sendOverlayMessage(Component.translatable("message.riichi_arise.room_locked"));
 					}
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 		case MahjongLobbyPayloads.ACT_CLEAR -> {
 				// 终局后可用：彻底清掉牌面实体与 AI 形象（假玩家/盔甲架），桌面回到空白等待状态
 				if (canManage(sp) && st.phase == RichiTableState.PHASE_FINISHED) {
-					ServerLevel level = sp.serverLevel();
+					ServerLevel level = sp.level();
 					RichiTableState fresh = RichiTableManager.reset(level, origin); // 清实体 + 删对局
 					FengPanBlock.setGameActive(level, origin, false); // 保险：无论此前 game_active 状态，清桌后风盘必恢复占位模型
 					java.util.Arrays.fill(fresh.reservedAI, false); // AI 预约席一并清空
@@ -145,7 +145,7 @@ public final class MahjongLobby {
 							p.unpin();
 					}
 					broadcastSync(level, origin, fresh);
-					sp.displayClientMessage(Component.translatable("message.riichi_arise.clear_done"), true);
+					sp.sendOverlayMessage(Component.translatable("message.riichi_arise.clear_done"));
 				}
 			}
 			case MahjongLobbyPayloads.ACT_VOTE_END -> {
@@ -156,7 +156,7 @@ public final class MahjongLobby {
 						if (g != null)
 							g.forceEnd();
 						else
-							broadcastSync(sp.serverLevel(), origin, st);
+							broadcastSync(sp.level(), origin, st);
 					} else {
 						int seat = seatIndexOf(st, sp);
 						if (seat < 0) {
@@ -181,9 +181,9 @@ public final class MahjongLobby {
 								if (g != null)
 									g.forceEnd();
 								else
-									broadcastSync(sp.serverLevel(), origin, st);
+									broadcastSync(sp.level(), origin, st);
 							} else
-								broadcastSync(sp.serverLevel(), origin, st);
+								broadcastSync(sp.level(), origin, st);
 						}
 					}
 				}
@@ -198,7 +198,7 @@ public final class MahjongLobby {
 								.resolveSeatAvatar(extra, text);
 						st.avatarsDirty = true; // 角色变化：下次广播时重新解析
 						saveSettings(sp, origin, st);
-						broadcastSync(sp.serverLevel(), origin, st);
+						broadcastSync(sp.level(), origin, st);
 					}
 				}
 			}
@@ -206,7 +206,7 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING) {
 					st.openHand = extra == 1;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_TOBI -> {
@@ -214,7 +214,7 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING) {
 					st.tobi = extra == 1;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_KUIKAE -> {
@@ -222,7 +222,7 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING) {
 					st.kuikae = extra == 1;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_SET_SWAP -> {
@@ -230,7 +230,7 @@ public final class MahjongLobby {
 				if (canManage(sp) && st.phase != RichiTableState.PHASE_PLAYING) {
 					st.swap = extra == 1;
 					saveSettings(sp, origin, st);
-					broadcastSync(sp.serverLevel(), origin, st);
+					broadcastSync(sp.level(), origin, st);
 				}
 			}
 			case MahjongLobbyPayloads.ACT_KICK -> {
@@ -243,7 +243,7 @@ public final class MahjongLobby {
 					String err = mcr.riichi_arise.net.RichiNetManager.takeover(sp.getServer(),
 							origin, mcr.riichi_arise.net.RichiNetConfig.SOURCE_CLIENT);
 					if (err != null)
-						sp.displayClientMessage(Component.literal("§c<雀魂连接>§r " + err), true);
+						sp.sendOverlayMessage(Component.literal("§c<雀魂连接>§r " + err));
 					pushNetState(sp, origin);
 				}
 			}
@@ -272,27 +272,27 @@ public final class MahjongLobby {
 
 	/** 非潜行右击风盘：加入/退出等待队列（对局中提示等待） */
 	public static void toggleQueue(ServerPlayer sp, BlockPos origin) {
-		ServerLevel level = sp.serverLevel();
+		ServerLevel level = sp.level();
 		RichiTableState st = RichiTableManager.get(origin);
 		if (st == null || !(level.getBlockState(origin).getBlock() instanceof FengPanBlock))
 			return;
 		if (st.externalTakeover) {
 			// 外部接管期间：本桌交互统一由连接控制面板管理，不接受排队
-			sp.displayClientMessage(Component.translatable("message.riichi_arise.lobby_takeover"), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby_takeover"));
 			return;
 		}
 		if (st.phase == RichiTableState.PHASE_PLAYING) {
-			sp.displayClientMessage(Component.translatable("message.riichi_arise.lobby_in_game"), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby_in_game"));
 			return;
 		}
 		if (st.phase == RichiTableState.PHASE_FINISHED) {
 			// 终局后桌面保留（不自动清空），排队仍可继续
-			sp.displayClientMessage(Component.translatable("message.riichi_arise.lobby.finished"), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby.finished"));
 		}
 		String uuid = sp.getUUID().toString();
 		if (st.queue.contains(uuid)) {
 			st.queue.remove(uuid);
-			sp.displayClientMessage(Component.translatable("message.riichi_arise.queue_left"), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.queue_left"));
 		} else {
 			// 座位满且有待约 AI：踢出一个 AI 预约，给该玩家腾位；仍满则请出队内 NPC（可被移出）
 			if (st.queue.size() + aiCount(st.reservedAI) >= st.playerCount) {
@@ -302,7 +302,7 @@ public final class MahjongLobby {
 						freed = seat;
 				if (freed >= 0) {
 					st.reservedAI[freed] = false;
-					sp.displayClientMessage(Component.translatable("message.riichi_arise.queue_ai_freed"), true);
+					sp.sendOverlayMessage(Component.translatable("message.riichi_arise.queue_ai_freed"));
 				} else {
 					for (String q : new ArrayList<>(st.queue))
 						if (st.npcUuids.contains(q)) {
@@ -311,14 +311,13 @@ public final class MahjongLobby {
 							MahjongParticipant p = e == null ? null : MahjongParticipantRegistry.of(e);
 							if (p != null)
 								p.unpin();
-							sp.displayClientMessage(Component.literal("§6<幻星麻雀>§r 已请出等候队列中的参牌者"), true);
+							sp.sendOverlayMessage(Component.literal("§6<幻星麻雀>§r 已请出等候队列中的参牌者"));
 							break;
 						}
 				}
 			}
 			st.queue.add(uuid);
-			sp.displayClientMessage(
-					Component.translatable("message.riichi_arise.queue_joined", st.queue.size(), st.playerCount), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.queue_joined", st.queue.size(), st.playerCount));
 		}
 		updateQueueDisplay(level, origin, st);
 		broadcastSync(level, origin, st);
@@ -330,7 +329,7 @@ public final class MahjongLobby {
 	 * 该桌已被雀魂连接接管时改推连接控制面板状态，客户端据此直接打开控制面板（不打开大厅管理界面）。
 	 */
 	public static void openLobby(ServerPlayer sp, BlockPos origin) {
-		ServerLevel level = sp.serverLevel();
+		ServerLevel level = sp.level();
 		RichiTableState st = RichiTableManager.get(origin);
 		if (st != null)
 			broadcastSync(level, origin, st); // 界面加载依赖 SyncMessage；此前仅潜行路径路过 toggleQueue 才有广播
@@ -358,10 +357,10 @@ public final class MahjongLobby {
 			return;
 		boolean isHead = !st.queue.isEmpty() && st.queue.get(0).equals(sp.getUUID().toString());
 		if (!canManage(sp) && !isHead) {
-			sp.displayClientMessage(Component.translatable("message.riichi_arise.lobby_no_perm"), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby_no_perm"));
 			return;
 		}
-		startGame(sp.serverLevel(), origin, st);
+		startGame(sp.level(), origin, st);
 	}
 
 		/**
@@ -392,7 +391,7 @@ public final class MahjongLobby {
 				// 洗牌域只取前 playerCount 个座位（三麻不使用座位 3，防止入场者被洗到空置席）
 				int sc = Math.min(st.playerCount, seatOrder.length);
 				for (int i = sc - 1; i > 0; i--) {
-					int j = level.random.nextInt(i + 1);
+					int j = level.getRandom().nextInt(i + 1);
 					int t = seatOrder[i];
 					seatOrder[i] = seatOrder[j];
 					seatOrder[j] = t;
@@ -827,7 +826,7 @@ public final class MahjongLobby {
 			voiceId = mcr.riichi_arise.network.VoicePayloads.NONE;
 		if (!voiceId.isEmpty() && !mcr.riichi_arise.voice.VoiceCharacters.isValidId(voiceId))
 			return; // 未知角色忽略
-		ServerLevel level = sp.serverLevel();
+		ServerLevel level = sp.level();
 		MahjongTableSavedData.get(level).setVoice(sp.getUUID().toString(), voiceId);
 		for (BlockPos origin : RichiTableManager.originsIn(level)) {
 			RichiTableState st = RichiTableManager.get(origin);
@@ -836,8 +835,8 @@ public final class MahjongLobby {
 		}
 		String name = voiceId.isEmpty() ? ""
 				: mcr.riichi_arise.voice.VoiceCharacters.displayName(voiceId);
-		sp.displayClientMessage(Component.translatable(voiceId.isEmpty()
-				? "message.riichi_arise.voice_off" : "message.riichi_arise.voice_set", name), true);
+		sp.sendOverlayMessage(Component.translatable(voiceId.isEmpty()
+				? "message.riichi_arise.voice_off" : "message.riichi_arise.voice_set", name));
 	}
 
 	/**
@@ -847,7 +846,7 @@ public final class MahjongLobby {
 	public static void setWinEffect(ServerPlayer sp, int style) {
 		if (style < 0 || style > 8)
 			return;
-		ServerLevel level = sp.serverLevel();
+		ServerLevel level = sp.level();
 		MahjongTableSavedData.get(level).setWinEffect(sp.getUUID().toString(), style);
 		for (BlockPos origin : RichiTableManager.originsIn(level)) {
 			RichiTableState st = RichiTableManager.get(origin);
@@ -863,7 +862,7 @@ public final class MahjongLobby {
 	public static void setRiichiEffect(ServerPlayer sp, int style) {
 		if (style < 0 || style > 8)
 			return;
-		ServerLevel level = sp.serverLevel();
+		ServerLevel level = sp.level();
 		MahjongTableSavedData.get(level).setRiichiEffect(sp.getUUID().toString(), style);
 		for (BlockPos origin : RichiTableManager.originsIn(level)) {
 			RichiTableState st = RichiTableManager.get(origin);
@@ -926,19 +925,18 @@ public final class MahjongLobby {
 		if (st.phase == RichiTableState.PHASE_PLAYING || seat < 0 || seat > 3)
 			return;
 		if (on && seatTakenByQueue(st, seat)) {
-			sp.displayClientMessage(
-					Component.translatable("message.riichi_arise.lobby_seat_taken", seatName(seat)), true);
+			sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby_seat_taken", seatName(seat)));
 			return;
 		}
 		st.reservedAI[seat] = on;
 		st.avatarsDirty = true; // 预约变化：下次广播时重新解析形象
 		saveSettings(sp, origin, st);
-		broadcastSync(sp.serverLevel(), origin, st);
+		broadcastSync(sp.level(), origin, st);
 	}
 
 	/** 设置变更后写入风盘持久化存档（记住该桌上一次的配置，服务器重启/清桌后仍保留） */
 	private static void saveSettings(ServerPlayer sp, BlockPos origin, RichiTableState st) {
-		MahjongTableSavedData.get(sp.serverLevel()).set(sp.serverLevel(), origin, st);
+		MahjongTableSavedData.get(sp.level()).set(sp.level(), origin, st);
 	}
 
 	/** 该座位是否会由队列玩家入座：非预约座位按序分配队列玩家，序号 < 队列长度即被占据 */
@@ -958,9 +956,8 @@ public final class MahjongLobby {
 			RiichiGame game = RichiTableManager.getGame(origin);
 			if (game != null && !st.aiSeat[seat]) {
 				game.makeAI(seat);
-				sp.displayClientMessage(
-						Component.translatable("message.riichi_arise.lobby_kicked", seatName(seat)), true);
-				broadcastSync(sp.serverLevel(), origin, st);
+				sp.sendOverlayMessage(Component.translatable("message.riichi_arise.lobby_kicked", seatName(seat)));
+				broadcastSync(sp.level(), origin, st);
 			}
 		}
 	}
@@ -994,7 +991,7 @@ public final class MahjongLobby {
 					.append(Component.translatable("message.riichi_arise.queue_hint").getString());
 		// 删旧重生（简单可靠；排队事件频率低）
 		for (Entity e : level.getEntitiesOfClass(Entity.class, queueBox(origin),
-				x -> x.getTags().contains("richi_queue")))
+				x -> x.entityTags().contains("richi_queue")))
 			e.discard();
 		Vec3 pos = FengPanBlock.tableCenter(level, origin).add(0, QUEUE_HEIGHT, 0);
 		FengPanBlock.spawnTextDisplay(level, pos, "richi_queue", text.toString());
@@ -1002,7 +999,7 @@ public final class MahjongLobby {
 
 	private static void clearQueueDisplay(ServerLevel level, BlockPos origin) {
 		for (Entity e : level.getEntitiesOfClass(Entity.class, queueBox(origin),
-				x -> x.getTags().contains("richi_queue")))
+				x -> x.entityTags().contains("richi_queue")))
 			e.discard();
 	}
 
@@ -1020,7 +1017,7 @@ public final class MahjongLobby {
 		try {
 			ServerPlayer p = level.getServer().getPlayerList().getPlayer(java.util.UUID.fromString(uuid));
 			if (p != null)
-				return p.getGameProfile().getName();
+				return p.getGameProfile().name();
 		} catch (IllegalArgumentException ignored) {
 		}
 		return uuid.length() > 8 ? uuid.substring(0, 8) : uuid;

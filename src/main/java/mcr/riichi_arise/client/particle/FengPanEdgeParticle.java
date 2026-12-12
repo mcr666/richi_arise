@@ -4,7 +4,7 @@ import mcr.riichi_arise.event.OnlyIn;
 import mcr.riichi_arise.event.Dist;
 
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.ParticleProvider;
@@ -16,7 +16,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
  * 短生命周期内轻微淡出。贴图复用星幻冲击（astral_burst）粒子纹理。
  */
 @OnlyIn(Dist.CLIENT)
-public class FengPanEdgeParticle extends TextureSheetParticle {
+public class FengPanEdgeParticle extends SingleQuadParticle {
 	public static FengPanEdgeParticleProvider provider(SpriteSet spriteSet) {
 		return new FengPanEdgeParticleProvider(spriteSet);
 	}

@@ -6,7 +6,7 @@ import mcr.riichi_arise.block.MahjongTileBlock;
 import mcr.riichi_arise.fabric.Reg;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 /** 麻雀内容方块注册（Fabric 直接注册）。 */
@@ -33,7 +33,7 @@ public class MahjongBlocks {
 					.noOcclusion()));
 
 	private static <T extends Block> Reg<T> register(String id, T block) {
-		Registry.register(BuiltInRegistries.BLOCK, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), block);
+		Registry.register(BuiltInRegistries.BLOCK, Identifier.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), block);
 		return new Reg<>(block);
 	}
 }

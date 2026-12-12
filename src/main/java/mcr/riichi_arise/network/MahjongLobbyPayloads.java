@@ -8,7 +8,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.network.fabric.IPayloadContext;
 
 import mcr.riichi_arise.RichiiAriseMod;
@@ -60,7 +60,7 @@ public class MahjongLobbyPayloads {
 			int roomType, int ownWinEffect, int ownRiichiEffect, boolean tobi, boolean kuikae, boolean swap,
 			int chaosMask) implements CustomPacketPayload {
 		public static final Type<SyncMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_sync"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_sync"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, SyncMessage> STREAM_CODEC = StreamCodec.of(
 				MahjongLobbyPayloads::writeSync, MahjongLobbyPayloads::readSync);
@@ -106,7 +106,7 @@ public class MahjongLobbyPayloads {
 		}
 
 		public static final Type<ActionMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_action"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_action"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, ActionMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, ActionMessage msg) -> {
@@ -137,7 +137,7 @@ public class MahjongLobbyPayloads {
 	/** S→C：打开管理界面 */
 	public record OpenMessage(long originPacked) implements CustomPacketPayload {
 		public static final Type<OpenMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_open"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_open"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, OpenMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, OpenMessage msg) -> buf.writeLong(msg.originPacked()),
@@ -166,7 +166,7 @@ public class MahjongLobbyPayloads {
 	 */
 	public record NetStateMessage(long originPacked, NetState state) implements CustomPacketPayload {
 		public static final Type<NetStateMessage> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_net_state"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_net_state"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, NetStateMessage> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, NetStateMessage msg) -> {
@@ -211,7 +211,7 @@ public class MahjongLobbyPayloads {
 	public record RoomTitlePayload(String headerKey, String bodyKey, int color, boolean chaos)
 			implements CustomPacketPayload {
 		public static final Type<RoomTitlePayload> TYPE = new Type<>(
-				ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_room_title"));
+				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_room_title"));
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, RoomTitlePayload> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, RoomTitlePayload msg) -> {

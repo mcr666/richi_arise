@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * AI 角色皮肤索引（客户端）：扫描所有已加载资源包（含 mod 内置资源）的
@@ -22,13 +22,13 @@ public final class AiSkins {
 	private static final String MAIN_NS = "riichi_arise";
 
 	/** 角色 id → 皮肤贴图定位符（主命名空间优先） */
-	private static volatile Map<String, ResourceLocation> index = Map.of();
+	private static volatile Map<String, Identifier> index = Map.of();
 
 	/** 某角色的皮肤贴图；未提供贴图（默认角色/第三方未画）返回 null，由玩家档案皮肤兜底 */
-	public static ResourceLocation skin(String id) {
+	public static Identifier skin(String id) {
 		if (id == null || id.isEmpty())
 			return null;
-		ResourceLocation loc = index.get(id);
+		Identifier loc = index.get(id);
 		if (loc == null)
 			rebuild();
 		loc = index.get(id);
@@ -50,19 +50,19 @@ public final class AiSkins {
 	}
 
 	private static synchronized void rebuild() {
-		Map<String, ResourceLocation> out = new HashMap<>();
+		Map<String, Identifier> out = new HashMap<>();
 		try {
 			var rm = Minecraft.getInstance().getResourceManager();
 			if (rm == null)
 				return;
-			for (ResourceLocation loc : rm.listResources(DIR, l -> l.getPath().endsWith(".png")).keySet()) {
+			for (Identifier loc : rm.listResources(DIR, l -> l.getPath().endsWith(".png")).keySet()) {
 				String ns = loc.getNamespace();
 				if ("minecraft".equals(ns) || !loc.getPath().startsWith(DIR + "/"))
 					continue;
 				String rest = loc.getPath().substring(DIR.length() + 1, loc.getPath().length() - ".png".length());
 				if (rest.contains("/") || rest.isEmpty())
 					continue;
-				ResourceLocation prev = out.get(rest);
+				Identifier prev = out.get(rest);
 				if (prev == null || (!MAIN_NS.equals(prev.getNamespace()) && MAIN_NS.equals(ns)))
 					out.put(rest, loc);
 			}

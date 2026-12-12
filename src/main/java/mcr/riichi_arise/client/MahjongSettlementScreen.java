@@ -5,7 +5,7 @@ import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -62,7 +62,7 @@ public class MahjongSettlementScreen extends Screen {
 	/** 结算是否正在展示（GUI / 叠加层 / 等语音待开，任一形态） */
 	public static boolean showing() {
 		Minecraft mc = Minecraft.getInstance();
-		return data != null || overlayActive || worldActive || pendingOpen || mc.screen instanceof MahjongSettlementScreen;
+		return data != null || overlayActive || worldActive || pendingOpen || mc.gui.screen() instanceof MahjongSettlementScreen;
 	}
 
 	/** "确定"按钮（仅 GUI 模式）：报番+番符/点数/段位全部显现前隐藏，防止播报进行中误点跳过 */
@@ -106,7 +106,7 @@ public class MahjongSettlementScreen extends Screen {
 			default -> {
 			}
 		}
-		mc.setScreen(new MahjongSettlementScreen());
+		mc.gui.setScreen(new MahjongSettlementScreen());
 	}
 
 	/** 收到结算包：和牌语音（荣/自摸，多家荣和会并行播）播完后才展示界面 */
@@ -139,8 +139,8 @@ public class MahjongSettlementScreen extends Screen {
 		pendingOpen = false;
 		mcr.riichi_arise.voice.FanAnnouncer.cancel(); // 清掉没播完的报番/段位语音，避免下一局先响
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen instanceof MahjongSettlementScreen)
-			mc.setScreen(null);
+		if (mc.gui.screen() instanceof MahjongSettlementScreen)
+			mc.gui.setScreen(null);
 		overlayActive = false;
 		worldActive = false;
 		replayMode = false;
@@ -175,7 +175,7 @@ public class MahjongSettlementScreen extends Screen {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen instanceof MahjongSettlementScreen s)
+		if (mc.gui.screen() instanceof MahjongSettlementScreen s)
 			s.onClose();
 	}
 
@@ -503,13 +503,16 @@ public class MahjongSettlementScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-		super.render(g, mouseX, mouseY, partialTick); // 确认按钮
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		float partialTick = g.partialTicks();
+		super.extractRenderState(g); // 确认按钮
 		renderPanel(g, this.width, this.height, this.font, false, false);
 	}
 
 	/** HUD 叠加层渲染（MahjongClient 的 RegisterGuiLayersEvent 转发）：左侧面板，不接管输入 */
-	public static void renderOverlay(GuiGraphics g) {
+	public static void renderOverlay(GuiGraphicsExtractor g) {
 		if (!overlayActive)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -522,7 +525,7 @@ public class MahjongSettlementScreen extends Screen {
 	}
 
 	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0)，宽度不裁剪；尺寸记入 panelW/panelH */
-	public static void renderWorldPanel(GuiGraphics g) {
+	public static void renderWorldPanel(GuiGraphicsExtractor g) {
 		if (!worldActive || data == null)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -583,10 +586,10 @@ public class MahjongSettlementScreen extends Screen {
 	 * @param overlay  true = 贴屏幕左缘停靠；false = 屏幕居中（按钮位置由 Screen 自己维护）
 	 * @param atOrigin true = 以 (0,0) 为面板左上角原样绘制（世界 FBO 离屏渲染用）
 	 */
-	private static void renderPanel(GuiGraphics g, int width, int height, Font font, boolean overlay,
+	private static void renderPanel(GuiGraphicsExtractor g, int width, int height, Font font, boolean overlay,
 			boolean atOrigin) {
 		if (data == null) {
-			g.drawCenteredString(font, "...", width / 2, height / 2, 0xAAAAAA);
+			g.centeredText(font, "...", width / 2, height / 2, 0xAAAAAA);
 			return;
 		}
 		boolean win = data.mode() == MahjongSettlementPayload.MODE_HAND_WIN;
@@ -632,12 +635,12 @@ public class MahjongSettlementScreen extends Screen {
 		String title = Component.translatable(
 				win ? "gui.riichi_arise.settlement." + data.winType() : "gui.riichi_arise.settlement.final").getString();
 		String head = win ? title + "　" + data.winnerName() : title;
-		g.drawCenteredString(font, head, left + w / 2, y, 0xFFFF55); // 面板内居中（居中布局 = 屏幕居中）
+		g.centeredText(font, head, left + w / 2, y, 0xFFFF55); // 面板内居中（居中布局 = 屏幕居中）
 		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认
 		if (age >= tierAt) {
 			int remain = Math.max(0, (tierAt + RichiTableState.SETTLE_CONFIRM_TICKS - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.settlement.countdown", remain).getString();
-			g.drawString(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFAA55, false);
+			g.text(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFAA55, false);
 		}
 		y += 14;
 
@@ -735,11 +738,11 @@ public class MahjongSettlementScreen extends Screen {
 					else {
 						// 宝牌双刃：影牌条目红色显示（负番）
 						int color = yakus.get(i).startsWith("影牌") ? 0xFF5555 : 0x7FFF7F;
-						g.drawString(font, yakus.get(i), left + pad + col * COL_W, y + row * 13, color, true);
+						g.text(font, yakus.get(i), left + pad + col * COL_W, y + row * 13, color, true);
 					}
 				}
 				if (shown < yakus.size() && limit >= shown - 1)
-					g.drawString(font, "+" + (yakus.size() - shown), left + pad, y + yakuRows * 13, 0xAAAAAA, true);
+					g.text(font, "+" + (yakus.size() - shown), left + pad, y + yakuRows * 13, 0xAAAAAA, true);
 				y += yakuRows * 13 + 4;
 			}
 			// 底部两段式显现：报番结束 → +5tick 番数符数 → +5tick 点数；段位名单独画在屏幕右下角（大字橙色）
@@ -768,7 +771,7 @@ public class MahjongSettlementScreen extends Screen {
 			int infoY = top + h - 24;
 			for (int i = 0; i < parts.size(); i++) {
 				if (age >= showAt.get(i))
-					g.drawString(font, parts.get(i), px, infoY, 0xFFFF55, true);
+					g.text(font, parts.get(i), px, infoY, 0xFFFF55, true);
 				px += font.width(parts.get(i)) + sepW;
 			}
 			// 打点段位（满贯/跳满/倍满/三倍满/役满）：两倍字号、橙色，紧贴结算界面右下角
@@ -777,11 +780,11 @@ public class MahjongSettlementScreen extends Screen {
 				int tw = (int) (font.width(tier) * scale);
 				int th = (int) (font.lineHeight * scale);
 				var pose = g.pose();
-				pose.pushPose();
-				pose.translate(left + w - tw - 6, top + h - th - 6, 0);
-					pose.scale(scale, scale, 1.0f);
-				g.drawString(font, tier, 0, 0, 0xFFFF8C00, true);
-				pose.popPose();
+				pose.pushMatrix();
+				pose.translate(left + w - tw - 6, top + h - th - 6);
+					pose.scale(scale, scale);
+				g.text(font, tier, 0, 0, 0xFFFF8C00, true);
+				pose.popMatrix();
 			}
 		} else {
 			// 终局排名：按点数高→低（只列本局参战人数，三麻不显示第 4 人）
@@ -795,33 +798,33 @@ public class MahjongSettlementScreen extends Screen {
 						+ "　" + data.points()[seat]
 						+ Component.translatable("gui.riichi_arise.settlement.pt").getString();
 				int color = rank == 0 ? 0xFFFF55 : 0xFFFFFF;
-				g.drawString(font, line, left + pad, y, color, true);
+				g.text(font, line, left + pad, y, color, true);
 				y += 18;
 			}
 		}
 	}
 
 	/** 逐字彩虹渐变（彩虹羊式）：整体色相随时间循环，字与字之间只做小幅偏移 */
-	private static void drawRainbow(GuiGraphics g, Font font, String text, int x, int y, int startIndex) {
+	private static void drawRainbow(GuiGraphicsExtractor g, Font font, String text, int x, int y, int startIndex) {
 		float base = (age * 0.006f) % 1.0f; // 随时间缓慢循环（约 8 秒一轮）
 		int cx = x;
 		for (int k = 0; k < text.length(); k++) {
 			String ch = String.valueOf(text.charAt(k));
 			int color = 0xFF000000
 					| net.minecraft.util.Mth.hsvToRgb((base + (startIndex + k) * 0.02f) % 1.0f, 0.7f, 1.0f);
-			g.drawString(font, ch, cx, y, color, true);
+			g.text(font, ch, cx, y, color, true);
 			cx += font.width(ch);
 		}
 	}
 
 	/** 小字标签（0.75 倍字号）：宝牌行上方的提示文字 */
-	private static void drawSmall(GuiGraphics g, Font font, String text, int x, int y, int color) {
+	private static void drawSmall(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color) {
 		var pose = g.pose();
-		pose.pushPose();
-		pose.translate(x, y, 0);
-		pose.scale(0.75f, 0.75f, 1.0f);
-		g.drawString(font, text, 0, 0, color, true);
-		pose.popPose();
+		pose.pushMatrix();
+		pose.translate(x, y);
+		pose.scale(0.75f, 0.75f);
+		g.text(font, text, 0, 0, color, true);
+		pose.popMatrix();
 	}
 
 	@Override

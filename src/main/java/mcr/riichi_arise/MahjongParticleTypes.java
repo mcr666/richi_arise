@@ -5,7 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** 麻雀内容粒子类型注册（Fabric 直接注册）。 */
 public class MahjongParticleTypes {
@@ -14,7 +14,7 @@ public class MahjongParticleTypes {
 	public static final Reg<mcr.riichi_arise.fabric.RiichiParticleType> RIICHI_BURST = register("riichi_burst", new mcr.riichi_arise.fabric.RiichiParticleType(false));
 
 	private static <T extends ParticleType<?>> Reg<T> register(String id, T type) {
-		Registry.register(BuiltInRegistries.PARTICLE_TYPE, ResourceLocation.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
+		Registry.register(BuiltInRegistries.PARTICLE_TYPE, Identifier.fromNamespaceAndPath(MahjongItems.NAMESPACE, id), type);
 		return new Reg<>(type);
 	}
 }

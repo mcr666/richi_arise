@@ -6,7 +6,7 @@ import java.util.Date;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -39,7 +39,7 @@ public class PaipuListScreen extends Screen {
 	}
 
 	public static void open() {
-		Minecraft.getInstance().setScreen(new PaipuListScreen());
+		Minecraft.getInstance().gui.setScreen(new PaipuListScreen());
 	}
 
 	/** 服务端清单到达 */
@@ -102,20 +102,23 @@ public class PaipuListScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics gfx, int mouseX, int mouseY, float partialTick) {
-		super.render(gfx, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor gfx) {
+		int mouseX = gfx.mouseX();
+		int mouseY = gfx.mouseY();
+		float partialTick = gfx.partialTicks();
+		super.extractRenderState(gfx);
 		var font = this.font;
 		int left = this.width / 2 - PANEL_W / 2;
 		int top = 30;
-		gfx.drawCenteredString(font, this.title, this.width / 2, top - 16, 0xFFFFFF);
+		gfx.centeredText(font, this.title, this.width / 2, top - 16, 0xFFFFFF);
 
 		List<Integer> rows = filtered();
 		if (latest == null) {
-			gfx.drawCenteredString(font, "...", this.width / 2, top + 20, 0xAAAAAA);
+			gfx.centeredText(font, "...", this.width / 2, top + 20, 0xAAAAAA);
 			return;
 		}
 		if (rows.isEmpty()) {
-			gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.filter_none").getString(),
+			gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.filter_none").getString(),
 					this.width / 2, top + 20, 0xFFCC66);
 			return;
 		}
@@ -130,31 +133,31 @@ public class PaipuListScreen extends Screen {
 			// 对局序号 + 桌坐标
 			String label = "对局 " + (p.length > 1 ? (safeInt(p[1]) + 1) : 1) + " · 风盘 ("
 					+ (p.length > 0 ? p[0].replace("_", ", ") : "?") + ")";
-			gfx.drawString(font, label, left + 6, y + 4, 0xFFFFA0, false);
+			gfx.text(font, label, left + 6, y + 4, 0xFFFFA0, false);
 			// 开始时间
 			String info = "";
 			try {
 				info = fmt.format(new Date(Long.parseLong(p[2])));
 			} catch (Exception ignored) {
 			}
-			gfx.drawString(font, info, left + PANEL_W - 8 - font.width(info), y + 4, 0xAAAAAA, false);
+			gfx.text(font, info, left + PANEL_W - 8 - font.width(info), y + 4, 0xAAAAAA, false);
 		}
 		// 底部提示
-		gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.list_hint").getString(),
+		gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.list_hint").getString(),
 				this.width / 2, this.height - 30, 0x909090);
 		// "本地牌谱"按钮
 		int btnW = 120, btnH = 20;
 		int bx = this.width / 2 - btnW / 2, by = this.height - 24;
 		boolean hovBtn = mouseX >= bx && mouseX < bx + btnW && mouseY >= by && mouseY < by + btnH;
 		gfx.fill(bx, by, bx + btnW, by + btnH, hovBtn ? 0x5060A0C0 : 0x30406080);
-		gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.btn_local").getString(),
+		gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.btn_local").getString(),
 				this.width / 2, by + 6, 0xFFFFFF);
 		// "雀魂牌谱"载入按钮（输入框右侧）
 		int mw = 72, mh = 18;
 		int mx = this.width / 2 - 120 + 168, my = this.height - 54;
 		boolean hovM = mouseX >= mx && mouseX < mx + mw && mouseY >= my && mouseY < my + mh;
 		gfx.fill(mx, my, mx + mw, my + mh, hovM ? 0x5060A0C0 : 0x30406080);
-		gfx.drawCenteredString(font, Component.translatable("gui.riichi_arise.paipu.majsoul_btn").getString(),
+		gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.majsoul_btn").getString(),
 				mx + mw / 2, my + 5, 0xFFFFFF);
 	}
 
@@ -208,8 +211,8 @@ public class PaipuListScreen extends Screen {
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		// 输入框内回车 = 载入雀魂牌谱
-		if ((keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-				|| keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)
+		if ((keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN
+				|| keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)
 				&& majsoulInput != null && !majsoulInput.getValue().isBlank()) {
 			MajsoulPaipu.load(majsoulInput.getValue());
 			return true;

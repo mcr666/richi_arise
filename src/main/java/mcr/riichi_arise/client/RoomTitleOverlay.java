@@ -1,14 +1,14 @@
 package mcr.riichi_arise.client;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import mcr.riichi_arise.event.Dist;
 import mcr.riichi_arise.event.SubscribeEvent;
 import mcr.riichi_arise.event.EventBusSubscriber;
@@ -66,11 +66,11 @@ public final class RoomTitleOverlay {
 
 	@SubscribeEvent
 	public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
-		event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_room_title"),
-				(LayeredDraw.Layer) RoomTitleOverlay::renderChaos);
+		event.registerAboveAll(Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_room_title"),
+				(HudElement) RoomTitleOverlay::renderChaos);
 	}
 
-	private static void renderChaos(GuiGraphics g, DeltaTracker partialTick) {
+	private static void renderChaos(GuiGraphicsExtractor g) {
 		if (chaosStart < 0)
 			return;
 		long elapsed = Util.getMillis() - chaosStart;
@@ -105,7 +105,7 @@ public final class RoomTitleOverlay {
 			Component part = Component.literal(ch);
 			if (glitch)
 				part = part.copy().withStyle(ChatFormatting.OBFUSCATED);
-			g.drawString(font, part, cx, 0, alphaBits | cycleColor(phase - i * 0.08f), true);
+			g.text(font, part, cx, 0, alphaBits | cycleColor(phase - i * 0.08f), true);
 			cx += font.width(ch);
 		}
 		pose.popPose();

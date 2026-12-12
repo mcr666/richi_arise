@@ -100,7 +100,7 @@ public final class PaipuLocal {
 	private static void msg(Component text) {
 		var p = Minecraft.getInstance().player;
 		if (p != null)
-			p.displayClientMessage(text, false);
+			p.sendSystemMessage(text);
 	}
 
 	/** 文件名白名单：x_y_z.log（数字段），防路径穿越 */
