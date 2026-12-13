@@ -211,7 +211,15 @@ public class FengPanBlock extends Block {
 		for (int i = 0; i < sz; i++) {
 			for (int j = 0; j < sz; j++) {
 				BlockPos p = origin.relative(forward, i).relative(right, j);
-				level.setBlock(p, level.getBlockState(p).setValue(GAME_ACTIVE, active), Block.UPDATE_ALL);
+				BlockState part = level.getBlockState(p);
+				// 桌子可能已被部分破坏（该位置已非风盘/已是空气）：
+				// StateHolder#setValue 对不含该属性的状态（如 minecraft:air）会抛 IllegalArgumentException，
+				// 26.4 下会直接把服务端线程打崩（killTableDisplays 由 tick 触发，属于正常拆除路径）。
+				if (part.getBlock() != s.getBlock())
+					continue;
+				if (part.getValue(GAME_ACTIVE) == active)
+					continue;
+				level.setBlock(p, part.setValue(GAME_ACTIVE, active), Block.UPDATE_ALL);
 			}
 		}
 	}
