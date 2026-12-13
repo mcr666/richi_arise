@@ -1970,7 +1970,7 @@ public final class MahjongTableClient {
 			if (parts.length > 0) {
 				String[] args = new String[parts.length - 1];
 				System.arraycopy(parts, 1, args, 0, args.length);
-				return Component.translatable(parts[0], args);
+				return Component.translatable(parts[0], (Object[]) args); // 显式 spread，消除 varargs 不精确警告
 			}
 		}
 		return Component.literal(orEmpty(msg.bannerText()));
