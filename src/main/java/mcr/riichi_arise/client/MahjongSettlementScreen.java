@@ -42,6 +42,8 @@ public class MahjongSettlementScreen extends Screen {
 	private static int announced;
 	/** 番数段位音效是否已播（番数在役种播报完后才显示，此刻按段位播一次） */
 	private static boolean tierPlayed;
+	/** 报番结束后三段显现（番符/点数/段位）的打点音是否已播 */
+	private static boolean hanFuPlayed, pointPlayed, tierOrbPlayed;
 	/** 是否已发出 settle_confirm（倒计时归零自动确认 / 手动点"确定"，只发一次） */
 	private static boolean confirmSent;
 	/** 报番语音模式下的播报结束时刻（最后一次 FanAnnouncer.done 时记录） */
@@ -81,6 +83,7 @@ public class MahjongSettlementScreen extends Screen {
 		age = 0;
 		announced = 0;
 		tierPlayed = false;
+		hanFuPlayed = pointPlayed = tierOrbPlayed = false;
 		confirmSent = false;
 		voiceEndAge = null;
 		levelPlayed = false;
@@ -286,6 +289,24 @@ public class MahjongSettlementScreen extends Screen {
 		if (revealed > announced) {
 			announced = revealed;
 			playRevealSound();
+		}
+		// 报番结束后三段显现（+5t 番符 → +10t 点数 → 段位）各播一次打点音（经验球声）；
+		// 段位段与专属段位音效叠加（满贯以上另有信标/图腾等），与报番打点同款节奏
+		if (timingReady && data != null
+				&& data.mode() == MahjongSettlementPayload.MODE_HAND_WIN) {
+			int segAt = tierAt - RichiTableState.SETTLE_TIER_OFFSET; // = 报番结束时刻
+			if (!hanFuPlayed && age >= segAt + 5) {
+				hanFuPlayed = true;
+				playRevealSound();
+			}
+			if (!pointPlayed && age >= segAt + 10) {
+				pointPlayed = true;
+				playRevealSound();
+			}
+			if (!tierOrbPlayed && age >= tierAt) {
+				tierOrbPlayed = true;
+				playRevealSound();
+			}
 		}
 		// 段位显现时刻（番符 +1s、点数 +0.5s 后）：按打点段位播一次音效——役满=不死图腾、三倍满=信标、
 		// 倍满=铁砧放置、跳满=喷溅药水迸发、满贯（含流局满贯）=粘液块放置、满贯以下无
