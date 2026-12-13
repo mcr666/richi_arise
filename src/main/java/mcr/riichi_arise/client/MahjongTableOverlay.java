@@ -62,14 +62,14 @@ public final class MahjongTableOverlay {
 		int y = top + pad;
 		String round = (view.roundWind() == 0 ? "東" : "南") + view.round() + "局"
 				+ (view.honba() > 0 ? " " + view.honba() + "本场" : "");
-		g.text(mc.font, round, left + pad, y, 0xFFE8A0);
+		g.text(mc.font, round, left + pad, y, 0xFFFFE8A0);
 		y += lineH;
-		g.text(mc.font, "牌山 " + view.wallCount(), left + pad, y, 0xCCCCCC);
+		g.text(mc.font, "牌山 " + view.wallCount(), left + pad, y, 0xFFCCCCCC);
 		y += lineH + 4;
 		int totalSticks = view.carriedSticks();
 		for (int s = 0; s < n; s++)
 			totalSticks += view.riichiSticks()[s];
-		g.text(mc.font, "场供 " + totalSticks, left + pad, y, 0xCCCCCC);
+		g.text(mc.font, "场供 " + totalSticks, left + pad, y, 0xFFCCCCCC);
 		y += lineH + 6;
 
 		// 四家点数与排名（点数高→低，同分保持座位序）
@@ -81,9 +81,9 @@ public final class MahjongTableOverlay {
 			int s = order[r];
 			String name = view.names()[s] == null || view.names()[s].isBlank() ? "?" : view.names()[s];
 			String label = (r + 1) + ". " + name;
-			g.text(mc.font, label, left + pad, y, 0xFFFFFF);
+			g.text(mc.font, label, left + pad, y, 0xFFFFFFFF);
 			String pt = String.valueOf(view.points()[s]);
-			g.text(mc.font, pt, left + w - pad - mc.font.width(pt), y, 0xFFFFAA);
+			g.text(mc.font, pt, left + w - pad - mc.font.width(pt), y, 0xFFFFFFAA);
 			y += lineH + 3;
 		}
 

@@ -326,7 +326,7 @@ public class MahjongPointDeltaScreen extends Screen {
 
 		int y = top + 6;
 		g.centeredText(font,
-				Component.translatable("gui.riichi_arise.points.title").getString(), left + w / 2, y, 0xFFFF55);
+				Component.translatable("gui.riichi_arise.points.title").getString(), left + w / 2, y, 0xFFFFFF55);
 		y += 16;
 		String pt = Component.translatable("gui.riichi_arise.settlement.pt").getString();
 		// 变动前/变动后两套排名口径一致：各自按对应的点数高→低排（同分按座位序）
@@ -348,20 +348,20 @@ public class MahjongPointDeltaScreen extends Screen {
 				rowF = initialRow + (targetRow - initialRow) * e;
 			}
 			int rowY = (int) Math.round(y + rowF * rowH);
-			g.text(font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
-			g.text(font, String.valueOf(shown), left + pad + 70, rowY, 0xCCCCCC, false);
+			g.text(font, this.data.names().get(seat), left + pad, rowY, 0xFFFFFFFF, true);
+			g.text(font, String.valueOf(shown), left + pad + 70, rowY, 0xFFCCCCCC, false);
 			String deltaStr = (delta >= 0 ? "+" : "") + delta;
-			int color = delta > 0 ? 0x7FFF7F : delta < 0 ? 0xFF7F7F : 0xFFFFFF;
+			int color = delta > 0 ? 0xFF7FFF7F : delta < 0 ? 0xFFFF7F7F : 0xFFFFFFFF;
 			String line = deltaStr + pt;
 			g.text(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
 		// 3s 自动确认倒计时：名字排序完成后才开始（正在等待其他玩家时改为显示等待提示）
 		if (waitingForOthers) {
-			g.centeredText(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFAA55);
+			g.centeredText(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFFFAA55);
 		} else if (age >= countdownStart) {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString();
-			g.centeredText(font, cd, left + w / 2, y + n * rowH + 2, 0xFFAA55);
+			g.centeredText(font, cd, left + w / 2, y + n * rowH + 2, 0xFFFFAA55);
 		}
 	}
 

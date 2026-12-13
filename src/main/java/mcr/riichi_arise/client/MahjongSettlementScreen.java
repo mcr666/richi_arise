@@ -595,7 +595,7 @@ public class MahjongSettlementScreen extends Screen {
 	private static void renderPanel(GuiGraphicsExtractor g, int width, int height, Font font, boolean overlay,
 			boolean atOrigin) {
 		if (data == null) {
-			g.centeredText(font, "...", width / 2, height / 2, 0xAAAAAA);
+			g.centeredText(font, "...", width / 2, height / 2, 0xFFAAAAAA);
 			return;
 		}
 		boolean win = data.mode() == MahjongSettlementPayload.MODE_HAND_WIN;
@@ -641,12 +641,12 @@ public class MahjongSettlementScreen extends Screen {
 		String title = Component.translatable(
 				win ? "gui.riichi_arise.settlement." + data.winType() : "gui.riichi_arise.settlement.final").getString();
 		String head = win ? title + "　" + data.winnerName() : title;
-		g.centeredText(font, head, left + w / 2, y, 0xFFFF55); // 面板内居中（居中布局 = 屏幕居中）
+		g.centeredText(font, head, left + w / 2, y, 0xFFFFFF55); // 面板内居中（居中布局 = 屏幕居中）
 		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认
 		if (age >= tierAt) {
 			int remain = Math.max(0, (tierAt + RichiTableState.SETTLE_CONFIRM_TICKS - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.settlement.countdown", remain).getString();
-			g.text(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFAA55, false);
+			g.text(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFFFAA55, false);
 		}
 		y += 14;
 
@@ -658,14 +658,14 @@ public class MahjongSettlementScreen extends Screen {
 				int tx = left + pad;
 				if (!doraTiles.isEmpty()) {
 					drawSmall(g, font, Component.translatable("gui.riichi_arise.settlement.dora_ind").getString(),
-							tx, y, 0x7FDDFF);
+							tx, y, 0xFF7FDDFF);
 					for (int code : doraTiles)
 						TileIcons.draw(g, code, tx += TILE_STEP, ty, TILE_STEP);
 					tx += TILE_STEP + 8;
 				}
 				if (!uraTiles.isEmpty()) {
 					drawSmall(g, font, Component.translatable("gui.riichi_arise.settlement.ura").getString(),
-							tx, y, 0xAA88FF);
+							tx, y, 0xFFAA88FF);
 					for (int code : uraTiles)
 						TileIcons.draw(g, code, tx += TILE_STEP, ty, TILE_STEP);
 				}
@@ -743,12 +743,12 @@ public class MahjongSettlementScreen extends Screen {
 						drawRainbow(g, font, yakus.get(i), left + pad + col * COL_W, y + row * 13, i * 4);
 					else {
 						// 宝牌双刃：影牌条目红色显示（负番）
-						int color = yakus.get(i).startsWith("影牌") ? 0xFF5555 : 0x7FFF7F;
+						int color = yakus.get(i).startsWith("影牌") ? 0xFFFF5555 : 0xFF7FFF7F;
 						g.text(font, yakus.get(i), left + pad + col * COL_W, y + row * 13, color, true);
 					}
 				}
 				if (shown < yakus.size() && limit >= shown - 1)
-					g.text(font, "+" + (yakus.size() - shown), left + pad, y + yakuRows * 13, 0xAAAAAA, true);
+					g.text(font, "+" + (yakus.size() - shown), left + pad, y + yakuRows * 13, 0xFFAAAAAA, true);
 				y += yakuRows * 13 + 4;
 			}
 			// 底部两段式显现：报番结束 → +5tick 番数符数 → +5tick 点数；段位名单独画在屏幕右下角（大字橙色）
@@ -777,7 +777,7 @@ public class MahjongSettlementScreen extends Screen {
 			int infoY = top + h - 24;
 			for (int i = 0; i < parts.size(); i++) {
 				if (age >= showAt.get(i))
-					g.text(font, parts.get(i), px, infoY, 0xFFFF55, true);
+					g.text(font, parts.get(i), px, infoY, 0xFFFFFF55, true);
 				px += font.width(parts.get(i)) + sepW;
 			}
 			// 打点段位（满贯/跳满/倍满/三倍满/役满）：两倍字号、橙色，紧贴结算界面右下角
@@ -803,7 +803,7 @@ public class MahjongSettlementScreen extends Screen {
 				String line = (rank + 1) + ". " + data.names()[seat]
 						+ "　" + data.points()[seat]
 						+ Component.translatable("gui.riichi_arise.settlement.pt").getString();
-				int color = rank == 0 ? 0xFFFF55 : 0xFFFFFF;
+				int color = rank == 0 ? 0xFFFFFF55 : 0xFFFFFFFF;
 				g.text(font, line, left + pad, y, color, true);
 				y += 18;
 			}

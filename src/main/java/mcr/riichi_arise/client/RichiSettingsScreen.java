@@ -460,7 +460,7 @@ public class RichiSettingsScreen extends Screen {
 			if (mouseX >= px - 2 && mouseX < px + w + 2 && mouseY >= ey && mouseY < ey + POPUP_ROW)
 				graphics.fill(px - 2, ey, px + w + 2, ey + POPUP_ROW, 0x405088FF);
 			String label = (opt.selected() ? "✔ " : "  ") + opt.label();
-			graphics.text(this.font, label, px + 2, ey + 2, opt.selected() ? 0xFFCC66 : 0xFFFFFF, false);
+			graphics.text(this.font, label, px + 2, ey + 2, opt.selected() ? 0xFFFFCC66 : 0xFFFFFFFF, false);
 		}
 		// 长列表滚动条（右侧细条，随滚动位置移动）
 		if (total > visible) {
@@ -470,7 +470,7 @@ public class RichiSettingsScreen extends Screen {
 			graphics.fill(trackX, trackTop, trackX + 3, trackTop + trackH, 0x30A0A0A0);
 			int th = Math.max(10, trackH * visible / total);
 			int ty = trackTop + (int) Math.round((trackH - th) * (this.popupScroll / (double) (total - visible)));
-			graphics.fill(trackX, ty, trackX + 3, ty + th, 0xFFCC66);
+			graphics.fill(trackX, ty, trackX + 3, ty + th, 0xFFFFCC66);
 		}
 	}
 
@@ -537,7 +537,7 @@ public class RichiSettingsScreen extends Screen {
 		int left = left();
 		int top = top();
 		var font = this.font;
-		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFFFF);
 
 		List<Row> rows = rows();
 		if (scroll > maxScroll())
@@ -556,17 +556,17 @@ public class RichiSettingsScreen extends Screen {
 				graphics.fill(left, y, left + PANEL_W, y + 1, bc);
 				graphics.fill(left, y + ROW_H - 1, left + PANEL_W, y + ROW_H, bc);
 				graphics.centeredText(font, Component.translatable(row.labelKey()).getString(),
-						left + PANEL_W / 2, y + 5, 0xFFFFA0);
-				graphics.text(font, row.value(), left + PANEL_W - 14, y + 5, 0xFFFFFF, false);
+						left + PANEL_W / 2, y + 5, 0xFFFFFFA0);
+				graphics.text(font, row.value(), left + PANEL_W - 14, y + 5, 0xFFFFFFFF, false);
 			} else {
 				boolean hov = row.enabled() && mouseX >= left && mouseX < left + PANEL_W && mouseY >= y
 						&& mouseY < y + ROW_H;
 				graphics.fill(left, y, left + PANEL_W, y + ROW_H, hov ? 0x509090C0 : 0x30A0A0A0);
 				String label = Component.translatable(row.labelKey()).getString();
-				graphics.text(font, label, left + 8, y + 5, row.enabled() ? 0xFFFFFF : 0x808080, false);
+				graphics.text(font, label, left + 8, y + 5, row.enabled() ? 0xFFFFFFFF : 0xFF808080, false);
 				String val = row.value();
-				int color = row.kind() == NET_TOGGLE ? (row.enabled() ? 0x88DDFF : 0x808080)
-						: (row.enabled() ? 0xFFCC66 : 0x808080);
+				int color = row.kind() == NET_TOGGLE ? (row.enabled() ? 0xFF88DDFF : 0xFF808080)
+						: (row.enabled() ? 0xFFFFCC66 : 0xFF808080);
 				graphics.text(font, val, left + PANEL_W - 8 - font.width(val), y + 5, color, false);
 			}
 		}
@@ -578,7 +578,7 @@ public class RichiSettingsScreen extends Screen {
 		drawScrollbar(graphics, mouseX, mouseY);
 		// 底部提示：世界规则需管理员
 		graphics.centeredText(font,
-				Component.translatable("gui.riichi_arise.settings.hint").getString(), this.width / 2, downY + 16, 0x808080);
+				Component.translatable("gui.riichi_arise.settings.hint").getString(), this.width / 2, downY + 16, 0xFF808080);
 		// 右键候选列表：最后绘制，盖住内容列表
 		drawPopup(graphics, mouseX, mouseY);
 	}
@@ -594,7 +594,7 @@ public class RichiSettingsScreen extends Screen {
 		int ty = thumbY();
 		boolean hov = mouseX >= x && mouseX < x + SCROLLBAR_W && mouseY >= top && mouseY < top + h;
 		graphics.fill(x, top, x + SCROLLBAR_W, top + h, hov || draggingScrollbar ? 0x509090C0 : 0x30A0A0A0);
-		graphics.fill(x, ty, x + SCROLLBAR_W, ty + th, 0xFFCC66);
+		graphics.fill(x, ty, x + SCROLLBAR_W, ty + th, 0xFFFFCC66);
 	}
 
 	private int rowY(int i) {
@@ -606,7 +606,7 @@ public class RichiSettingsScreen extends Screen {
 		boolean hov = enabled && mx >= x && mx < x + w && my >= y && my < y + h;
 		graphics.fill(x, y, x + w, y + h, hov ? 0x509090C0 : 0x30A0A0A0);
 		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 3,
-				enabled ? 0xFFFFFF : 0x808080, false);
+				enabled ? 0xFFFFFFFF : 0xFF808080, false);
 	}
 
 	// ==================================================================

@@ -393,9 +393,9 @@ public class MahjongLobbyScreen extends Screen {
 		int colLX = left + 4;
 		int queueTop = top + 4 * ROW_H + 6;
 
-		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top - 14, 0xFFFFFFFF);
 		if (this.sync == null) {
-			graphics.centeredText(font, "...", this.width / 2, top + 20, 0xAAAAAA);
+			graphics.centeredText(font, "...", this.width / 2, top + 20, 0xFFAAAAAA);
 			return;
 		}
 
@@ -408,7 +408,7 @@ public class MahjongLobbyScreen extends Screen {
 			graphics.fill(left, y, left + PANEL_W, y + ROW_H - 2,
 					hovered ? 0x509090C0 : 0x30A0A0A0);
 			String seatLabel = Component.translatable("gui.riichi_arise.lobby.seat", seat + 1).getString();
-			graphics.text(font, seatLabel, left + 6, y + 6, 0xFFFFA0, false);
+			graphics.text(font, seatLabel, left + 6, y + 6, 0xFFFFFFA0, false);
 			String name = this.sync.seatNames()[seat];
 			String extra = "";
 			if (name == null || name.isEmpty()) {
@@ -420,7 +420,7 @@ public class MahjongLobbyScreen extends Screen {
 				// AI 座位：名字旁标注该座位当前所选角色
 				extra = " [AI:" + seatAvatarLabel(this.sync.seatAvatarModes()[seat]) + "]";
 			}
-			graphics.text(font, name + extra, left + 64, y + 6, 0xFFFFFF, false);
+			graphics.text(font, name + extra, left + 64, y + 6, 0xFFFFFFFF, false);
 			// 悬停提示（仅等待/终局阶段：空座预约 AI / 已预约座位循环形象）
 			if (hovered && this.sync.phase() != PHASE_PLAYING)
 				hoverHint = Component.translatable(
@@ -434,30 +434,30 @@ public class MahjongLobbyScreen extends Screen {
 			int ty = Math.max(mouseY - 16, 4);
 			graphics.fill(tx, ty, tx + tw, ty + 18, 0xF0100018);
 			graphics.outline(tx, ty, tw, 18, 0x505000FF);
-			graphics.text(font, hoverHint, tx + 5, ty + 5, 0xFFFFFF, false);
+			graphics.text(font, hoverHint, tx + 5, ty + 5, 0xFFFFFFFF, false);
 		}
 
 		// 队列区（左半边）
 		graphics.text(font,
 				Component.translatable("gui.riichi_arise.lobby.queue",
 					this.sync.queueNames().size(), this.sync.playerCount()).getString(),
-				colLX, queueTop, 0xAAAAAA, false);
+				colLX, queueTop, 0xFFAAAAAA, false);
 		for (int i = 0; i < QUEUE_ROWS; i++) {
 			String name = i < this.sync.queueNames().size() ? this.sync.queueNames().get(i) : null;
 			if (name != null)
 				graphics.text(font, (i + 1) + ". " + name, colLX + 8,
-						queueTop + 12 + i * 12, 0xFFFFFF, false);
+						queueTop + 12 + i * 12, 0xFFFFFFFF, false);
 		}
 		// 游戏设置列表（右侧停靠，样式仿座位列表：左黄标＋右白值）
 		if (!this.settingRows.isEmpty()) {
 			graphics.text(font,
 					Component.translatable("gui.riichi_arise.lobby.settings").getString(),
-					settingsX() + 6, top - 12, 0xAAAAAA, false);
+					settingsX() + 6, top - 12, 0xFFAAAAAA, false);
 			for (SettingRow r : this.settingRows) {
 				boolean hov = mouseX >= r.x() && mouseX < r.x() + r.w() && mouseY >= r.y() && mouseY < r.y() + r.h();
 				graphics.fill(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), hov ? 0x509090C0 : 0x30A0A0A0);
-				graphics.text(font, r.label().get(), r.x() + 6, r.y() + 6, 0xFFFFA0, false);
-				graphics.text(font, r.value().get(), r.x() + 80, r.y() + 6, 0xFFFFFF, false);
+				graphics.text(font, r.label().get(), r.x() + 6, r.y() + 6, 0xFFFFFFA0, false);
+				graphics.text(font, r.value().get(), r.x() + 80, r.y() + 6, 0xFFFFFFFF, false);
 			}
 		}
 
@@ -466,7 +466,7 @@ public class MahjongLobbyScreen extends Screen {
 			boolean hov = mouseX >= b.x() && mouseX < b.x() + b.w() && mouseY >= b.y() && mouseY < b.y() + b.h();
 			graphics.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), hov ? 0x509090C0 : 0x30A0A0A0);
 			String label = b.label().get();
-			graphics.text(font, label, b.x() + (b.w() - font.width(label)) / 2, b.y() + 5, 0xFFFFFF, false);
+			graphics.text(font, label, b.x() + (b.w() - font.width(label)) / 2, b.y() + 5, 0xFFFFFFFF, false);
 		}
 
 		// 阶段提示：对局中 = 投票进度（面板居中，投票按钮下方）；终局 = 右列（设置/清理桌子下方；非管理员在右列顶部）
@@ -478,11 +478,11 @@ public class MahjongLobbyScreen extends Screen {
 		};
 		if (!phase.isEmpty()) {
 			if (this.sync.phase() == PHASE_PLAYING)
-				graphics.centeredText(font, phase, this.width / 2, queueTop + 96, 0xFFAA55);
+				graphics.centeredText(font, phase, this.width / 2, queueTop + 96, 0xFFFFAA55);
 			else
 				// 终局：管理员显示在右侧设置列表下方；非管理员显示在右半区顶部
 				graphics.centeredText(font, phase, settingsX() + settingsW() / 2,
-						this.settingRows.isEmpty() ? top + 4 : top + this.settingRows.size() * ROW_H + 6, 0xFFAA55);
+						this.settingRows.isEmpty() ? top + 4 : top + this.settingRows.size() * ROW_H + 6, 0xFFFFAA55);
 		}
 
 		// 座位 AI 类型快速选择列表（最后绘制，盖住队列/按钮；右键座位弹出，显示顺序见 pickerOrder）
@@ -503,16 +503,16 @@ public class MahjongLobbyScreen extends Screen {
 				int color;
 				if (mode == ENTRY_MORE) {
 					label = Component.translatable("gui.riichi_arise.lobby.picker_more").getString();
-					color = 0xAAAFFF;
+					color = 0xFFAAAFFF;
 				} else if (mode < 0) {
 					label = Component.translatable("gui.riichi_arise.lobby.picker_remove").getString();
-					color = 0xFF8080;
+					color = 0xFFFF8080;
 				} else {
 					// 防御：角色键与 AVATAR_MODES 数量不一致（如残留旧编译产物）时不越界
 					String key = mode < AVATAR_KEYS.length ? AVATAR_KEYS[mode] : AVATAR_KEYS[0];
 					label = Component.translatable(key).getString();
 					color = mode < mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES.length
-							&& mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES[mode].equals(cur) ? 0xFFCC66 : 0xFFFFFF;
+							&& mcr.riichi_arise.game.MahjongLobby.AVATAR_MODES[mode].equals(cur) ? 0xFFFFCC66 : 0xFFFFFFFF;
 				}
 				graphics.text(font, label, px + 2, ey + 2, color, false);
 			}
@@ -531,7 +531,7 @@ public class MahjongLobbyScreen extends Screen {
 				if (mouseX >= px - 2 && mouseX < px + picked.w() + 2 && mouseY >= ey && mouseY < eyBottom)
 					graphics.fill(px - 2, ey, px + picked.w() + 2, eyBottom, 0x405088FF);
 			String label = (opt.selected() ? "✔ " : "  ") + opt.label();
-			graphics.text(font, label, px + 2, ey + 2, opt.selected() ? 0xFFCC66 : 0xFFFFFF, false);
+			graphics.text(font, label, px + 2, ey + 2, opt.selected() ? 0xFFFFCC66 : 0xFFFFFFFF, false);
 		}
 		}
 

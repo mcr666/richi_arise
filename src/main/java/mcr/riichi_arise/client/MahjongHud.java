@@ -39,9 +39,9 @@ public class MahjongHud {
 	/** 停发后自动隐藏的时效（毫秒） */
 	private static final long STALE_MILLIS = 2500;
 	/** 长考文字颜色（黄） */
-	private static final int COLOR_LONG = 0xFFFF55;
+	private static final int COLOR_LONG = 0xFFFFFF55;
 	/** 短考文字颜色（白） */
-	private static final int COLOR_SHORT = 0xFFFFFF;
+	private static final int COLOR_SHORT = 0xFFFFFFFF;
 
 	/** 响应选项行（label 含键序号 + 动作 + 数据；tiles 为要展示的牌面（1~3 张），行右端直绘） */
 	private record ActButton(String label, String action, String data, int[] tiles, int x, int y, int w, int h) {
@@ -203,7 +203,7 @@ public class MahjongHud {
 			Row p = parts.get(i);
 			String label = (i + 1) + "·" + p.label();
 			buttons.add(new ActButton(label, p.action(), p.data(), p.tiles(), panelX, y, panelW, lineH));
-			guiGraphics.text(font, label, panelX + padX, y + 6, 0xFFFF55, true);
+			guiGraphics.text(font, label, panelX + padX, y + 6, 0xFFFFFF55, true);
 			// 行右端直绘牌面组合（等比 12×16），从右往左排
 			int[] tiles = p.tiles();
 			int tx = panelX + panelW - padX - tileW;
@@ -213,7 +213,7 @@ public class MahjongHud {
 			}
 			y += lineH;
 		}
-		guiGraphics.text(font, hint, panelX + padX, y + 3, 0xAAAAAA, false);
+		guiGraphics.text(font, hint, panelX + padX, y + 3, 0xFFAAAAAA, false);
 	}
 
 	/** 发送对局动作包 */

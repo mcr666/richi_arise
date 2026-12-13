@@ -52,11 +52,11 @@ public class PaipuLocalScreen extends Screen {
 		var font = this.font;
 		int left = this.width / 2 - PANEL_W / 2;
 		int top = 30;
-		gfx.centeredText(font, this.title, this.width / 2, top - 16, 0xFFFFFF);
+		gfx.centeredText(font, this.title, this.width / 2, top - 16, 0xFFFFFFFF);
 
 		if (files.isEmpty()) {
 			gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.local_none").getString(),
-					this.width / 2, top + 20, 0xFFCC66);
+					this.width / 2, top + 20, 0xFFFFCC66);
 		} else {
 			int max = Math.min(files.size(), scroll + rowsVisible());
 			for (int i = scroll; i < max; i++) {
@@ -66,20 +66,20 @@ public class PaipuLocalScreen extends Screen {
 						&& mouseY >= y && mouseY < y + ROW_H - 2;
 				gfx.fill(left, y, left + PANEL_W, y + ROW_H - 2, hovRow ? 0x509090C0 : 0x30A0A0A0);
 				String label = e.name().substring(0, e.name().length() - 4).replace("_", ", ");
-				gfx.text(font, label, left + 6, y + 4, 0xFFFFA0, false);
+				gfx.text(font, label, left + 6, y + 4, 0xFFFFFFA0, false);
 				String size = e.bytes() < 1024 ? e.bytes() + "B" : (e.bytes() / 1024) + "KB";
-				gfx.text(font, size, left + PANEL_W - UPLOAD_W - 8 - font.width(size), y + 4, 0xAAAAAA, false);
+				gfx.text(font, size, left + PANEL_W - UPLOAD_W - 8 - font.width(size), y + 4, 0xFFAAAAAA, false);
 				// 上传按钮
 				boolean hovUp = mouseX >= left + PANEL_W - UPLOAD_W && mouseX < left + PANEL_W
 						&& mouseY >= y && mouseY < y + ROW_H - 2;
 				gfx.fill(left + PANEL_W - UPLOAD_W, y, left + PANEL_W, y + ROW_H - 2,
 						hovUp ? 0x5060A0C0 : 0x30406080);
 				gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.upload").getString(),
-						left + PANEL_W - UPLOAD_W / 2, y + 4, 0x99FF99);
+						left + PANEL_W - UPLOAD_W / 2, y + 4, 0xFF99FF99);
 			}
 		}
 		gfx.centeredText(font, Component.translatable("gui.riichi_arise.paipu.local_hint").getString(),
-				this.width / 2, this.height - 18, 0x909090);
+				this.width / 2, this.height - 18, 0xFF909090);
 	}
 
 	@Override

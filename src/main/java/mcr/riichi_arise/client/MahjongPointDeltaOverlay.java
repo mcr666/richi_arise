@@ -144,7 +144,7 @@ public final class MahjongPointDeltaOverlay {
 
 		int y = top + 5;
 		g.centeredText(font, Component.translatable("gui.riichi_arise.points.title").getString(),
-				left + w / 2, y, 0xFFFF55);
+				left + w / 2, y, 0xFFFFFF55);
 		y += 13;
 		String pt = Component.translatable("gui.riichi_arise.settlement.pt").getString();
 		int[] beforeOrder = rankOrder(data.before());
@@ -164,10 +164,10 @@ public final class MahjongPointDeltaOverlay {
 				rowF = initialRow + (targetRow - initialRow) * e;
 			}
 			int rowY = (int) Math.round(y + rowF * rowH);
-			g.text(font, data.names().get(seat), left + pad, rowY, 0xFFFFFF, true);
-			g.text(font, String.valueOf(shown), left + pad + 60, rowY, 0xCCCCCC, false);
+			g.text(font, data.names().get(seat), left + pad, rowY, 0xFFFFFFFF, true);
+			g.text(font, String.valueOf(shown), left + pad + 60, rowY, 0xFFCCCCCC, false);
 			String deltaStr = (delta >= 0 ? "+" : "") + delta;
-			int color = delta > 0 ? 0x7FFF7F : delta < 0 ? 0xFF7F7F : 0xFFFFFF;
+			int color = delta > 0 ? 0xFF7FFF7F : delta < 0 ? 0xFFFF7F7F : 0xFFFFFFFF;
 			String line = deltaStr + pt;
 			g.text(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
@@ -177,12 +177,12 @@ public final class MahjongPointDeltaOverlay {
 			int dots = age / 5 % 6 + 1;
 			g.centeredText(font,
 					Component.translatable("gui.riichi_arise.points.waiting").getString() + ".".repeat(dots),
-					left + w / 2, hintY, 0xFFAA55);
+					left + w / 2, hintY, 0xFFFFAA55);
 		} else {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
 			g.centeredText(font,
 					Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString(),
-					left + w / 2, hintY, 0xFFAA55);
+					left + w / 2, hintY, 0xFFFFAA55);
 		}
 	}
 }

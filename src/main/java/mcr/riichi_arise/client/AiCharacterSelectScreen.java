@@ -113,11 +113,11 @@ public class AiCharacterSelectScreen extends Screen {
 		this.extractBackground(graphics);
 		int left = left();
 		var font = this.font;
-		graphics.centeredText(font, this.title, this.width / 2, top() - 12, 0xFFFFFF);
+		graphics.centeredText(font, this.title, this.width / 2, top() - 12, 0xFFFFFFFF);
 		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.ch_select.current",
 						seat + 1, CharacterNames.displayName(currentMode())).getString(),
-				this.width / 2, top() + 2, 0xAAAAAA);
+				this.width / 2, top() + 2, 0xFFAAAAAA);
 		// 顶部返回按钮
 		drawBtn(graphics, left, top() + 16, PANEL_W, 16,
 				Component.translatable("gui.riichi_arise.ch_select.back").getString(), mouseX, mouseY, true);
@@ -140,16 +140,16 @@ public class AiCharacterSelectScreen extends Screen {
 					VoiceCharacters.isBuiltin(id) ? "gui.riichi_arise.voice.tag_offline"
 							: "gui.riichi_arise.voice.tag_pack")
 					.getString());
-			int color = selected ? 0xFFCC66 : 0xFFFFFF;
+			int color = selected ? 0xFFFFCC66 : 0xFFFFFFFF;
 			graphics.text(font, label.toString(), left + 4 + PREVIEW + 4, y + 3, color, false);
 			String flow = flowLabel(id);
 			if (!flow.isEmpty())
-				graphics.text(font, flow, left + 4 + PREVIEW + 4, y + 12, 0x8899AA, false);
+				graphics.text(font, flow, left + 4 + PREVIEW + 4, y + 12, 0xFF8899AA, false);
 		}
 		// 底部提示
 		graphics.centeredText(font,
 				Component.translatable("gui.riichi_arise.ch_select.hint").getString(),
-				this.width / 2, rowY(VISIBLE) + 6, 0x808080);
+				this.width / 2, rowY(VISIBLE) + 6, 0xFF808080);
 	}
 
 	/** 角色的 AI 流派名（默认角色无流派） */
@@ -182,7 +182,7 @@ public class AiCharacterSelectScreen extends Screen {
 		boolean hov = enabled && mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 		graphics.fill(x, y, x + w, y + h, hov ? 0x509090C0 : 0x30A0A0A0);
 		graphics.text(this.font, label, x + (w - this.font.width(label)) / 2, y + 4,
-				enabled ? 0xFFFFFF : 0x808080, false);
+				enabled ? 0xFFFFFFFF : 0xFF808080, false);
 	}
 
 	@Override

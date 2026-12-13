@@ -836,7 +836,7 @@ public final class PaipuReplay {
 
 		if (s.errorMsg != null) {
 			gfx.fill(left, top, left + 140, top + 24, 0x990E141C);
-			gfx.text(font, Component.translatable(s.errorMsg).getString(), left + 6, top + 8, 0xFFCC66, false);
+			gfx.text(font, Component.translatable(s.errorMsg).getString(), left + 6, top + 8, 0xFFFFCC66, false);
 			return;
 		}
 		Game g = curGame();
@@ -864,24 +864,24 @@ public final class PaipuReplay {
 		int roundNo = Math.floorMod(s.handIdx, g.playerCount) + 1;
 		String title = wind + roundNo + "局　巡 " + (snap.discards / g.playerCount + 1) + "　" + (s.cursor) + "/" + h.events.size()
 				+ (s.playing ? " ▶" : " ‖");
-		gfx.text(font, title, left + 6, top + 6, 0xFFFFA0, false);
+		gfx.text(font, title, left + 6, top + 6, 0xFFFFFFA0, false);
 		// 宝牌指示牌
 		List<Integer> doraStack = tryParse(h.dora);
 		StringBuilder ind = new StringBuilder("指示 ");
 		for (int i = 0; i < snap.indicators && 2 * i + 1 < doraStack.size(); i++)
 			ind.append(mcr.riichi_arise.game.MahjongTileNotation
 					.format(List.of(doraStack.get(2 * i + 1)))).append(' ');
-		gfx.text(font, ind.toString(), left + 6, top + 17, 0x88CCFF, false);
+		gfx.text(font, ind.toString(), left + 6, top + 17, 0xFF88CCFF, false);
 
 		int y = top + 30;
 		for (int seat = 0; seat < g.playerCount && y < bottom - 24; seat++) {
 			List<String> lines = seatBlocks.get(seat);
 			boolean riichi = snap.riichi[seat];
 			gfx.text(font, (riichi ? "[立直] " : "") + nameOf(g, seat), left + 6, y,
-					seat == Math.floorMod(s.handIdx, g.playerCount) ? 0xFFCC66 : 0xFFFFFF, false);
+					seat == Math.floorMod(s.handIdx, g.playerCount) ? 0xFFFFCC66 : 0xFFFFFFFF, false);
 			y += 12;
 			for (String l : lines) {
-				gfx.text(font, l, left + 6, y, 0xE0E0E0, false);
+				gfx.text(font, l, left + 6, y, 0xFFE0E0E0, false);
 				y += 11;
 			}
 			y += 5;
@@ -890,21 +890,21 @@ public final class PaipuReplay {
 		if (y < bottom - 34) {
 			if (s.cursor == h.events.size() && !h.result.isEmpty()) {
 				for (String l : h.result.split("\n")) {
-					gfx.text(font, l, left + 6, y, 0x7FFF7F, false);
+					gfx.text(font, l, left + 6, y, 0xFF7FFF7F, false);
 					y += 11;
 				}
 				if (!h.drawResult.isEmpty()) {
-					gfx.text(font, "【流局】" + h.drawResult, left + 6, y, 0xFFCC66, false);
+					gfx.text(font, "【流局】" + h.drawResult, left + 6, y, 0xFFFFCC66, false);
 					y += 11;
 				}
 				if (s.handIdx == g.hands.size() - 1 && !g.end.isEmpty())
-					gfx.text(font, g.end, left + 6, y, 0x88CCFF, false);
+					gfx.text(font, g.end, left + 6, y, 0xFF88CCFF, false);
 			} else {
-				gfx.text(font, eventText(s), left + 6, y, 0x7FFF7F, false);
+				gfx.text(font, eventText(s), left + 6, y, 0xFF7FFF7F, false);
 			}
 		}
-		gfx.text(font, "↑↓ 巡目　←→ 局目", left + 6, bottom - 23, 0x909090, false);
-		gfx.text(font, "PgUp/Dn 对局　Pause 播放　End 退出", left + 6, bottom - 12, 0x909090, false);
+		gfx.text(font, "↑↓ 巡目　←→ 局目", left + 6, bottom - 23, 0xFF909090, false);
+		gfx.text(font, "PgUp/Dn 对局　Pause 播放　End 退出", left + 6, bottom - 12, 0xFF909090, false);
 	}
 
 	/** 单座位展示行：点数 + 副露（拔北数单列显示；手牌/牌河由风盘实体渲染，不再显示文本） */

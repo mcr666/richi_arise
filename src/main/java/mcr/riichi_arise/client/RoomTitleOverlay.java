@@ -35,7 +35,7 @@ public final class RoomTitleOverlay {
 	/** 颜色循环周期（毫秒） */
 	private static final long CHAOS_CYCLE_MS = 2400;
 	/** 循环色板：紫 → 黑 → 蓝 */
-	private static final int[] CHAOS_RGB = { 0xC46BFF, 0x000000, 0x3A6BFF };
+	private static final int[] CHAOS_RGB = { 0xFFC46BFF, 0xFF000000, 0xFF3A6BFF };
 	/** 两侧乱码占位字数（xxx 各 3 个） */
 	private static final String CHAOS_GLITCH = "xxx";
 
@@ -55,7 +55,7 @@ public final class RoomTitleOverlay {
 		mc.gui.toastManager().addToast(new SystemToast(
 				SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
 				header,
-				body.copy().withStyle(s -> s.withColor(color & 0xFFFFFF))));
+				body.copy().withStyle(s -> s.withColor(color & 0xFFFFFFFF))));
 	}
 
 	/** 显示混沌之间标题（屏幕中央演出） */
