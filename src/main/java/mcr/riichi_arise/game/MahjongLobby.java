@@ -811,9 +811,9 @@ public final class MahjongLobby {
 	 */
 	public static final String[] AVATAR_MODES = mcr.riichi_arise.game.riichi.AiCharacters.IDS;
 
-	/** 管理权限：2 级权限（OP/单人作弊） */
+	/** 管理权限：所有玩家均可修改对局设置（用户要求，26.4 移植调整） */
 	public static boolean canManage(ServerPlayer sp) {
-		return sp.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+		return true;
 	}
 
 	/**

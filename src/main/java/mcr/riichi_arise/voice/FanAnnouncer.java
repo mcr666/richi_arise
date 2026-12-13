@@ -188,10 +188,12 @@ public final class FanAnnouncer {
 	private static void revealSound() {
 		try {
 			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+			// 26.4 BlockPos 版构造器是线性距离衰减：须用玩家当前位置，否则声音落在世界原点听不见
+			var pos = mc.player != null ? mc.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
 			mc.execute(() -> mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
 					net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.MASTER,
 					1.5f, 1.0f, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-					net.minecraft.core.BlockPos.ZERO)));
+					pos)));
 		} catch (Throwable ignored) {
 		}
 	}

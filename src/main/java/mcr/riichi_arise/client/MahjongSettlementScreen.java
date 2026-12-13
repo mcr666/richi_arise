@@ -358,7 +358,11 @@ public class MahjongSettlementScreen extends Screen {
 						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
 						net.minecraft.sounds.SoundSource.MASTER, 1.5F, 0.7F,
 						net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-						net.minecraft.core.BlockPos.ZERO));
+						// 26.4 BlockPos 版构造器是线性距离衰减（1.21.1 为无衰减 UI 音效）：
+						// BlockPos.ZERO 会在世界原点放音，必须用玩家当前位置
+						Minecraft.getInstance().player != null
+								? Minecraft.getInstance().player.blockPosition()
+								: net.minecraft.core.BlockPos.ZERO));
 	}
 
 	/** 单条报番语音的保守时长（刻，2s）：役名与宝牌语音长短差异大，按上限留足，避免提前判"报番结束" */

@@ -250,10 +250,15 @@ public class MahjongHud {
 			return;
 		int key = event.getKey();
 		int idx;
-		if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_0 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_9)
-			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_0;
-		else if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD9)
-			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0;
+		// 26.4 已换 SDL scancode：1-9 连续（KEY_1=30..KEY_9=38）但 0 在末尾（KEY_0=39），
+		// 小键盘同理（NUMPAD1=89..NUMPAD9=97、NUMPAD0=98），不能用 KEY_0..KEY_9 范围判断
+		if (key == com.mojang.blaze3d.platform.InputConstants.KEY_0
+				|| key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD0)
+			idx = 0;
+		else if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_1 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_9)
+			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_1 + 1;
+		else if (key >= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1 && key <= com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD9)
+			idx = key - com.mojang.blaze3d.platform.InputConstants.KEY_NUMPAD1 + 1;
 		else
 			return;
 		drainHotbarClicks(); // 数字键已被选项占用：立即吞掉点击计数，屏蔽快捷栏切换

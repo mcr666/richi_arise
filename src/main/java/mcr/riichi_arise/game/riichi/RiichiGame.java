@@ -7,6 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Holder;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -1287,9 +1290,16 @@ public class RiichiGame {
 		}
 	}
 
+	/** 1.21.1 playNotifySound 的 26.4 等价：只发给该玩家本人。
+	 *  不能用 p.playSound（Level.playSound 以玩家为源会排除本人，玩家自己听不到）。 */
+	private static void playToSelf(ServerPlayer p, SoundEvent sound, float vol, float pitch) {
+		p.connection.send(new ClientboundSoundPacket(Holder.direct(sound), SoundSource.PLAYERS,
+				p.getX(), p.getY(), p.getZ(), vol, pitch, p.level().getRandom().nextLong()));
+	}
+
 	/** 有可选动作时对本人播放一声拾取经验球音效（仅该玩家听得见，不公开） */
 	private void playOptionSound(ServerPlayer p) {
-		p.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.0f);
+		playToSelf(p, SoundEvents.EXPERIENCE_ORB_PICKUP, 0.6f, 1.0f);
 	}
 
 	/**
@@ -3008,7 +3018,7 @@ public class RiichiGame {
 			for (int w : winnerSeats) {
 				ServerPlayer wp = st.playerOf(level, w);
 				if (wp != null)
-					wp.playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0f);
+					playToSelf(wp, SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0f);
 			}
 		} else
 			level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
@@ -4316,7 +4326,7 @@ public class RiichiGame {
 	private void playHarp(int seat) {
 		ServerPlayer p = st.playerOf(level, seat);
 		if (p != null)
-			p.playSound(SoundEvents.NOTE_BLOCK_HARP.value(), 1.0f, 0.891f);
+			playToSelf(p, SoundEvents.NOTE_BLOCK_HARP.value(), 1.0f, 0.891f);
 	}
 
 	private void schedule(long delayTicks, Runnable task) {
