@@ -192,7 +192,7 @@ public final class FanAnnouncer {
 			var pos = mc.player != null ? mc.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
 			mc.execute(() -> mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
 					net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.MASTER,
-					1.5f, 1.0f, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
+					0.75f, 1.0f, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
 					pos)));
 		} catch (Throwable ignored) {
 		}

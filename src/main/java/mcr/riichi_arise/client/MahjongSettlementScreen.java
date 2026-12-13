@@ -356,7 +356,7 @@ public class MahjongSettlementScreen extends Screen {
 		Minecraft.getInstance().getSoundManager().play(
 				new net.minecraft.client.resources.sounds.SimpleSoundInstance(
 						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
-						net.minecraft.sounds.SoundSource.MASTER, 1.5F, 0.7F,
+						net.minecraft.sounds.SoundSource.MASTER, 0.75F, 0.7F,
 						net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
 						// 26.4 BlockPos 版构造器是线性距离衰减（1.21.1 为无衰减 UI 音效）：
 						// BlockPos.ZERO 会在世界原点放音，必须用玩家当前位置
