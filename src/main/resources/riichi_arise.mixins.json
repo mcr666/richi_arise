@@ -6,7 +6,8 @@
     "GameEntityNoPersistMixin"
   ],
   "client": [
-    "MusicManagerMixin"
+    "MusicManagerMixin",
+    "LevelRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

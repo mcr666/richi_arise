@@ -109,8 +109,8 @@ public class MahjongPointDeltaScreen extends Screen {
 		return new int[] { 210, h };
 	}
 
-	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0) */
-	public static void renderWorldPanel(GuiGraphicsExtractor g) {
+	/** 世界立牌渲染（WorldPanelSubmit 调用）：面板原样绘制在 (0,0) */
+	public static void renderWorldInto(PanelPainter g) {
 		if (worldInstance == null || worldInstance.data == null)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -308,12 +308,12 @@ public class MahjongPointDeltaScreen extends Screen {
 		int w = 210;
 		int left = this.width / 2 - w / 2;
 		int top = this.height / 2 - h / 2 - 8;
-		renderPanelInto(g, this.font, left, top, w, h);
+		renderPanelInto(PanelPainter.gui(g), this.font, left, top, w, h);
 	}
 
 	/** 面板绘制主体（GUI 与世界悬浮共用）：以 (left,top) 为左上角绘制动画面板。
 	 *  font 由调用方显式传入（世界悬浮实例不经过 Screen.init()，this.font 为 null）。 */
-	private void renderPanelInto(GuiGraphicsExtractor g, Font font, int left, int top, int w, int h) {
+	private void renderPanelInto(PanelPainter g, Font font, int left, int top, int w, int h) {
 		int pad = 14;
 		int rowH = 20;
 		int n = seats();

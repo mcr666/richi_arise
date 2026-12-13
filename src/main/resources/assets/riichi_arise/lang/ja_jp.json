@@ -1,7 +1,9 @@
 {
   "block.riichi_arise.fengpan": "雀卓",
+  "item.riichi_arise.fengpan": "雀卓",
   "block.riichi_arise.mahjong_tile": "麻雀牌",
   "block.riichi_arise.fengpan_small": "小型風盤",
+  "item.riichi_arise.fengpan_small": "小型風盤",
   "gamerule.autoOpenNetPort": "ネットワークポート自動開放",
   "message.riichi_arise.fengpan_join": "対局に参加しました",
   "message.riichi_arise.fengpan_seated": "%s 番の席に着きました",

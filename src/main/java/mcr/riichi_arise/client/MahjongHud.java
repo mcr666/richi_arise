@@ -208,7 +208,7 @@ public class MahjongHud {
 			int[] tiles = p.tiles();
 			int tx = panelX + panelW - padX - tileW;
 			for (int t = tiles.length - 1; t >= 0; t--) {
-				TileIcons.draw(guiGraphics, tiles[t], tx, y + 2, tileW);
+				TileIcons.draw(PanelPainter.gui(guiGraphics), tiles[t], tx, y + 2, tileW);
 				tx -= tileW + tileGap;
 			}
 			y += lineH;

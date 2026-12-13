@@ -74,6 +74,5 @@ public final class RichiiAriseClient implements ClientModInitializer {
 		});
 
 		// 结算面板（原世界悬浮）：26.4 起 GUI 无法离屏渲染，改注册为 HUD 层居中显示
-		MahjongWorldPanels.register();
 	}
 }

@@ -518,7 +518,7 @@ public class MahjongSettlementScreen extends Screen {
 		int mouseY = g.mouseY();
 		float partialTick = g.partialTicks();
 		super.extractRenderState(g); // 确认按钮
-		renderPanel(g, this.width, this.height, this.font, false, false);
+		renderPanel(PanelPainter.gui(g), this.width, this.height, this.font, false, false);
 	}
 
 	/** HUD 叠加层渲染（MahjongClient 的 RegisterGuiLayersEvent 转发）：左侧面板，不接管输入 */
@@ -531,11 +531,11 @@ public class MahjongSettlementScreen extends Screen {
 			data = null;
 			return;
 		}
-		renderPanel(g, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.font, true, false);
+		renderPanel(PanelPainter.gui(g), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), mc.font, true, false);
 	}
 
-	/** 世界悬浮渲染（MahjongWorldPanels 调用）：面板原样绘制在 (0,0)，宽度不裁剪；尺寸记入 panelW/panelH */
-	public static void renderWorldPanel(GuiGraphicsExtractor g) {
+	/** 世界立牌渲染（WorldPanelSubmit 调用）：面板原样绘制在 (0,0)，宽度不裁剪；尺寸记入 panelW/panelH */
+	public static void renderWorldInto(PanelPainter g) {
 		if (!worldActive || data == null)
 			return;
 		Minecraft mc = Minecraft.getInstance();
@@ -596,7 +596,7 @@ public class MahjongSettlementScreen extends Screen {
 	 * @param overlay  true = 贴屏幕左缘停靠；false = 屏幕居中（按钮位置由 Screen 自己维护）
 	 * @param atOrigin true = 以 (0,0) 为面板左上角原样绘制（世界 FBO 离屏渲染用）
 	 */
-	private static void renderPanel(GuiGraphicsExtractor g, int width, int height, Font font, boolean overlay,
+	private static void renderPanel(PanelPainter g, int width, int height, Font font, boolean overlay,
 			boolean atOrigin) {
 		if (data == null) {
 			g.centeredText(font, "...", width / 2, height / 2, 0xFFAAAAAA);
@@ -789,12 +789,9 @@ public class MahjongSettlementScreen extends Screen {
 				float scale = 2.0f;
 				int tw = (int) (font.width(tier) * scale);
 				int th = (int) (font.lineHeight * scale);
-				var pose = g.pose();
-				pose.pushMatrix();
-				pose.translate(left + w - tw - 6, top + h - th - 6);
-					pose.scale(scale, scale);
+				g.pushTransform(left + w - tw - 6, top + h - th - 6, scale, scale);
 				g.text(font, tier, 0, 0, 0xFFFF8C00, true);
-				pose.popMatrix();
+				g.popTransform();
 			}
 		} else {
 			// 终局排名：按点数高→低（只列本局参战人数，三麻不显示第 4 人）
@@ -815,7 +812,7 @@ public class MahjongSettlementScreen extends Screen {
 	}
 
 	/** 逐字彩虹渐变（彩虹羊式）：整体色相随时间循环，字与字之间只做小幅偏移 */
-	private static void drawRainbow(GuiGraphicsExtractor g, Font font, String text, int x, int y, int startIndex) {
+	private static void drawRainbow(PanelPainter g, Font font, String text, int x, int y, int startIndex) {
 		float base = (age * 0.006f) % 1.0f; // 随时间缓慢循环（约 8 秒一轮）
 		int cx = x;
 		for (int k = 0; k < text.length(); k++) {
@@ -828,13 +825,10 @@ public class MahjongSettlementScreen extends Screen {
 	}
 
 	/** 小字标签（0.75 倍字号）：宝牌行上方的提示文字 */
-	private static void drawSmall(GuiGraphicsExtractor g, Font font, String text, int x, int y, int color) {
-		var pose = g.pose();
-		pose.pushMatrix();
-		pose.translate(x, y);
-		pose.scale(0.75f, 0.75f);
+	private static void drawSmall(PanelPainter g, Font font, String text, int x, int y, int color) {
+		g.pushTransform(x, y, 0.75f, 0.75f);
 		g.text(font, text, 0, 0, color, true);
-		pose.popMatrix();
+		g.popTransform();
 	}
 
 	@Override

@@ -41,22 +41,22 @@ public final class TileIcons {
 				"textures/item/mahjong/" + name + ".png");
 	}
 
-	/** 等比绘制：宽 w，高 w*4/3（整张贴图缩放到该尺寸） */
-	public static void draw(net.minecraft.client.gui.GuiGraphicsExtractor g, int code, int x, int y, int w) {
+	/** 等比绘制：宽 w，高 w*4/3（整张贴图缩放到该尺寸）。GUI 与世界立牌共用（PanelPainter 抽象） */
+	public static void draw(PanelPainter g, int code, int x, int y, int w) {
 		int h = w * TEX_H / TEX_W;
 		if (mcr.riichi_arise.game.TileFlag.base(code) == mcr.riichi_arise.game.TileFlag.WILD_BASE) {
 			// 万能牌：4 帧动态精灵图，按时间选帧后取该帧子矩形（24×32）等比放大绘制
 			int frame = (int) ((net.minecraft.util.Util.getMillis() / WILD_FRAME_MS) % WILD_FRAMES);
-			g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, WILD_TEX, x, y, 0.0F,
+			g.blit(WILD_TEX, x, y, 0.0F,
 					frame * WILD_FRAME_H, w, h, WILD_FRAME_W, WILD_FRAME_H, WILD_FRAME_W, WILD_TEX_H);
 			return;
 		}
 		// 全图采样：uWidth/vHeight = 整张贴图像素，缩放绘制到 w×h
-		g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon(code), x, y, 0.0F, 0.0F, w, h, TEX_W, TEX_H, TEX_W, TEX_H);
+		g.blit(icon(code), x, y, 0.0F, 0.0F, w, h, TEX_W, TEX_H, TEX_W, TEX_H);
 	}
 
 	/** 便利重载：默认宽 12 → 高 16 */
-	public static void draw(net.minecraft.client.gui.GuiGraphicsExtractor g, int code, int x, int y) {
+	public static void draw(PanelPainter g, int code, int x, int y) {
 		draw(g, code, x, y, 12);
 	}
 }

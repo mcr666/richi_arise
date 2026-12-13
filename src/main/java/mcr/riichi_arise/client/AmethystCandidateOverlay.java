@@ -68,7 +68,7 @@ public final class AmethystCandidateOverlay {
 			g.fill(sx, sy, sx + TILE_W, sy + TILE_H, 0x66000000);
 			Integer tile = i < tiles.size() ? tiles.get(i) : null;
 			if (tile != null && tile >= 0) {
-				TileIcons.draw(g, tile, sx, sy, TILE_W);
+				TileIcons.draw(PanelPainter.gui(g), tile, sx, sy, TILE_W);
 				// 自己选牌时：可选序号标在牌面下方（与数字键 1..N 对应）
 				if (mine) {
 					num++;
