@@ -130,11 +130,13 @@ public final class WorldPanelSubmit {
 			float u0 = u / texW, u1 = (u + regionW) / texW;
 			float v0 = v / texH, v1 = (v + regionH) / texH;
 			collector.submitCustomGeometry(pose, RenderTypes.text(tex), (pp, vc) -> {
-				// 顶点顺序与 GUI blit 一致：左上 → 左下 → 右下 → 右上（v0 = 贴图顶部）
-				vc.addVertex(pp, x, y, 0).setUv(u0, v0).setColor(0xFFFFFFFF);
-				vc.addVertex(pp, x, y + h, 0).setUv(u0, v1).setColor(0xFFFFFFFF);
-				vc.addVertex(pp, x + w, y + h, 0).setUv(u1, v1).setColor(0xFFFFFFFF);
-				vc.addVertex(pp, x + w, y, 0).setUv(u1, v0).setColor(0xFFFFFFFF);
+				// 顶点顺序与 GUI blit 一致：左上 → 左下 → 右下 → 右上（v0 = 贴图顶部）。
+				// text 管线顶点格式 = POSITION+COLOR+UV0+UV2(lightmap)，缺 light 会崩
+				// （Missing elements in vertex），必须写满四项。
+				vc.addVertex(pp, x, y, 0).setUv(u0, v0).setColor(0xFFFFFFFF).setLight(FULL_BRIGHT);
+				vc.addVertex(pp, x, y + h, 0).setUv(u0, v1).setColor(0xFFFFFFFF).setLight(FULL_BRIGHT);
+				vc.addVertex(pp, x + w, y + h, 0).setUv(u1, v1).setColor(0xFFFFFFFF).setLight(FULL_BRIGHT);
+				vc.addVertex(pp, x + w, y, 0).setUv(u1, v0).setColor(0xFFFFFFFF).setLight(FULL_BRIGHT);
 			});
 		}
 
