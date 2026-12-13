@@ -14,21 +14,21 @@ public class MahjongBlocks {
 	public static final Reg<Block> MAHJONG_TILE_BLOCK = register("mahjong_tile", new MahjongTileBlock(
 			Block.Properties.of()
 					.strength(2.0f)
-					.sound(net.minecraft.world.level.block.SoundType.WOOD)
+					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.WOOD)
 					.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
 					.noOcclusion()));
 
 	public static final Reg<Block> FENG_PAN = register("fengpan", new FengPanBlock(
 			Block.Properties.of()
 					.strength(3.0f)
-					.sound(net.minecraft.world.level.block.SoundType.GLASS)
+					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS)
 					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
 					.noOcclusion()));
 
 	public static final Reg<Block> FENG_PAN_SMALL = register("fengpan_small", new FengPanSmallBlock(
 			Block.Properties.of()
 					.strength(3.0f)
-					.sound(net.minecraft.world.level.block.SoundType.GLASS)
+					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS)
 					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
 					.noOcclusion()));
 

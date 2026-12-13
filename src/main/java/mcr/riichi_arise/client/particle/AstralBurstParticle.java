@@ -56,7 +56,7 @@ public class AstralBurstParticle extends SingleQuadParticle {
 	}
 
 	@Override
-	public ParticleRenderType getRenderType() {
+	public ParticleRenderType getGroup() {
 		return ParticleRenderType.SINGLE_QUADS;
 	}
 

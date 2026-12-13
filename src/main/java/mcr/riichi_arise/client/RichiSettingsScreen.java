@@ -614,7 +614,10 @@ public class RichiSettingsScreen extends Screen {
 	// ==================================================================
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
 		// 右键候选列表优先：点击条目 = 选中并关闭；点击列表外 = 直接关闭（不穿透到下层）
 		if (this.popupRow != null) {
 			List<SettingOption> opts = popupOptions(this.popupRow);
@@ -764,7 +767,10 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+		double mx = event.x();
+		double my = event.y();
+		int button = event.button();
 		if (button == 0 && draggingScrollbar) {
 			scrollToMouse(my);
 			return true;
@@ -773,7 +779,10 @@ public class RichiSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(double mx, double my, int button) {
+	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mx = event.x();
+		double my = event.y();
+		int button = event.button();
 		draggingScrollbar = false;
 		return super.mouseReleased(mx, my, button);
 	}

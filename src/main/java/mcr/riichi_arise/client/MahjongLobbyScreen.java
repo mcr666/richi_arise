@@ -579,7 +579,10 @@ public class MahjongLobbyScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
 		if (this.sync != null) {
 			// 右键候选列表优先：点击条目 = 选中并关闭；点击列表外 = 直接关闭（不穿透到下层）
 			if (this.settingPickerRow >= 0) {

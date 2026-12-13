@@ -102,7 +102,7 @@ public class FengPanBlock extends Block {
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			Direction forward = state.getValue(FACING);
 			Direction right = forward.getClockWise();
 			for (int i = 0; i < SIZE; i++) {
@@ -244,27 +244,28 @@ public class FengPanBlock extends Block {
 
 	/** 结构完整性：水平相邻部分缺失时连锁消失（不掉落）。不检查下方支撑（悬空保留）。 */
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-			LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+			net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+			BlockPos neighborPos, BlockState neighborState, net.minecraft.util.RandomSource random) {
 		Direction forward = state.getValue(FACING);
 		Direction right = forward.getClockWise();
 		// 液体（水/岩浆等）不算缺失：防止水流冲毁风盘触发连锁拆除
 		if (neighborState.getFluidState() != null && !neighborState.getFluidState().isEmpty())
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
 		int di = direction == forward ? 1 : direction == forward.getOpposite() ? -1 : 0;
 		int dj = direction == right ? 1 : direction == right.getOpposite() ? -1 : 0;
 		if (di == 0 && dj == 0)
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos); // 上下/垂直方向不参与链式检查
+			return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random); // 上下/垂直方向不参与链式检查
 		int nx = state.getValue(TX) + di;
 		int nz = state.getValue(TZ) + dj;
 		if (nx >= 0 && nx < SIZE && nz >= 0 && nz < SIZE && neighborState.getBlock() != this) {
 			// 邻座缺失：不当场变空气（updateOrDestroy 会带掉落连锁掉 4 个），
 			// 改排 1 tick 后由 scheduledTick 静默拆除整桌
-			if (level instanceof Level lvl && !lvl.isClientSide)
+			if (level instanceof Level lvl && !lvl.isClientSide())
 				lvl.scheduleTick(pos, this, 1);
-			return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+			return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
 		}
-		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
 	}
 
 	/** 静默连锁拆除（无掉落）+ 旋转自愈：计划刻时按世界坐标校验整桌——完整则归一化 tx/tz，缺失则整桌静默清除 */
@@ -291,7 +292,7 @@ public class FengPanBlock extends Block {
 	/** 类原版床：破坏任意部分，整桌消失且只掉落本次破坏的这个物品；桌面上的牌一并消失（小型单方块仅清牌局、无兄弟块） */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			BlockPos origin = getOrigin(state, pos);
 			Direction forward = state.getValue(FACING);
 			killTableDisplays(level, origin, forward, forward.getClockWise());
@@ -384,7 +385,7 @@ public class FengPanBlock extends Block {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-		if (!level.isClientSide) {
+		if (!level.isClientSide()) {
 			// 先按世界坐标自愈旋转失真的 tx/tz（jigsaw 旋转后 NBT 存的 tx/tz 不可信），
 			// 再取桌角原点；确保状态存在（空大厅等待排队）
 			var serverLevel = (net.minecraft.server.level.ServerLevel) level;

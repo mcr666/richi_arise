@@ -185,7 +185,10 @@ public class VoiceSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
 		if (button != 0)
 			return super.mouseClicked(mouseX, mouseY, button);
 		int left = left();
@@ -246,7 +249,10 @@ public class VoiceSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+		double mx = event.x();
+		double my = event.y();
+		int button = event.button();
 		if (button == 0 && draggingVolume) {
 			setVolume(mx);
 			return true;
@@ -255,7 +261,10 @@ public class VoiceSettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(double mx, double my, int button) {
+	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mx = event.x();
+		double my = event.y();
+		int button = event.button();
 		draggingVolume = false;
 		return super.mouseReleased(mx, my, button);
 	}

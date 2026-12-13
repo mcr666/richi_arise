@@ -1203,7 +1203,7 @@ public final class MahjongTableClient {
 	 * 使用档案/默认皮肤）。手臂模型按贴图自动判定（{@link #isSlimSkin}）：
 	 * 细手臂皮肤 4px 展开区只画 3px，最右两列透明。
 	 */
-	private static net.minecraft.client.resources.PlayerSkin localSkin(String form) {
+	private static net.minecraft.world.entity.player.PlayerSkin localSkin(String form) {
 		var tex = AiSkins.skin(form);
 		if (tex == null)
 			return null;
@@ -1211,10 +1211,10 @@ public final class MahjongTableClient {
 		if (mc.getResourceManager() == null || mc.getResourceManager().getResource(tex).isEmpty())
 			return null;
 		var model = isSlimSkin(tex)
-				? net.minecraft.client.resources.PlayerSkin.Model.SLIM
-				: net.minecraft.client.resources.PlayerSkin.Model.WIDE;
-		return new net.minecraft.client.resources.PlayerSkin(tex, "",
-				null, null, model, false);
+				? net.minecraft.world.entity.player.PlayerModelType.SLIM
+				: net.minecraft.world.entity.player.PlayerModelType.WIDE;
+		return new net.minecraft.world.entity.player.PlayerSkin(
+				new net.minecraft.core.ClientAsset.ResourceTexture(tex), null, null, model, false);
 	}
 
 	/** 皮肤是否为细手臂（slim）：64×64 且手臂展开区最右两列（x=54/55）透明；旧版 64×32 皮肤一律经典手臂。 */
@@ -1257,7 +1257,7 @@ public final class MahjongTableClient {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getConnection() != null)
 			mc.getConnection().playerInfoMap.put(uuid, new PlayerInfo(profile, false));
-		net.minecraft.client.resources.PlayerSkin localSkin = localSkin(form);
+		net.minecraft.world.entity.player.PlayerSkin localSkin = localSkin(form);
 		net.minecraft.world.entity.decoration.ArmorStand seat = null;
 		double rideY = pos.y; // 初始置于站位高度，随后由 settleAvatars 用原版碰撞落定到脚下实际表面
 		if (!standing) {
@@ -1295,7 +1295,7 @@ public final class MahjongTableClient {
 			}
 
 			@Override
-			public net.minecraft.client.resources.PlayerSkin getSkin() {
+			public net.minecraft.world.entity.player.PlayerSkin getSkin() {
 				// 有角色的座位用本地贴图；默认角色走 PlayerInfo 的档案皮肤
 				return localSkin != null ? localSkin : super.getSkin();
 			}

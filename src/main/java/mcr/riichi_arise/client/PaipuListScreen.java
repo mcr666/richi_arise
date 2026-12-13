@@ -162,7 +162,10 @@ public class PaipuListScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
 		if (button == 0) {
 			// "雀魂牌谱"载入按钮
 			int mw = 72, mh = 18;
@@ -209,7 +212,10 @@ public class PaipuListScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		int keyCode = event.key();
+		int scanCode = event.keycode();
+		int modifiers = event.modifiers();
 		// 输入框内回车 = 载入雀魂牌谱
 		if ((keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN
 				|| keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER)

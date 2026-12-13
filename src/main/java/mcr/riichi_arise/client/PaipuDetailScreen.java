@@ -206,7 +206,10 @@ public class PaipuDetailScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button();
 		if (button == 0) {
 			if (inRect(playRect, mouseX, mouseY)) {
 				PaipuReplay.open(originPacked, detail.content, true, gameIdx, replayReturn);
@@ -225,7 +228,10 @@ public class PaipuDetailScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		int keyCode = event.key();
+		int scanCode = event.keycode();
+		int modifiers = event.modifiers();
 		if (keyCode == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE) {
 			PaipuListScreen.open();
 			return true;
