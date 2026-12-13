@@ -132,6 +132,7 @@ public class MahjongSettlementScreen extends Screen {
 	/** 阶段切换（进入点数变化界面）：取消还在等语音的结算界面，避免它稍后又弹回来 */
 	public static void discardPendingOpen() {
 		pendingOpen = false;
+		worldWaiting = false; // 阶段已推进，停止动作栏等待提示
 		mcr.riichi_arise.voice.FanAnnouncer.cancel(); // 报番到此为止，残留语音不要带到下一局
 		if (overlayActive)
 			closeOverlay();
@@ -142,6 +143,7 @@ public class MahjongSettlementScreen extends Screen {
 	/** 服务端推进下一局：关闭已打开的结算界面（GUI 与叠加层两种形态都清掉） */
 	public static void closeIfOpen() {
 		pendingOpen = false;
+		worldWaiting = false; // 阶段已推进，停止动作栏等待提示
 		mcr.riichi_arise.voice.FanAnnouncer.cancel(); // 清掉没播完的报番/段位语音，避免下一局先响
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.gui.screen() instanceof MahjongSettlementScreen)
@@ -241,7 +243,14 @@ public class MahjongSettlementScreen extends Screen {
 	public static void tickWorld() {
 		if (!worldActive) {
 			attackWasDown = false;
-			worldWaiting = false;
+			// 面板已点确认收起：动作栏继续提示等待其他玩家，直到服务端推进（discardPendingOpen/closeIfOpen 清除）
+			if (worldWaiting) {
+				Minecraft m = Minecraft.getInstance();
+				if (m.player != null && m.level != null)
+					m.gui.hud.setOverlayMessage(Component.literal(
+							Component.translatable("gui.riichi_arise.points.waiting").getString()
+									+ ".".repeat(m.player.tickCount / 5 % 6 + 1)), false);
+			}
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
@@ -256,33 +265,25 @@ public class MahjongSettlementScreen extends Screen {
 			worldClickConfirm();
 		attackWasDown = attackDown;
 		tickState();
-		// 等待其他玩家：提示改在原版动作栏显示（面板上不再绘制等待文案）
-		if (worldWaiting)
-			mc.gui.hud.setOverlayMessage(Component.literal(
-					Component.translatable("gui.riichi_arise.points.waiting").getString()
-							+ ".".repeat(age / 5 % 6 + 1)), false);
 	}
 
 	/** 上一 tick 左键是否按着（沿检测用） */
 	private static boolean attackWasDown;
-	/** 世界悬浮面板：已点确认、等全员确认/服务端推进中（面板保留，倒计时改显等待提示） */
+	/** 世界悬浮面板：已点确认（面板随即收起），等待全员确认/服务端推进期间在动作栏提示 */
 	private static boolean worldWaiting;
 
-	/** 左键点桌心面板方向：全部显现后 = 确认并转入等待态；已确认仍挂着 = 再点一次强制收起（兜底逃生口）；报番中忽略 */
+	/** 左键点桌心面板方向：全部显现后 = 确认并收起面板（等待提示走动作栏）；报番中忽略 */
 	private static void worldClickConfirm() {
 		if (!WorldPanelSubmit.hitTest())
 			return;
 		int tierAt = tierAtNow();
 		boolean timingReady = tierAt < Integer.MAX_VALUE - 1000;
 		boolean finalMode = data != null && data.mode() == MahjongSettlementPayload.MODE_FINAL;
-		if (confirmSent) {
-			// 已确认但面板仍挂着（服务端迟迟未推进/异常）：再次点击强制收起
-			closeWorld();
-		} else if (finalMode || (timingReady && age >= tierAt)) {
-			// 与 GUI「确定」按钮同条件：全部显现后才可确认，避免报番中被误点跳过。
-			// 确认后面板保留（多人牌局倒计时位置改显「正在等待其他玩家」），服务端推进下一阶段时自动关闭
+		if (finalMode || (timingReady && age >= tierAt)) {
+			// 与 GUI「确定」按钮同条件：全部显现后才可确认，避免报番中被误点跳过
 			sendConfirmIfNeeded();
-			worldWaiting = true;
+			worldWaiting = true; // 面板收起后动作栏继续提示，直到服务端推进（discardPendingOpen/closeIfOpen 清除）
+			closeWorld();
 		}
 	}
 
