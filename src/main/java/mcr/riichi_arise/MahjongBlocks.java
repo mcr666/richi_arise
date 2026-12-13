@@ -13,7 +13,6 @@ import net.minecraft.world.level.block.Block;
 public class MahjongBlocks {
 	/** 26.4：BlockBehaviour.Properties 必须携带自身 ResourceKey（掉落表/描述键由 id 派生），否则构造即抛 NPE */
 	public static final net.minecraft.resources.ResourceKey<Block> MAHJONG_TILE_KEY = blockKey("mahjong_tile");
-	public static final net.minecraft.resources.ResourceKey<Block> FENG_PAN_KEY = blockKey("fengpan");
 	public static final net.minecraft.resources.ResourceKey<Block> FENG_PAN_SMALL_KEY = blockKey("fengpan_small");
 
 	private static net.minecraft.resources.ResourceKey<Block> blockKey(String id) {
@@ -29,13 +28,7 @@ public class MahjongBlocks {
 					.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED)
 					.noOcclusion()));
 
-	public static final Reg<Block> FENG_PAN = register("fengpan", new FengPanBlock(
-			Block.Properties.of()
-					.setId(FENG_PAN_KEY)
-					.strength(3.0f)
-					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS)
-					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
-					.noOcclusion()));
+	// 2x2 大风盘已移除：只保留小型风盘（FengPanBlock 类保留作为小盘的基类/牌桌逻辑宿主）
 
 	public static final Reg<Block> FENG_PAN_SMALL = register("fengpan_small", new FengPanSmallBlock(
 			Block.Properties.of()

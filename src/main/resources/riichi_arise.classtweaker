@@ -4,9 +4,8 @@ classTweaker v1 official
 # 26.1+ 不再混淆，命名空间为 official（Mojang 名），且不再 remap。
 # 校验：./gradlew validateAccessWidener
 
-# 客户端假玩家渲染调试用（保留源项目 NeoForge AT 的全部条目）
-accessible method net/minecraft/client/renderer/entity/player/PlayerRenderer setupRotations (Lnet/minecraft/client/player/AbstractClientPlayer;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V
-accessible field net/minecraft/client/model/PlayerModel slim Z
+# 26.4 迁移时删除了 PlayerRenderer.setupRotations / PlayerModel.slim 两条：
+# 26.4 映射下这两个成员已不存在，且本项目代码未使用（宽窄模型走公开枚举 PlayerModelType）。
 
 # AI 形象皮肤注入：访问 ClientPacketListener 的玩家信息表
 accessible field net/minecraft/client/multiplayer/ClientPacketListener playerInfoMap Ljava/util/Map;

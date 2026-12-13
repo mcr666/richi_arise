@@ -1,9 +1,7 @@
 {
-  "block.riichi_arise.fengpan": "风盘",
-  "item.riichi_arise.fengpan": "风盘",
   "block.riichi_arise.mahjong_tile": "麻雀牌",
-  "block.riichi_arise.fengpan_small": "小型风盘",
-  "item.riichi_arise.fengpan_small": "小型风盘",
+  "block.riichi_arise.fengpan_small": "风盘",
+  "item.riichi_arise.fengpan_small": "风盘",
   "gamerule.autoOpenNetPort": "网络接口自动开启",
   "message.riichi_arise.fengpan_join": "已加入牌局",
   "message.riichi_arise.fengpan_seated": "你已入座为 %s 家",

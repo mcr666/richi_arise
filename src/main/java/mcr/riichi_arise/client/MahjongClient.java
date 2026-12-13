@@ -143,9 +143,7 @@ public class MahjongClient {
 		// 每 4 tick 刷新一轮粒子圈（粒子本身有寿命，持续补充保持可见）
 		if (tickCounter % 4 != 0)
 			return;
-		boolean holding = player.getMainHandItem().is(MahjongItems.FENG_PAN.get().asItem())
-				|| player.getOffhandItem().is(MahjongItems.FENG_PAN.get().asItem())
-				|| player.getMainHandItem().is(MahjongItems.FENG_PAN_SMALL.get().asItem())
+		boolean holding = player.getMainHandItem().is(MahjongItems.FENG_PAN_SMALL.get().asItem())
 				|| player.getOffhandItem().is(MahjongItems.FENG_PAN_SMALL.get().asItem());
 		if (!holding)
 			return;

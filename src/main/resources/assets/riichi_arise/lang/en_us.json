@@ -1,9 +1,7 @@
 {
-  "block.riichi_arise.fengpan": "Mahjong Table",
-  "item.riichi_arise.fengpan": "Mahjong Table",
   "block.riichi_arise.mahjong_tile": "Mahjong Tile",
-  "block.riichi_arise.fengpan_small": "Compact Mahjong Table",
-  "item.riichi_arise.fengpan_small": "Compact Mahjong Table",
+  "block.riichi_arise.fengpan_small": "Mahjong Table",
+  "item.riichi_arise.fengpan_small": "Mahjong Table",
   "gamerule.autoOpenNetPort": "Auto-open network port",
   "message.riichi_arise.fengpan_join": "Joined the game",
   "message.riichi_arise.fengpan_seated": "You are seated as player %s",

@@ -12,9 +12,8 @@ import net.minecraft.world.item.ItemStack;
 public class MahjongTabs {
 	public static final Reg<CreativeModeTab> MAHJONG = register("mahjong", CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
 			.title(Component.translatable("item_group.riichi_arise.mahjong"))
-			.icon(() -> new ItemStack(MahjongItems.FENG_PAN.get()))
+			.icon(() -> new ItemStack(MahjongItems.FENG_PAN_SMALL.get()))
 			.displayItems((parameters, tabData) -> {
-				tabData.accept(MahjongItems.FENG_PAN.get());
 				tabData.accept(MahjongItems.FENG_PAN_SMALL.get());
 				// TODO(Fabric)：Patchouli 手册本期移除，原由 book.json creative_tab 自动加入
 				tabData.accept(MahjongTileItem.create(-1));

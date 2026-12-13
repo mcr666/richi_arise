@@ -32,9 +32,7 @@ public class MahjongItems {
 			new MahjongTileItem(MahjongBlocks.MAHJONG_TILE_BLOCK.get(),
 					new Item.Properties().setId(itemKey("mahjong_tile")).stacksTo(4)));
 
-	public static final Reg<Item> FENG_PAN = register("fengpan",
-			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN.get(),
-					new Item.Properties().setId(itemKey("fengpan"))));
+	// 2x2 大风盘物品已移除：只保留小型风盘
 
 	public static final Reg<Item> FENG_PAN_SMALL = register("fengpan_small",
 			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN_SMALL.get(),

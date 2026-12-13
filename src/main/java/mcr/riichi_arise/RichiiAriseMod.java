@@ -27,7 +27,7 @@ public final class RichiiAriseMod implements ModInitializer {
 	public void onInitialize() {
 		// 触发静态注册（引用具体字段而非仅加载类）
 		java.util.Objects.requireNonNull(MahjongItems.MAHJONG_TILE);
-		java.util.Objects.requireNonNull(MahjongBlocks.FENG_PAN);
+		java.util.Objects.requireNonNull(MahjongBlocks.FENG_PAN_SMALL);
 		java.util.Objects.requireNonNull(MahjongBlockEntities.MAHJONG_TILE);
 		java.util.Objects.requireNonNull(MahjongComponents.TILE_CODE);
 		MahjongLoot.init();
