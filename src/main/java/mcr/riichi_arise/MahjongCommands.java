@@ -21,7 +21,6 @@ import mcr.riichi_arise.game.MahjongTileNotation;
 import mcr.riichi_arise.game.RichiTableManager;
 import mcr.riichi_arise.game.RichiTableState;
 
-import net.minecraft.commands.SharedSuggestionProvider;
 
 /**
  * 麻雀指令：
@@ -77,16 +76,19 @@ public class MahjongCommands {
 							.then(Commands.literal("replace")
 									// 替换对局中指定玩家的手牌（4 级权限）：hand=牌谱记法（如 123m123p123456s11z），
 									// seat 可选 e/s/w/n（东南西北），留空为自己
-									.requires(src -> src.hasPermission(4))
+									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER))
 									.then(Commands.argument("hand", StringArgumentType.string())
 											.executes(ctx -> replaceHand(ctx, -1))
 											.then(Commands.argument("seat", StringArgumentType.word())
-													.suggests((c, b) -> SharedSuggestionProvider.suggest(
-															new String[] { "e", "s", "w", "n" }, b))
+													.suggests((c, b) -> {
+														for (String seat : new String[] { "e", "s", "w", "n" })
+															b.suggest(seat);
+														return b.buildFuture();
+													})
 													.executes(ctx -> replaceHand(ctx, seatFromArg(ctx))))))
 							.then(Commands.literal("film")
 									// 剧本牌局（临时，拍视频用）：start = 布置并直接开局；stop = 关闭剧本
-									.requires(src -> src.hasPermission(2))
+									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 									.then(Commands.literal("start").executes(MahjongCommands::filmStart))
 									.then(Commands.literal("stop").executes(ctx -> {
 										ServerLevel level = ctx.getSource().getLevel();
@@ -170,7 +172,7 @@ public class MahjongCommands {
 										return 1;
 									}))))
 							.then(Commands.literal("net")
-									.requires(src -> src.hasPermission(2))
+									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
 									.then(Commands.literal("start")
 											.executes(ctx -> netStart(ctx, mcr.riichi_arise.net.RichiNetConfig.PORT))
 											.then(Commands.argument("port", IntegerArgumentType.integer(1, 65535))

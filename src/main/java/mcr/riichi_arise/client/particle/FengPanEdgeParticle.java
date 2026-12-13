@@ -6,7 +6,6 @@ import mcr.riichi_arise.event.Dist;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -28,13 +27,13 @@ public class FengPanEdgeParticle extends SingleQuadParticle {
 			this.spriteSet = spriteSet;
 		}
 
-		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new FengPanEdgeParticle(worldIn, x, y, z, this.spriteSet);
+		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
+			return new FengPanEdgeParticle(worldIn, x, y, z, this.spriteSet.get(random));
 		}
 	}
 
-	protected FengPanEdgeParticle(ClientLevel world, double x, double y, double z, SpriteSet spriteSet) {
-		super(world, x, y, z);
+	protected FengPanEdgeParticle(ClientLevel world, double x, double y, double z, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+		super(world, x, y, z, sprite);
 		this.setSize(0.1f, 0.1f);
 		this.quadSize = 0.35f;
 		this.lifetime = 14; // 0.7s（与服务端 0.5s 一轮的刷新节奏衔接）
@@ -43,12 +42,11 @@ public class FengPanEdgeParticle extends SingleQuadParticle {
 		this.xd = 0;
 		this.yd = 0;
 		this.zd = 0;
-		this.pickSprite(spriteSet);
 	}
 
 	@Override
-	public ParticleRenderType getGroup() {
-		return ParticleRenderType.SINGLE_QUADS;
+	protected net.minecraft.client.particle.SingleQuadParticle.Layer getLayer() {
+		return net.minecraft.client.particle.SingleQuadParticle.Layer.bySprite(this.sprite);
 	}
 
 	@Override

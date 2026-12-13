@@ -30,11 +30,9 @@ import mcr.riichi_arise.block.entity.MahjongTileBlockEntity;
  * 点侧面 = 竖放立牌（整格高，{@link #FACING} 为牌面朝外方向），点底面不可放。
  */
 public class MahjongTileBlock extends Block implements EntityBlock {
-	public static final MapCodec<MahjongTileBlock> CODEC = simpleCodec(MahjongTileBlock::new);
-
 	/** 竖放立牌朝向（牌面朝外的水平方向）；平放时无意义 */
-	public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
-			HorizontalDirectionalBlock.FACING;
+	public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction> FACING =
+			net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 	/** true=竖放立牌，false=平放 */
 	public static final BooleanProperty STANDING = BooleanProperty.create("standing");
 
@@ -48,11 +46,6 @@ public class MahjongTileBlock extends Block implements EntityBlock {
 		registerDefaultState(stateDefinition.any()
 				.setValue(STANDING, false)
 				.setValue(FACING, Direction.NORTH));
-	}
-
-	@Override
-	protected MapCodec<? extends Block> codec() {
-		return CODEC;
 	}
 
 	@Override

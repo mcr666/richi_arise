@@ -50,9 +50,9 @@ public final class RoomTitleOverlay {
 	/** 显示标题：顶行 header，正文 body（按颜色着色） */
 	public static void show(Component header, Component body, int color) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.getToasts() == null)
+		if (mc.gui.toastManager() == null)
 			return;
-		mc.getToasts().addToast(new SystemToast(
+		mc.gui.toastManager().addToast(new SystemToast(
 				SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
 				header,
 				body.copy().withStyle(s -> s.withColor(color & 0xFFFFFF))));
@@ -95,9 +95,9 @@ public final class RoomTitleOverlay {
 		// 色相在紫/黑/蓝间循环；逐字略作相位偏移，效果与结算界面役满番种彩色字一致
 		float phase = (elapsed % CHAOS_CYCLE_MS) / (float) CHAOS_CYCLE_MS * CHAOS_RGB.length;
 		var pose = g.pose();
-		pose.pushPose();
-		pose.translate(x0, y0, 0);
-		pose.scale(CHAOS_SCALE, CHAOS_SCALE, 1.0f);
+		pose.pushMatrix();
+		pose.translate(x0, y0);
+		pose.scale(CHAOS_SCALE, CHAOS_SCALE);
 		int cx = 0;
 		for (int i = 0; i < full.length(); i++) {
 			String ch = String.valueOf(full.charAt(i));
@@ -108,7 +108,7 @@ public final class RoomTitleOverlay {
 			g.text(font, part, cx, 0, alphaBits | cycleColor(phase - i * 0.08f), true);
 			cx += font.width(ch);
 		}
-		pose.popPose();
+		pose.popMatrix();
 	}
 
 	/** 按相位在紫/黑/蓝色板间插值（phase 每 +1 前进一个色段） */

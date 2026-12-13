@@ -5,8 +5,8 @@ import java.util.concurrent.Executor;
 
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.server.packs.resources.PreparableReloadListener.PreparationBarrier;
+import net.minecraft.server.packs.resources.PreparableReloadListener.SharedState;
 
 import mcr.riichi_arise.RichiiAriseMod;
 import mcr.riichi_arise.voice.VoiceCache;
@@ -29,9 +29,8 @@ public final class VoicePackReloadHandler implements IdentifiableResourceReloadL
 	}
 
 	@Override
-	public CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager resourceManager,
-			ProfilerFiller prepareProfiler, ProfilerFiller reloadProfiler, Executor backgroundExecutor,
-			Executor gameExecutor) {
+	public CompletableFuture<Void> reload(SharedState sharedState, Executor prepareExecutor,
+			PreparationBarrier barrier, Executor gameExecutor) {
 		// 只失效缓存，不在这里扫描：重载完成后首次访问再重建索引
 		VoiceCache.invalidate();
 		AiSkins.invalidate();

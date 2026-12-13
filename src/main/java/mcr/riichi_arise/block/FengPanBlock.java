@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -337,7 +338,7 @@ public class FengPanBlock extends Block {
 		AABB tableBox = AABB.encapsulatingFullBlocks(origin, farCorner).expandTowards(0, 1, 0)
 				.expandTowards(5, 4, 5).expandTowards(-5, 0, -5);
 		for (Entity e : level.getEntitiesOfClass(Entity.class, tableBox,
-				e -> e.getType() == EntityType.ITEM_DISPLAY || e.getType() == EntityType.TEXT_DISPLAY
+				e -> e.getType() == EntityTypes.ITEM_DISPLAY || e.getType() == EntityTypes.TEXT_DISPLAY
 						|| e.getType() == EntityTypes.INTERACTION))
 			e.discard();
 	}
@@ -364,20 +365,22 @@ public class FengPanBlock extends Block {
 	 * 手持其他物品/空手仍走 useWithoutItem 的开桌流程。
 	 */
 	@Override
-	protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+	protected net.minecraft.world.InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
 			Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hitResult) {
 		var playable = stack.get(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE);
 		if (playable != null && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
-			var song = playable.song()
-					.unwrap(serverLevel.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.JUKEBOX_SONG));
-			if (song.isPresent()) {
-				var def = song.get();
+			var songs = serverLevel.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.JUKEBOX_SONG);
+			var songKey = playable.song().unwrapKey();
+			if (songKey.isPresent()) {
+				var def = songs.getValue(songKey.get());
+				if (def == null)
+					return net.minecraft.world.InteractionResult.SUCCESS;
 				Vec3 center = getTableCenter(state, pos);
 				mcr.riichi_arise.fabric.PacketDistributor.sendToPlayersNear(serverLevel, null,
 						center.x, center.y, center.z, 32.0,
 						new mcr.riichi_arise.network.FengPanMusicPayload.PlayRecord(center.x, center.y, center.z,
-								def.soundEvent().value().getLocation(), def.lengthInSeconds(), def.description()));
-				return net.minecraft.world.ItemInteractionResult.SUCCESS; // 双端 SUCCESS：手臂挥动，不消耗物品、不开大厅
+								def.soundEvent().value().location(), def.lengthInSeconds(), def.description()));
+				return net.minecraft.world.InteractionResult.SUCCESS; // 双端 SUCCESS：手臂挥动，不消耗物品、不开大厅
 			}
 		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
@@ -500,7 +503,8 @@ public class FengPanBlock extends Block {
 			x += (level.getRandom().nextDouble() - 0.5) * 0.15;
 			z += (level.getRandom().nextDouble() - 0.5) * 0.15;
 			for (var p : players)
-				level.sendParticles(p, particle, true, x, y, z, 1, 0, 0, 0, 0);
+				level.sendParticles(particle, true, true, x, y, z, 1, 0, 0, 0, 0.0,
+						net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
 		}
 	}
 
@@ -515,7 +519,8 @@ public class FengPanBlock extends Block {
 						center.x + Math.cos(a) * radius,
 						center.y + 0.12,
 						center.z + Math.sin(a) * radius,
-						1, 0, 0, 0, 0);
+						1, 0, 0, 0, 0.0,
+						net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
 			}
 		}
 	}
@@ -727,11 +732,14 @@ public class FengPanBlock extends Block {
 		tag.putFloat("width", 0.16f);
 		tag.putFloat("height", 0.22f);
 		tag.putBoolean("response", true); // 响应右键交互
-		EntityType.loadEntityRecursive(tag, level, entity -> {
-			entity.absSnapTo(pos.x, pos.y, pos.z, 0, 0);
-			level.addFreshEntity(entity);
-			return entity;
-		});
+		EntityType.loadEntityRecursive(tag, level,
+				new net.minecraft.world.entity.EntitySpawnRequest(
+						net.minecraft.world.entity.EntitySpawnReason.COMMAND, true),
+				entity -> {
+					entity.absSnapTo(pos.x, pos.y, pos.z, 0, 0);
+					level.addFreshEntity(entity);
+					return entity;
+				});
 	}
 
 	/**
@@ -768,7 +776,7 @@ public class FengPanBlock extends Block {
 
 	/** 顶雪模型透光 */
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
+	protected boolean propagatesSkylightDown(BlockState state) {
 		return true;
 	}
 }

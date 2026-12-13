@@ -152,7 +152,7 @@ public class MahjongSettingsPayloads {
 					return;
 				boolean val = msg.flag() != 0;
 				if (msg.extra() == RULE_AUTO_NET) {
-					server.getGameRules().getRule(RichiGameRules.AUTO_OPEN_NET_PORT).set(val, server);
+					server.getGameRules().set(RichiGameRules.AUTO_OPEN_NET_PORT, val, server);
 					if (val && !RichiNetManager.isRunning())
 						RichiNetManager.start(server, RichiNetConfig.PORT, RichiNetConfig.BIND);
 				}
@@ -199,7 +199,7 @@ public class MahjongSettingsPayloads {
 	public static void sendSync(ServerPlayer sp) {
 		MinecraftServer server = sp.level().getServer();
 		SettingsSync sync = new SettingsSync(
-				server.getGameRules().getBoolean(RichiGameRules.AUTO_OPEN_NET_PORT),
+				server.getGameRules().get(RichiGameRules.AUTO_OPEN_NET_PORT),
 				RichiNetManager.isRunning(),
 				RichiNetManager.port(),
 				RichiNetManager.bind(),

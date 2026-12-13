@@ -46,13 +46,13 @@ public final class TileIcons {
 		int h = w * TEX_H / TEX_W;
 		if (mcr.riichi_arise.game.TileFlag.base(code) == mcr.riichi_arise.game.TileFlag.WILD_BASE) {
 			// 万能牌：4 帧动态精灵图，按时间选帧后取该帧子矩形（24×32）等比放大绘制
-			int frame = (int) ((net.minecraft.Util.getMillis() / WILD_FRAME_MS) % WILD_FRAMES);
-			g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, WILD_TEX, x, y, w, h, 0.0F, frame * WILD_FRAME_H, WILD_FRAME_W, WILD_FRAME_H, WILD_FRAME_W,
-					WILD_TEX_H);
+			int frame = (int) ((net.minecraft.util.Util.getMillis() / WILD_FRAME_MS) % WILD_FRAMES);
+			g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, WILD_TEX, x, y, 0.0F,
+					frame * WILD_FRAME_H, w, h, WILD_FRAME_W, WILD_FRAME_H, WILD_FRAME_W, WILD_TEX_H);
 			return;
 		}
 		// 全图采样：uWidth/vHeight = 整张贴图像素，缩放绘制到 w×h
-		g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon(code), x, y, w, h, 0.0F, 0.0F, TEX_W, TEX_H, TEX_W, TEX_H);
+		g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon(code), x, y, 0.0F, 0.0F, w, h, TEX_W, TEX_H, TEX_W, TEX_H);
 	}
 
 	/** 便利重载：默认宽 12 → 高 16 */

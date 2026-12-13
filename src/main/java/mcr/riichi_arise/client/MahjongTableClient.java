@@ -16,7 +16,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.components.LerpingBossEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -206,9 +205,6 @@ public final class MahjongTableClient {
 		SLAMS.entrySet().removeIf(en -> advanceSlam(level, en.getValue()));
 		// 拔北飞行动画：手中北风浮起 → 飘到拔北位 → 降落
 		FLIGHTS.entrySet().removeIf(en -> advanceFlight(level, en.getValue()));
-		// AI 假玩家挥手动画：坐姿实体 tick 为空，须在此逐 tick 驱动 swingTime 推进、播完复位；
-		// 站姿已由原版 tick 自行推进。
-		driveAvatarWaves();
 		// 坐姿载具落定：载具有乘客时 aiStep 不自动重力，改由原版碰撞逐 tick 下落落定（站姿原版重力自落）
 		settleAvatars(level);
 		// AI 形象落地后重新对准桌心一次：重力落定瞬间（onGround 由 false→true）重算俯角/朝向
@@ -385,8 +381,9 @@ public final class MahjongTableClient {
 			double vz = (level.getRandom().nextDouble() - 0.5) * 0.12;
 			level.addParticle(particle, impact.x + dx, impact.y + 0.01, impact.z + dz, vx, vy, vz);
 		}
-		level.playLocalSound(impact.x, impact.y, impact.z, SoundEvents.STONE_BREAK, SoundSource.BLOCKS,
-				SLAM_SOUND_VOLUME, SLAM_SOUND_PITCH, false);
+		SoundEvents.STONE.breakSound().ifPresent(sound -> level.playLocalSound(
+				net.minecraft.core.BlockPos.containing(impact), sound, SoundSource.BLOCKS,
+				SLAM_SOUND_VOLUME, SLAM_SOUND_PITCH, false));
 	}
 
 	private static void schedule(long key, int delay, Runnable run) {
@@ -568,10 +565,10 @@ public final class MahjongTableClient {
 	/** 把动画变换写进显示实体的 SynchedEntityData（经反射访问器） */
 	private static void applyTransform(Entity e, Transformation t) {
 		SynchedEntityData data = e.getEntityData();
-		data.set(ACC_TRANSLATION, t.getTranslation());
-		data.set(ACC_SCALE, t.getScale());
-		data.set(ACC_LEFT_ROT, t.getLeftRotation());
-		data.set(ACC_RIGHT_ROT, t.getRightRotation());
+		data.set(ACC_TRANSLATION, new org.joml.Vector3f(t.translation()));
+		data.set(ACC_SCALE, new org.joml.Vector3f(t.scale()));
+		data.set(ACC_LEFT_ROT, new org.joml.Quaternionf(t.leftRotation()));
+		data.set(ACC_RIGHT_ROT, new org.joml.Quaternionf(t.rightRotation()));
 	}
 
 	/** 为一张立牌手牌注册推倒动画（保留实体，由 tick 驱动旋转倒下） */
@@ -653,7 +650,7 @@ public final class MahjongTableClient {
 		MahjongTablePayload.ViewMessage own = participatingView();
 		Vec3 best = own != null ? TABLE_CENTERS.get(own.originPacked()) : null;
 		if (best == null) {
-			Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+			Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.mainCamera().position();
 			double bestD = 12 * 12;
 			for (Vec3 c : TABLE_CENTERS.values()) {
 				double d = c.distanceToSqr(cam);
@@ -1232,7 +1229,7 @@ public final class MahjongTableClient {
 					if (img.getWidth() != 64 || img.getHeight() != 64)
 						return false;
 					// getPixelRGBA 为内存 RGBA 字节序（小端）→ alpha 在最高字节
-					return (img.getPixelRGBA(54, 20) >>> 24) == 0 && (img.getPixelRGBA(55, 20) >>> 24) == 0;
+					return (img.getPixel(54, 20) >>> 24) == 0 && (img.getPixel(55, 20) >>> 24) == 0;
 				} finally {
 					img.close();
 				}
@@ -1262,13 +1259,13 @@ public final class MahjongTableClient {
 		double rideY = pos.y; // 初始置于站位高度，随后由 settleAvatars 用原版碰撞落定到脚下实际表面
 		if (!standing) {
 			seat = new net.minecraft.world.entity.decoration.ArmorStand(
-					net.minecraft.world.entity.EntityType.ARMOR_STAND, level) {
+					net.minecraft.world.entity.EntityTypes.ARMOR_STAND, level) {
 				@Override
 				public boolean isPushable() {
 					return false; // 不被玩家推动
 				}
 				@Override
-				public boolean canBeCollidedWith() {
+				public boolean canBeCollidedWith(net.minecraft.world.entity.Entity entity) {
 					return false; // 不阻挡玩家移动（保留碰撞箱仅用于落定地面）
 				}
 				@Override
@@ -1290,7 +1287,7 @@ public final class MahjongTableClient {
 		}
 		RemotePlayer player = new RemotePlayer(level, profile) {
 			@Override
-			public boolean isControlledByLocalInstance() {
+			protected boolean isLocalClientAuthoritative() {
 				return true; // RemotePlayer 默认返回 false，导致 aiStep 不执行重力/碰撞 → 悬空不掉落；强制本地模拟
 			}
 
@@ -1309,16 +1306,15 @@ public final class MahjongTableClient {
 
 			@Override
 			public void tick() {
-				// 站姿：跑原版 tick，受原版重力/碰撞自然落定到地面（真实玩家假人，不会穿方块）；
-				// 坐姿：乘客位置由载具维护，不走物理
-				if (standing)
-					super.tick();
+				// 26.4：挥手动画（SwingState）只在原版 tick 内推进，坐姿也必须跑 tick，
+				// 否则 swing() 会停在第 0 帧（手臂僵直）。乘客位置仍由载具 rideTick 维护。
+				super.tick();
 			}
 		};
 		player.setId(--nextAvatarEntityId); // 客户端唯一负数 id
 		player.noPhysics = false; // 参与碰撞：站姿落到地面/平台而非穿过方块
 		if (!standing) {
-			player.startRiding(seat, true);
+			player.startRiding(seat, true, true);
 			// 出生即在载具挂点，避免首帧闪现原点；此后位置由 rideTick 维护
 			player.setPos(pos.x, rideY, pos.z);
 		} else {
@@ -1399,42 +1395,9 @@ public final class MahjongTableClient {
 					|| prev.handsExposed()[seat] != msg.handsExposed()[seat];
 			if (!acted)
 				continue;
-			// 触发挥手：置 swinging，swingTime 由 driveAvatarWaves 逐 tick 推进（空手挥动 6 tick）
-			a.player().swinging = true;
-			a.player().swingTime = -1;
-			a.player().swingingArm = net.minecraft.world.InteractionHand.MAIN_HAND;
-		}
-	}
-
-	/** 挥手动画时长（tick，与原版 LivingEntity#getCurrentSwingDuration 默认值一致） */
-	private static final int SWING_TICKS = 6;
-
-	/**
-	 * AI 假玩家挥手驱动：坐姿假玩家的 {@code tick()} 为空实现（乘客位置由载具维护、不走物理），
-	 * 原版的 {@code updateSwingTime()} 因此不会执行——只置 {@code swinging} 手臂不会动。
-	 * 这里按原版等价推进 {@code oAttackAnim/attackAnim}，渲染层（LivingEntityRenderer →
-	 * HumanoidModel.setupAttackAnimation）才会真正挥臂；站姿由原版 tick 自行推进。
-	 */
-	private static void driveAvatarWaves() {
-		for (Map<Integer, Avatar> seats : AVATARS.values()) {
-			for (Avatar a : seats.values()) {
-				if (a.standing())
-					continue; // 站姿：原版 tick 自行推进挥手动画
-				net.minecraft.client.player.RemotePlayer p = a.player();
-				if (p.isRemoved())
-					continue;
-				p.oAttackAnim = p.attackAnim; // 原版在 baseTick 里做；坐姿不走 tick，须在此补
-				if (p.swinging) {
-					p.swingTime++;
-					if (p.swingTime >= SWING_TICKS) {
-						p.swingTime = 0;
-						p.swinging = false;
-					}
-				} else {
-					p.swingTime = 0;
-				}
-				p.attackAnim = p.swingTime / (float) SWING_TICKS;
-			}
+			// 触发挥手：26.4 挥手状态封装进 LivingEntity.SwingState，只能通过 swing() 启动
+			a.player().swing(net.minecraft.world.InteractionHand.MAIN_HAND,
+					net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
 		}
 	}
 
@@ -1639,7 +1602,8 @@ public final class MahjongTableClient {
 					&& !SLAMS.containsKey(e.getId()) && moved(e, p)) {
 				// 仅位置/朝向变化：实体自带插值（teleport_duration）平滑过渡，不重建
 				// （拔北飞行中的实体由飞行动画逐 tick 驱动，跳过插值以免抖动）
-				e.lerpTo(p.pos().x, p.pos().y, p.pos().z, p.yRot(), 0, 0);
+				e.moveOrInterpolateTo(net.minecraft.world.entity.PositionPath.of(
+						new Vec3(p.pos().x, p.pos().y, p.pos().z)), p.yRot(), e.getXRot());
 			}
 			if (e != null) {
 				fresh.put(slot.slotKey(), new Entry(e.getId(), slot.sig()));
@@ -1716,8 +1680,10 @@ public final class MahjongTableClient {
 				return;
 			}
 			// 文本变化：就地更新 NBT（Entity.load 需带 Pos 保持位置）
-			td.load(withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), tag, text),
-					new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot()));
+			td.load(net.minecraft.world.level.storage.TagValueInput.create(
+					net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(),
+					withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), tag, text),
+							new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot())));
 			fresh.put(slotKey, new Entry(td.getId(), text));
 			return;
 		}
@@ -1749,9 +1715,9 @@ public final class MahjongTableClient {
 	 */
 	/** 发牌时逐张的落牌音效：深板岩放置声（客户端本地播放，音量压低） */
 	private static void playDealSound(ClientLevel level, Vec3 pos) {
-		level.playLocalSound(pos.x, pos.y, pos.z,
-				net.minecraft.sounds.SoundEvents.DEEPSLATE_PLACE,
-				net.minecraft.sounds.SoundSource.BLOCKS, 0.5f, 0.85f, false);
+		net.minecraft.sounds.SoundEvents.DEEPSLATE.placeSound().ifPresent(sound -> level.playLocalSound(
+				net.minecraft.core.BlockPos.containing(pos), sound,
+				net.minecraft.sounds.SoundSource.BLOCKS, 0.5f, 0.85f, false));
 	}
 
 	private static Entity spawnSlot(ClientLevel level, TableRender table, long tableKey, TableLayout.Geom geom,
@@ -1910,8 +1876,10 @@ public final class MahjongTableClient {
 			if (table.centerSig.equals(text))
 				return; // 完全不变：复用
 			// 文本变化：就地更新 NBT（Entity.load 需带 Pos 保持位置）
-			td.load(withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", text),
-					new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot()));
+			td.load(net.minecraft.world.level.storage.TagValueInput.create(
+					net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(),
+					withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", text),
+							new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot())));
 			table.centerSig = text;
 			return;
 		}
@@ -1926,20 +1894,15 @@ public final class MahjongTableClient {
 	// 对局状态 → boss 栏（仅结算横幅；局目/本场/牌山剩余已改桌心悬浮文本）
 	// ==================================================================
 
-	/** boss 栏所在的 BossHealthOverlay.events（包级私有，反射获取，缓存 Field） */
-	private static Field bossEventsField;
-
-	@SuppressWarnings("unchecked")
+	/**
+	 * boss 栏事件表。
+	 *
+	 * <p>TODO(26.4)：26.4 起 Gui 不再持有 BossHealthOverlay（{@code Gui#getBossOverlay} 已移除），
+	 * 客户端无法取得该实例，原反射路径失效。返回 null 会走调用方既有的"静默降级"分支
+	 * （不显示 boss 栏横幅，不影响对局）。恢复需改为服务端下发 BossEvent 包。</p>
+	 */
 	private static Map<UUID, LerpingBossEvent> bossEvents() {
-		try {
-			if (bossEventsField == null) {
-				bossEventsField = BossHealthOverlay.class.getDeclaredField("events");
-				bossEventsField.setAccessible(true);
-			}
-			return (Map<UUID, LerpingBossEvent>) bossEventsField.get(Minecraft.getInstance().gui.getBossOverlay());
-		} catch (ReflectiveOperationException | NullPointerException e) {
-			return null; // 反射失败：静默降级（不显示状态栏，不影响对局）
-		}
+		return null;
 	}
 
 	/** 本桌 boss 栏 UUID（由桌 originPacked 派生，稳定唯一；多桌各自独立一条） */
@@ -1961,7 +1924,7 @@ public final class MahjongTableClient {
 			return;
 		}
 		UUID id = bossBarUuid(key);
-		float progress = Mth.clamp(msg.wallCount() / 70.0f, 0.0f, 1.0f);
+		float progress = Math.clamp(msg.wallCount() / 70.0f, 0.0f, 1.0f);
 		Component name = bossBarName(msg);
 		LerpingBossEvent bar = events.get(id);
 		if (bar == null) {
@@ -2006,7 +1969,10 @@ public final class MahjongTableClient {
 	 * 同路径），实体才会进入渲染/tick 管理。
 	 */
 	private static Entity spawnLocal(ClientLevel level, CompoundTag nbt, Vec3 pos, float yRot) {
-		return net.minecraft.world.entity.EntityType.loadEntityRecursive(nbt, level, entity -> {
+		return net.minecraft.world.entity.EntityType.loadEntityRecursive(nbt, level,
+				new net.minecraft.world.entity.EntitySpawnRequest(
+						net.minecraft.world.entity.EntitySpawnReason.COMMAND, true),
+				entity -> {
 			// 客户端唯一负数 id：与服务端实体 id 区间隔离。loadEntityRecursive 分配的 id 来自
 			// 全局 ENTITY_COUNTER，在专用服务器上与服务端计数器各自独立递增，迟早与服务器下发的
 			// 真实实体（掉落物/箭/生物等）撞 id——服务器实体包会顶掉本桌显示实体再触发重建，
@@ -2072,7 +2038,8 @@ public final class MahjongTableClient {
 		Entity e = level.getEntity(id);
 		if (e == null || e.isRemoved())
 			return;
-		e.lerpTo(e.getX(), e.getY() + dy, e.getZ(), e.getYRot(), e.getXRot(), 0);
+		e.moveOrInterpolateTo(net.minecraft.world.entity.PositionPath.of(
+				new Vec3(e.getX(), e.getY() + dy, e.getZ())), e.getYRot(), e.getXRot());
 	}
 
 	/** 除 selectedSeat/Index 外全部渲染相关字段一致（record 含数组需逐项比较） */

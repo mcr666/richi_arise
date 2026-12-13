@@ -98,8 +98,9 @@ public class FengPanSmallBlock extends FengPanBlock {
 
 	/** 无 2×2 连锁拆除；只跟踪下方支撑是否为下半砖（决定整桌是否下移半格） */
 	@Override
-	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
-			LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+	protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+			net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos, Direction direction,
+			BlockPos neighborPos, BlockState neighborState, net.minecraft.util.RandomSource random) {
 		if (direction == Direction.DOWN) {
 			boolean onSlab = isBottomSlab(neighborState);
 			if (state.getValue(ON_SLAB) != onSlab)

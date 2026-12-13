@@ -24,20 +24,20 @@ public class FengPanMusicPayload {
 				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "fengpan_music"));
 
 		/** Component 的 StreamCodec（RegistryFriendlyByteBuf 无 writeComponent，走 Codec 编码） */
-		static final StreamCodec<io.netty.buffer.ByteBuf, Component> NAME_CODEC = ByteBufCodecs
-				.fromCodec(ComponentSerialization.CODEC);
+		static final StreamCodec<RegistryFriendlyByteBuf, Component> NAME_CODEC = ByteBufCodecs
+				.fromCodecWithRegistries(ComponentSerialization.CODEC);
 
 		public static final StreamCodec<RegistryFriendlyByteBuf, PlayRecord> STREAM_CODEC = StreamCodec.of(
 				(RegistryFriendlyByteBuf buf, PlayRecord msg) -> {
 					buf.writeDouble(msg.x());
 					buf.writeDouble(msg.y());
 					buf.writeDouble(msg.z());
-					buf.writeResourceLocation(msg.sound());
+					buf.writeIdentifier(msg.sound());
 					buf.writeFloat(msg.durationSec());
 					NAME_CODEC.encode(buf, msg.name());
 				},
 				(RegistryFriendlyByteBuf buf) -> new PlayRecord(buf.readDouble(), buf.readDouble(), buf.readDouble(),
-						buf.readResourceLocation(), buf.readFloat(), NAME_CODEC.decode(buf)));
+						buf.readIdentifier(), buf.readFloat(), NAME_CODEC.decode(buf)));
 
 		@Override
 		public Type<PlayRecord> type() {

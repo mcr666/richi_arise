@@ -6,7 +6,6 @@ import mcr.riichi_arise.event.Dist;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -29,8 +28,8 @@ public class AstralBurstParticle extends SingleQuadParticle {
 			this.spriteSet = spriteSet;
 		}
 
-		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-			return new AstralBurstParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet);
+		public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, net.minecraft.util.RandomSource random) {
+			return new AstralBurstParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.spriteSet.get(random));
 		}
 	}
 
@@ -40,8 +39,8 @@ public class AstralBurstParticle extends SingleQuadParticle {
 
 	private final float riseSign; // +1 上升，-1 下降
 
-	protected AstralBurstParticle(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, SpriteSet spriteSet) {
-		super(world, x, y, z);
+	protected AstralBurstParticle(ClientLevel world, double x, double y, double z, double vx, double vy, double vz, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite) {
+		super(world, x, y, z, sprite);
 		this.setSize(0.1f, 0.1f);
 		this.quadSize = 0.45f;
 		this.lifetime = 100; // 5s
@@ -52,12 +51,11 @@ public class AstralBurstParticle extends SingleQuadParticle {
 		// 一半粒子向上螺旋，一半向下
 		this.riseSign = this.random.nextBoolean() ? 1.0f : -1.0f;
 		this.yd = vy * this.riseSign;
-		this.pickSprite(spriteSet);
 	}
 
 	@Override
-	public ParticleRenderType getGroup() {
-		return ParticleRenderType.SINGLE_QUADS;
+	protected net.minecraft.client.particle.SingleQuadParticle.Layer getLayer() {
+		return net.minecraft.client.particle.SingleQuadParticle.Layer.bySprite(this.sprite);
 	}
 
 	@Override

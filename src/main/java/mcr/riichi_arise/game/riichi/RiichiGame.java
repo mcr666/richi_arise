@@ -1464,7 +1464,7 @@ public class RiichiGame {
 		MahjongGameLog.turnEvent(level, origin, seat, "d", turnDetail);
 		Vec3 riverPos = FengPanBlock.riverTilePos(level, origin, seat, st.riverCodes(seat).size() - 1);
 		level.playSound(null, riverPos.x, riverPos.y, riverPos.z,
-				SoundEvents.DECORATED_POT_HIT, SoundSource.PLAYERS, 0.9f, 1.25f);
+				SoundEvents.DECORATED_POT_INSERT_FAIL, SoundSource.PLAYERS, 0.9f, 1.25f);
 		// 开响应窗口（无人可选 → 直接下家）；AI 刚立直宣言后打出的牌额外停 1s 再推进（观感节奏）
 		openClaimWindow(seat, code, ps[seat].ai && riichiDeclared);
 	}
@@ -4430,7 +4430,7 @@ public class RiichiGame {
 					dealerSeat(), pc(), kitaCounts);
 		}
 		int idx = RiichiBot.chooseDiscard(ps[seat], visible, buildDora34(),
-				level.random::nextDouble, pendingRiichi, danger, dangerWeight, 0);
+				level.getRandom()::nextDouble, pendingRiichi, danger, dangerWeight, 0);
 		// 玻璃之间：同种牌优先打透明牌（卖掉透明的那张，保留不透明的同等牌；其它模式不受影响）
 		if (wall.isGlassMode() && idx >= 0 && idx < ps[seat].hand.size()) {
 			int chosenBase = mcr.riichi_arise.game.TileFlag.base(ps[seat].hand.get(idx));

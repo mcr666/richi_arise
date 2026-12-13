@@ -188,8 +188,10 @@ public final class FanAnnouncer {
 	private static void revealSound() {
 		try {
 			net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-			mc.execute(() -> mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
-					.forUI(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.5f)));
+			mc.execute(() -> mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+					net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.MASTER,
+					1.5f, 1.0f, net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
+					net.minecraft.core.BlockPos.ZERO)));
 		} catch (Throwable ignored) {
 		}
 	}

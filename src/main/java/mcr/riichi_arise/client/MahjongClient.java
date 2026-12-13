@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import mcr.riichi_arise.event.Dist;
@@ -51,38 +50,11 @@ public class MahjongClient {
 	@SubscribeEvent
 	public static void onClientSetup(FMLClientSetupEvent event) {
 		event.enqueueWork(() -> {
-			ItemProperties.register(
-					MahjongItems.MAHJONG_TILE.get(),
-					Identifier.withDefaultNamespace("code"),
-					// 1.21.1 的 ClampedItemPropertyFunction 默认 call 会把返回值钳到 0..1；
-					// 牌面代码是 0..36 的离散整数，必须覆写 call 绕过钳制，否则所有牌都会退化到 0/1。
-					new net.minecraft.client.renderer.item.ClampedItemPropertyFunction() {
-						@Override
-						public float unclampedCall(net.minecraft.world.item.ItemStack stack,
-								net.minecraft.client.multiplayer.ClientLevel level,
-								net.minecraft.world.entity.LivingEntity entity, int seed) {
-							return MahjongTileItem.getCode(stack);
-						}
-
-						@Override
-						public float call(net.minecraft.world.item.ItemStack stack,
-								net.minecraft.client.multiplayer.ClientLevel level,
-								net.minecraft.world.entity.LivingEntity entity, int seed) {
-							return unclampedCall(stack, level, entity, seed);
-						}
-					});
-			// 玻璃之间：透明牌标记（模型包装据此只替换侧面/背面贴图，牌面仍用共用模型）
-			ItemProperties.register(
-					MahjongItems.MAHJONG_TILE.get(),
-					Identifier.withDefaultNamespace("glass"),
-					(stack, level, entity, seed) -> Boolean.TRUE.equals(
-							stack.get(mcr.riichi_arise.MahjongComponents.TILE_GLASS.get())) ? 1f : 0f);
-			// 玻璃之间：玻璃牌背标记（隐藏手牌/牌山/飞牌渲染为玻璃质感牌背）
-			ItemProperties.register(
-					MahjongItems.MAHJONG_TILE.get(),
-					Identifier.withDefaultNamespace("glass_back"),
-					(stack, level, entity, seed) -> Boolean.TRUE.equals(
-							stack.get(mcr.riichi_arise.MahjongComponents.TILE_GLASS_BACK.get())) ? 1f : 0f);
+			// 26.4：ItemProperties/ClampedItemPropertyFunction 已移除，客户端不再注册自定义物品模型属性。
+			// 牌面切换改由数据侧驱动：物品堆写 minecraft:custom_model_data 组件，
+			// 模型 JSON 用原版 range_dispatch 按 custom_model_data 分发到 45 个牌面模型；
+			// 玻璃牌/玻璃牌背用 conditional 的 minecraft:component_matches 直接匹配组件。
+			// 见 docs 迁移计划 §4.1（原 code/glass/glass_back 三个属性已下线）。
 			// 内置 mp3 播放器预热：后台初始化音频子系统并加载 jlayer，消除首次角色语音的播放延迟
 			mcr.riichi_arise.voice.VoicePlayer.warmup();
 		});
@@ -93,19 +65,19 @@ public class MahjongClient {
 		// Tab 玩家列表打开时，屏幕左侧的对局信息叠加层（四家点数排名 / 局目与牌山量 / 场供）
 		event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "table_overlay"),
-				(guiGraphics, partialTick) -> MahjongTableOverlay.render(guiGraphics));
+				guiGraphics -> MahjongTableOverlay.render(guiGraphics));
 		// 紫水晶之间：屏幕左下角的公开备选牌区（3 格实时更新；参战者/开对局信息旁观者可见）
 		event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "amethyst_candidates"),
-				(guiGraphics, partialTick) -> AmethystCandidateOverlay.render(guiGraphics));
+				guiGraphics -> AmethystCandidateOverlay.render(guiGraphics));
 		// 万象修罗中局点数结算：屏幕左侧停靠的叠加层（1s 自动确认）
 		event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "lazurite_point_delta"),
-				(guiGraphics, partialTick) -> MahjongPointDeltaOverlay.render(guiGraphics));
+				guiGraphics -> MahjongPointDeltaOverlay.render(guiGraphics));
 		// 结算界面叠加层（客户端设置「结算界面停靠左侧」开启时）：左侧面板，不打开 GUI、不接管输入
 		event.registerAboveAll(net.minecraft.resources.Identifier.fromNamespaceAndPath(
 				mcr.riichi_arise.RichiiAriseMod.MODID, "settlement_overlay"),
-				(guiGraphics, partialTick) -> MahjongSettlementScreen.renderOverlay(guiGraphics));
+				guiGraphics -> MahjongSettlementScreen.renderOverlay(guiGraphics));
 	}
 
 	/** 报番语音资源包是否确认缺失（对局中的右下角提示依据） */

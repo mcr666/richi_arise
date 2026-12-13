@@ -110,7 +110,7 @@ public class AiCharacterSelectScreen extends Screen {
 		int mouseX = graphics.mouseX();
 		int mouseY = graphics.mouseY();
 		float partialTick = graphics.partialTicks();
-		this.renderBackground(graphics, mouseX, mouseY, partialTick);
+		this.extractBackground(graphics);
 		int left = left();
 		var font = this.font;
 		graphics.centeredText(font, this.title, this.width / 2, top() - 12, 0xFFFFFF);
@@ -172,8 +172,8 @@ public class AiCharacterSelectScreen extends Screen {
 			return;
 		}
 		// 脸部 8×8 → 16×16（含头饰层）
-		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, PREVIEW, PREVIEW, 8f, 8f, 8, 8, 64, 64);
-		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, PREVIEW, PREVIEW, 40f, 8f, 8, 8, 64, 64);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, 8f, 8f, PREVIEW, PREVIEW, 8, 8, 64, 64);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, tex, x, y, 40f, 8f, PREVIEW, PREVIEW, 8, 8, 64, 64);
 	}
 
 	/** 灰色半透明按钮（与大厅同款） */
@@ -191,7 +191,7 @@ public class AiCharacterSelectScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		if (button != 0)
-			return super.mouseClicked(mouseX, mouseY, button);
+			return super.mouseClicked(event, doubleClick);
 		int left = left();
 		int top = top();
 		// 返回
@@ -212,7 +212,7 @@ public class AiCharacterSelectScreen extends Screen {
 					origin.asLong(), MahjongLobbyPayloads.ACT_SET_AVATAR_SEAT, seat << 16, id));
 			return true;
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override

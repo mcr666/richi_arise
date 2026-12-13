@@ -31,19 +31,19 @@ public class MahjongTileBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-		super.saveAdditional(tag, registries);
-		tag.putInt("Code", this.code);
+	protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput out) {
+		super.saveAdditional(out);
+		out.putInt("Code", this.code);
 	}
 
 	@Override
-	protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
-		super.loadAdditional(tag, registries);
-		this.code = tag.getInt("Code");
+	protected void loadAdditional(net.minecraft.world.level.storage.ValueInput in) {
+		super.loadAdditional(in);
+		this.code = in.getIntOr("Code", 0);
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 

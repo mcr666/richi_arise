@@ -165,7 +165,7 @@ public class MahjongPointDeltaScreen extends Screen {
 			sendConfirm(prepared.originPacked());
 		// 界面已关闭时在动作栏继续提示，直到全员确认、服务端推进
 		if (!(mc.gui.screen() instanceof MahjongPointDeltaScreen))
-			mc.gui.setOverlayMessage(Component.literal(waitingText()), false);
+			mc.gui.hud.setOverlayMessage(Component.literal(waitingText()), false);
 	}
 
 	/** "正在等待其他玩家" + 1~6 个点循环变动 */
@@ -281,7 +281,7 @@ public class MahjongPointDeltaScreen extends Screen {
 			confirm();
 			return true;
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override

@@ -189,7 +189,7 @@ public class MahjongSettlementScreen extends Screen {
 		this.confirmButton = addRenderableWidget(Button.builder(
 				Component.translatable("gui.riichi_arise.settlement.confirm"), b -> onClose())
 				.bounds(this.width / 2 - 40, Math.min(this.height - 26, this.height / 2 + 78), 80, 20).build());
-		this.confirmButton.visible = false;
+		this.confirmButton.setVisible(false);
 	}
 
 	@Override
@@ -256,7 +256,7 @@ public class MahjongSettlementScreen extends Screen {
 		boolean timingReady = tierAt < Integer.MAX_VALUE - 1000;
 		boolean finalMode = data.mode() == MahjongSettlementPayload.MODE_FINAL;
 		if (finalMode || (timingReady && age >= tierAt))
-			this.confirmButton.visible = true;
+			this.confirmButton.setVisible(true);
 	}
 
 	/** 展示计时主体（GUI 与叠加层共用）：报番推进、分段显现、自动确认与兜底收尾 */
@@ -296,7 +296,10 @@ public class MahjongSettlementScreen extends Screen {
 			var sound = tierSound();
 			if (sound != null)
 				Minecraft.getInstance().getSoundManager().play(
-						net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, 1.0F));
+						new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound,
+								net.minecraft.sounds.SoundSource.MASTER, 1.0F, 1.0F,
+								net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
+								net.minecraft.core.BlockPos.ZERO));
 		}
 		// 段位语音（满贯/跳满/倍满/三倍满/累计役满/N倍役满）：音效播完 0.5s 后再念，避免与音效重叠
 		if (!levelPlayed && timingReady && data != null
@@ -351,8 +354,11 @@ public class MahjongSettlementScreen extends Screen {
 	/** 役种显现音效（模仿天凤报番的打点音）：经验球吸取声，每条役种响一次 */
 	private static void playRevealSound() {
 		Minecraft.getInstance().getSoundManager().play(
-				net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 1.5F, 0.7F));
+				new net.minecraft.client.resources.sounds.SimpleSoundInstance(
+						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
+						net.minecraft.sounds.SoundSource.MASTER, 1.5F, 0.7F,
+						net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
+						net.minecraft.core.BlockPos.ZERO));
 	}
 
 	/** 单条报番语音的保守时长（刻，2s）：役名与宝牌语音长短差异大，按上限留足，避免提前判"报番结束" */

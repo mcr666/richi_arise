@@ -160,8 +160,8 @@ public class MahjongTicker {
 	@SubscribeEvent
 	public static void onEntityJoinLevel(mcr.riichi_arise.event.EntityJoinLevelEvent event) {
 		if (event.loadedFromDisk() && !event.getLevel().isClientSide()
-				&& (event.getEntity().getType() == net.minecraft.world.entity.EntityType.ITEM_DISPLAY
-						|| event.getEntity().getType() == net.minecraft.world.entity.EntityType.TEXT_DISPLAY
+				&& (event.getEntity().getType() == net.minecraft.world.entity.EntityTypes.ITEM_DISPLAY
+						|| event.getEntity().getType() == net.minecraft.world.entity.EntityTypes.TEXT_DISPLAY
 						|| event.getEntity().getType() == net.minecraft.world.entity.EntityTypes.INTERACTION)
 				&& event.getEntity().entityTags().contains("richi_display")) {
 			event.setCanceled(true);
@@ -172,7 +172,7 @@ public class MahjongTicker {
 	@SubscribeEvent
 	public static void onPlayerLoggedOut(mcr.riichi_arise.event.PlayerEvent.PlayerLoggedOutEvent event) {
 		if (!event.getEntity().level().isClientSide())
-			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().getServer(),
+			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().level().getServer(),
 					event.getEntity().getStringUUID());
 		// 清掉该观看者的网络去重记录（形象索引 / 上次已发包），重连后重新下发
 		try {
@@ -185,7 +185,7 @@ public class MahjongTicker {
 	@SubscribeEvent
 	public static void onPlayerChangedDimension(mcr.riichi_arise.event.PlayerEvent.PlayerChangedDimensionEvent event) {
 		if (!event.getEntity().level().isClientSide())
-			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().getServer(),
+			mcr.riichi_arise.game.MahjongLobby.handlePlayerLeave(event.getEntity().level().getServer(),
 					event.getEntity().getStringUUID());
 		// 换维度后原桌可能仍在附近范围内：清掉去重记录，避免"上次已发包"挡住新桌面重发
 		// （注意：刚退出牌局途中可能还有一包要发，因此只清"整包比对"记录，保留形象索引缓存）

@@ -220,7 +220,7 @@ public class PaipuDetailScreen extends Screen {
 				return true;
 			}
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	private static boolean inRect(int[] r, double x, double y) {
@@ -236,7 +236,7 @@ public class PaipuDetailScreen extends Screen {
 			PaipuListScreen.open();
 			return true;
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override

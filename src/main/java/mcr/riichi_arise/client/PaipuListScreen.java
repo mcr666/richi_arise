@@ -208,7 +208,7 @@ public class PaipuListScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
@@ -223,7 +223,7 @@ public class PaipuListScreen extends Screen {
 			MajsoulPaipu.load(majsoulInput.getValue());
 			return true;
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override

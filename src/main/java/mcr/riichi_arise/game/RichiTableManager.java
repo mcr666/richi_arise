@@ -165,7 +165,7 @@ public static void remove(BlockPos origin) {
 		for (Map.Entry<BlockPos, ServerLevel> e : LEVELS.entrySet()) {
 			if (e.getValue() != level || !TABLES.containsKey(e.getKey()))
 				continue;
-			double d = e.getKey().getCenter().distanceToSqr(pos);
+			double d = net.minecraft.world.phys.Vec3.atCenterOf(e.getKey()).distanceToSqr(pos);
 			if (d <= bestDist) {
 				bestDist = d;
 				best = e.getKey();

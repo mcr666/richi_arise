@@ -43,8 +43,8 @@ public final class FabricNetwork {
 		// 双向包：两个方向都注册类型；收发端各自注册 receiver（客户端 receiver 在 client 入口注册）
 		MESSAGES.forEach((type, message) -> {
 			Message m = message;
-			PayloadTypeRegistry.playC2S().register((CustomPacketPayload.Type) type, (StreamCodec) m.codec());
-			PayloadTypeRegistry.playS2C().register((CustomPacketPayload.Type) type, (StreamCodec) m.codec());
+			PayloadTypeRegistry.serverboundPlay().register((CustomPacketPayload.Type) type, (StreamCodec) m.codec());
+			PayloadTypeRegistry.clientboundPlay().register((CustomPacketPayload.Type) type, (StreamCodec) m.codec());
 		});
 
 		MESSAGES.forEach((type, message) -> {

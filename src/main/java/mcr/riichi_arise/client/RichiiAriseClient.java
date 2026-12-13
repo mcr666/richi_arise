@@ -73,8 +73,7 @@ public final class RichiiAriseClient implements ClientModInitializer {
 			PaipuReplay.onClientTick(new ClientTickEvent.Post());
 		});
 
-		// 结算悬浮面板：世界渲染末段（对应源项目 RenderLevelStageEvent.AFTER_PARTICLES）
-		net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.LAST.register(
-				MahjongWorldPanels::onRenderLevelLast);
+		// 结算面板（原世界悬浮）：26.4 起 GUI 无法离屏渲染，改注册为 HUD 层居中显示
+		MahjongWorldPanels.register();
 	}
 }

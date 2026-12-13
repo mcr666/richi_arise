@@ -5,9 +5,17 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.FloatTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityProcessor;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -20,6 +28,8 @@ import mcr.riichi_arise.MahjongItems;
  * （照原 FengPanBlock.spawnDisplayEntity/spawnTextDisplay），变换走 legacy 16-float 列主序矩阵
  * （分解格式 compound 的 scale/rotation 实测不生效）。实体带 richi_display 标签且服务端不持久化
  * （牌局状态在内存，重启后旧实体会与状态脱节）；客户端 ClientLevel 生成的实体天然仅本端存在。
+ *
+ * <p>26.4：Component.Serializer / ItemStack#save 均已移除，统一改走 Codec（需 RegistryOps）。
  */
 public final class DisplayEntityNbt {
 	private DisplayEntityNbt() {
@@ -27,7 +37,7 @@ public final class DisplayEntityNbt {
 
 	/** 立直千点棒物品堆 */
 	public static ItemStack riichiStickStack() {
-		return new ItemStack(BuiltInRegistries.ITEM.get(Identifier
+		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier
 				.fromNamespaceAndPath(MahjongItems.NAMESPACE, "mahjong_stick_1000")));
 	}
 
@@ -48,6 +58,10 @@ public final class DisplayEntityNbt {
 		return new float[] { 0, 0, s, 0, 0, s, 0, 0, -s, 0, 0, 0, 0, 0, 0, 1 };
 	}
 
+	private static RegistryOps<Tag> ops(HolderLookup.Provider access) {
+		return RegistryOps.create(NbtOps.INSTANCE, access);
+	}
+
 	/**
 	 * item_display NBT：richi_display 标签 + 可选 extraTag（手牌定位）+ 可选 customName
 	 * （不显示名牌，仅随实体数据同步）+ 牌面 item + transformation 矩阵。
@@ -61,7 +75,7 @@ public final class DisplayEntityNbt {
 		if (extraTag != null)
 			tags.add(StringTag.valueOf(extraTag));
 		tag.put("Tags", tags);
-		tag.put("item", stack.save(access));
+		tag.put("item", ItemStack.CODEC.encodeStart(ops(access), stack).getOrThrow());
 		ListTag matrixTag = new ListTag();
 		for (float v : matrix)
 			matrixTag.add(FloatTag.valueOf(v));
@@ -69,8 +83,8 @@ public final class DisplayEntityNbt {
 		// pos-rot 插值时长（tick）：客户端 lerpTo 移动/转向时由 display 实体自带机制平滑过渡
 		tag.putInt("teleport_duration", 2);
 		if (customName != null)
-			tag.putString("CustomName", net.minecraft.network.chat.Component.Serializer.toJson(
-					net.minecraft.network.chat.Component.literal(customName), access));
+			tag.put("CustomName", ComponentSerialization.CODEC
+					.encodeStart(ops(access), Component.literal(customName)).getOrThrow());
 		return tag;
 	}
 
@@ -82,9 +96,8 @@ public final class DisplayEntityNbt {
 		tags.add(StringTag.valueOf("richi_display"));
 		tags.add(StringTag.valueOf(tag));
 		nbt.put("Tags", tags);
-		// text_display 的 text 必须是 JSON 文本组件（纯字符串会显示为空）
-		nbt.putString("text", net.minecraft.network.chat.Component.Serializer.toJson(
-				net.minecraft.network.chat.Component.literal(text), access));
+		// text_display 的 text 是文本组件（Codec 编码，纯字符串会显示为空）
+		nbt.put("text", ComponentSerialization.CODEC.encodeStart(ops(access), Component.literal(text)).getOrThrow());
 		nbt.putString("billboard", "center");
 		// alignment 在 TextDisplay.readAdditionalSaveData 里是"无条件解码"，缺省会走 NbtOps 报
 		// "Display entityNot a string" 并把 error 刷到日志；显式写入与 billboard 一样的居中值
@@ -98,10 +111,12 @@ public final class DisplayEntityNbt {
 	 * （不会被服务端同步/抓包）。返回生成的实体（失败为 null）。
 	 */
 	public static Entity spawn(Level level, CompoundTag nbt, Vec3 pos, float yRot) {
-		return EntityType.loadEntityRecursive(nbt, level, entity -> {
+		EntityProcessor processor = entity -> {
 			entity.absSnapTo(pos.x, pos.y, pos.z, yRot, 0);
 			level.addFreshEntity(entity);
 			return entity;
-		});
+		};
+		return EntityType.loadEntityRecursive(nbt, level,
+				new EntitySpawnRequest(EntitySpawnReason.COMMAND, true), processor);
 	}
 }

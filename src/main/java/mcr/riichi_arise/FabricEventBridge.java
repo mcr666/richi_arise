@@ -9,7 +9,7 @@ import mcr.riichi_arise.event.RegisterCommandsEvent;
 import mcr.riichi_arise.event.ServerStoppingEvent;
 import mcr.riichi_arise.event.ServerTickEvent;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -45,7 +45,7 @@ public final class FabricEventBridge {
 			MahjongTicker.onPlayerLoggedOut(event);
 		});
 
-		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) ->
 				MahjongTicker.onPlayerChangedDimension(new PlayerEvent.PlayerChangedDimensionEvent(player)));
 
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {

@@ -114,7 +114,7 @@ public class PaipuLocalScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
@@ -132,7 +132,7 @@ public class PaipuLocalScreen extends Screen {
 			PaipuListScreen.open();
 			return true;
 		}
-		return super.keyPressed(keyCode, scanCode, modifiers);
+		return super.keyPressed(event);
 	}
 
 	@Override

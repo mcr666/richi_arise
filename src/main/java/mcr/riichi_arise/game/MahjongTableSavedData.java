@@ -3,14 +3,16 @@ package mcr.riichi_arise.game;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.mojang.serialization.Codec;
+
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
 
 /**
  * 风盘设置持久化（按维度存储）：记录每张风盘（桌角原点）的"上一次配置"——对局类型/思考时限/明牌/
@@ -20,6 +22,13 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class MahjongTableSavedData extends SavedData {
 	private static final String DATA_NAME = "mahjong_tables";
+
+	/** 26.4 起 SavedData 由 Codec 驱动（不再有 save(CompoundTag)/load(CompoundTag) 覆写） */
+	public static final SavedDataType<MahjongTableSavedData> TYPE = new SavedDataType<>(
+			Identifier.fromNamespaceAndPath("riichi_arise", DATA_NAME),
+			MahjongTableSavedData::new,
+			CompoundTag.CODEC.xmap(MahjongTableSavedData::fromTag, MahjongTableSavedData::toTag),
+			null);
 
 	/** 原点 "x,y,z" → 该桌设置 */
 	private final Map<String, Entry> tables = new HashMap<>();
@@ -48,8 +57,7 @@ public final class MahjongTableSavedData extends SavedData {
 	}
 
 	public static MahjongTableSavedData get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(
-				new SavedData.Factory<>(MahjongTableSavedData::new, MahjongTableSavedData::load, null), DATA_NAME);
+		return level.getDataStorage().computeIfAbsent(TYPE);
 	}
 
 	private static String key(BlockPos pos) {
@@ -133,22 +141,22 @@ public final class MahjongTableSavedData extends SavedData {
 		setDirty();
 	}
 
-	private static MahjongTableSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+	private static MahjongTableSavedData fromTag(CompoundTag tag) {
 		MahjongTableSavedData data = new MahjongTableSavedData();
-		for (String k : tag.getAllKeys()) {
+		for (String k : tag.keySet()) {
 			if (k.equals(VOICES_KEY)) {
-				ListTag voices = tag.getList(k, Tag.TAG_STRING);
+				ListTag voices = tag.getListOrEmpty(k);
 				for (int i = 0; i < voices.size(); i++) {
-					String[] kv = voices.getString(i).split("=", 2);
+					String[] kv = voices.getStringOr(i, "").split("=", 2);
 					if (kv.length == 2 && !kv[1].isEmpty())
 						data.playerVoices.put(kv[0], kv[1]);
 				}
 				continue;
 			}
 			if (k.equals(WIN_EFFECTS_KEY)) {
-				ListTag effects = tag.getList(k, Tag.TAG_STRING);
+				ListTag effects = tag.getListOrEmpty(k);
 				for (int i = 0; i < effects.size(); i++) {
-					String[] kv = effects.getString(i).split("=", 2);
+					String[] kv = effects.getStringOr(i, "").split("=", 2);
 					if (kv.length == 2) {
 						try {
 							int v = Integer.parseInt(kv[1]);
@@ -161,9 +169,9 @@ public final class MahjongTableSavedData extends SavedData {
 				continue;
 			}
 			if (k.equals(RIICHI_EFFECTS_KEY)) {
-				ListTag effects = tag.getList(k, Tag.TAG_STRING);
+				ListTag effects = tag.getListOrEmpty(k);
 				for (int i = 0; i < effects.size(); i++) {
-					String[] kv = effects.getString(i).split("=", 2);
+					String[] kv = effects.getStringOr(i, "").split("=", 2);
 					if (kv.length == 2) {
 						try {
 							int v = Integer.parseInt(kv[1]);
@@ -175,27 +183,28 @@ public final class MahjongTableSavedData extends SavedData {
 				}
 				continue;
 			}
-			CompoundTag t = tag.getCompound(k);
+			CompoundTag t = tag.getCompoundOrEmpty(k);
 			boolean[] reserved = new boolean[4];
-			int mask = t.getInt("r");
+			int mask = t.getIntOr("r", 0);
 			for (int i = 0; i < 4; i++)
 				reserved[i] = (mask & 1 << i) != 0;
-			ListTag list = t.getList("a", Tag.TAG_STRING);
+			ListTag list = t.getListOrEmpty("a");
 			String[] modes = new String[4];
 			for (int i = 0; i < 4 && i < list.size(); i++)
-				modes[i] = list.getString(i);
-			data.tables.put(k, new Entry(t.getInt("g"), t.contains("p") ? t.getInt("p") : 4, t.getInt("t"), t.getInt("s"), t.getBoolean("o"),
-					t.contains("rt") ? t.getInt("rt") : 0,
-					t.contains("tb") ? t.getBoolean("tb") : true, t.contains("kk") && t.getBoolean("kk"),
-					!t.contains("sw") || t.getBoolean("sw"),
+				modes[i] = list.getStringOr(i, "");
+			data.tables.put(k, new Entry(t.getIntOr("g", 0), t.getIntOr("p", 4), t.getIntOr("t", 0), t.getIntOr("s", 0),
+					t.getBooleanOr("o", false),
+					t.getIntOr("rt", 0),
+					t.getBooleanOr("tb", true), t.getBooleanOr("kk", false),
+					t.getBooleanOr("sw", true),
 					reserved, modes,
-					t.contains("cm") ? (t.getInt("cm") & RichiTableState.CHAOS_ALL) : RichiTableState.CHAOS_ALL));
+					t.contains("cm") ? (t.getIntOr("cm", 0) & RichiTableState.CHAOS_ALL) : RichiTableState.CHAOS_ALL));
 		}
 		return data;
 	}
 
-	@Override
-	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+	private CompoundTag toTag() {
+		CompoundTag tag = new CompoundTag();
 		for (Map.Entry<String, Entry> e : tables.entrySet()) {
 			CompoundTag t = new CompoundTag();
 			Entry en = e.getValue();

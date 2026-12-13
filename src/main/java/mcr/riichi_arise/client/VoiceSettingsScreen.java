@@ -126,7 +126,7 @@ public class VoiceSettingsScreen extends Screen {
 		int mouseX = graphics.mouseX();
 		int mouseY = graphics.mouseY();
 		float partialTick = graphics.partialTicks();
-		this.renderBackground(graphics, mouseX, mouseY, partialTick);
+		this.extractBackground(graphics);
 		int left = left();
 		int top = top();
 		var font = this.font;
@@ -190,7 +190,7 @@ public class VoiceSettingsScreen extends Screen {
 		double mouseY = event.y();
 		int button = event.button();
 		if (button != 0)
-			return super.mouseClicked(mouseX, mouseY, button);
+			return super.mouseClicked(event, doubleClick);
 		int left = left();
 		int top = top();
 		// 关闭语音
@@ -236,7 +236,7 @@ public class VoiceSettingsScreen extends Screen {
 			currentVoice = id;
 			return true;
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override
@@ -257,16 +257,16 @@ public class VoiceSettingsScreen extends Screen {
 			setVolume(mx);
 			return true;
 		}
-		return super.mouseDragged(mx, my, button, dx, dy);
+		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
 		draggingVolume = false;
-		return super.mouseReleased(mx, my, button);
+		return super.mouseReleased(event);
 	}
 
 	private boolean inBtn(double mx, double my, int x, int y, int w, int h) {

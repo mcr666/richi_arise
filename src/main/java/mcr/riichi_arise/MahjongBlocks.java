@@ -15,21 +15,21 @@ public class MahjongBlocks {
 			Block.Properties.of()
 					.strength(2.0f)
 					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.WOOD)
-					.pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.POPPED)
 					.noOcclusion()));
 
 	public static final Reg<Block> FENG_PAN = register("fengpan", new FengPanBlock(
 			Block.Properties.of()
 					.strength(3.0f)
 					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS)
-					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
 					.noOcclusion()));
 
 	public static final Reg<Block> FENG_PAN_SMALL = register("fengpan_small", new FengPanSmallBlock(
 			Block.Properties.of()
 					.strength(3.0f)
 					.sound(net.minecraft.world.level.block.sounds.BlockSoundSets.GLASS)
-					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
 					.noOcclusion()));
 
 	private static <T extends Block> Reg<T> register(String id, T block) {

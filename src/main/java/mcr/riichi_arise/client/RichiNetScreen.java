@@ -58,7 +58,7 @@ public class RichiNetScreen extends Screen {
 
 	private void rebuildButtons() {
 		clearWidgets();
-		init(this.minecraft, this.width, this.height);
+		init(this.width, this.height);
 	}
 
 	@Override
@@ -157,7 +157,7 @@ public class RichiNetScreen extends Screen {
 				}
 			}
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override

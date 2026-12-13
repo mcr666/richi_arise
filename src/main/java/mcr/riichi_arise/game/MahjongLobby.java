@@ -754,7 +754,7 @@ public final class MahjongLobby {
 				z = center.z + Math.sin(ang) * rad;
 			}
 			net.minecraft.world.entity.Marker marker = new net.minecraft.world.entity.Marker(
-					net.minecraft.world.entity.EntityType.MARKER, level);
+					net.minecraft.world.entity.EntityTypes.MARKER, level);
 			marker.snapTo(x, y, z);
 			marker.setCustomName(net.minecraft.network.chat.Component.literal(RiichiBot.seatDisplayName(st, seat)));
 			marker.setCustomNameVisible(true);
@@ -787,7 +787,7 @@ public final class MahjongLobby {
 			Vec3 pos = FengPanBlock.seatStandPos(level, origin, seat);
 			Vec3 center = FengPanBlock.tableCenter(level, origin);
 			float yaw = (float) Math.toDegrees(Math.atan2(-(center.x - pos.x), center.z - pos.z));
-			p.teleportTo(level, pos.x, pos.y, pos.z, yaw, 0.0f);
+			p.teleportTo(level, pos.x, pos.y, pos.z, java.util.Set.of(), yaw, 0.0f, true);
 		}
 	}
 

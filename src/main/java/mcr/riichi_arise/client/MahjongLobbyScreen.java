@@ -79,7 +79,7 @@ public class MahjongLobbyScreen extends Screen {
 
 	private void rebuildButtons() {
 		clearWidgets();
-		init(this.minecraft, this.width, this.height);
+		init(this.width, this.height);
 	}
 
 	private boolean inQueue() {
@@ -657,7 +657,7 @@ public class MahjongLobbyScreen extends Screen {
 				return true;
 			}
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	// ==================================================================

@@ -533,7 +533,7 @@ public class RichiSettingsScreen extends Screen {
 		int mouseX = graphics.mouseX();
 		int mouseY = graphics.mouseY();
 		float partialTick = graphics.partialTicks();
-		this.renderBackground(graphics, mouseX, mouseY, partialTick);
+		this.extractBackground(graphics);
 		int left = left();
 		int top = top();
 		var font = this.font;
@@ -637,7 +637,7 @@ public class RichiSettingsScreen extends Screen {
 			return true;
 		}
 		if (button != 0 && button != 1)
-			return super.mouseClicked(mouseX, mouseY, button);
+			return super.mouseClicked(event, doubleClick);
 		int left = left();
 		// 滑块条：点击轨道定位并进入拖动（仅左键）
 		if (button == 0 && inScrollbar(mouseX, mouseY)) {
@@ -678,7 +678,7 @@ public class RichiSettingsScreen extends Screen {
 			handleRow(row);
 			return true;
 		}
-		return super.mouseClicked(mouseX, mouseY, button);
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	private void handleRow(Row row) {
@@ -775,16 +775,16 @@ public class RichiSettingsScreen extends Screen {
 			scrollToMouse(my);
 			return true;
 		}
-		return super.mouseDragged(mx, my, button, dx, dy);
+		return super.mouseDragged(event, dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
 		draggingScrollbar = false;
-		return super.mouseReleased(mx, my, button);
+		return super.mouseReleased(event);
 	}
 
 	@Override

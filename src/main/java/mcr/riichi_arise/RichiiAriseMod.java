@@ -30,7 +30,7 @@ public final class RichiiAriseMod implements ModInitializer {
 		java.util.Objects.requireNonNull(MahjongBlocks.FENG_PAN);
 		java.util.Objects.requireNonNull(MahjongBlockEntities.MAHJONG_TILE);
 		java.util.Objects.requireNonNull(MahjongComponents.TILE_CODE);
-		java.util.Objects.requireNonNull(MahjongLoot.SET_TILE_CODE);
+		MahjongLoot.init();
 		java.util.Objects.requireNonNull(MahjongParticleTypes.ASTRAL_BURST);
 		java.util.Objects.requireNonNull(MahjongTabs.MAHJONG);
 		java.util.Objects.requireNonNull(RichiGameRules.AUTO_OPEN_NET_PORT);
@@ -92,7 +92,7 @@ public final class RichiiAriseMod implements ModInitializer {
 		// 内网端口自动开启（gamerule autoOpenNetPort）：每 2 秒检测一次
 		netCheckTicks++;
 		if (netCheckTicks % 40 == 0
-				&& event.getServer().getGameRules().getBoolean(RichiGameRules.AUTO_OPEN_NET_PORT)
+				&& event.getServer().getGameRules().get(RichiGameRules.AUTO_OPEN_NET_PORT)
 				&& !mcr.riichi_arise.net.RichiNetManager.isRunning())
 			mcr.riichi_arise.net.RichiNetManager.start(event.getServer(),
 					mcr.riichi_arise.net.RichiNetConfig.PORT, mcr.riichi_arise.net.RichiNetConfig.BIND);
