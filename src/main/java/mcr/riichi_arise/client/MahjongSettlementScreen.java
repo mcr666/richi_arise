@@ -237,15 +237,42 @@ public class MahjongSettlementScreen extends Screen {
 
 	/** 世界悬浮面板每 tick（MahjongClient 转发）：驱动与叠加层完全相同的计时/播报/自动确认 */
 	public static void tickWorld() {
-		if (!worldActive)
+		if (!worldActive) {
+			attackWasDown = false;
 			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) {
 			worldActive = false;
 			data = null;
 			return;
 		}
+		// 左键点击桌心面板方向 = 点「确定」（按下沿触发，每 tick 只判一次）
+		boolean attackDown = mc.options.keyAttack.isDown();
+		if (attackDown && !attackWasDown)
+			worldClickConfirm();
+		attackWasDown = attackDown;
 		tickState();
+	}
+
+	/** 上一 tick 左键是否按着（沿检测用） */
+	private static boolean attackWasDown;
+
+	/** 左键点桌心面板方向：全部显现后 = 确认并收起；已确认仍挂着 = 强制收起（兜住终局后不消失）；报番中忽略 */
+	private static void worldClickConfirm() {
+		if (!WorldPanelSubmit.hitTest())
+			return;
+		int tierAt = tierAtNow();
+		boolean timingReady = tierAt < Integer.MAX_VALUE - 1000;
+		boolean finalMode = data != null && data.mode() == MahjongSettlementPayload.MODE_FINAL;
+		if (confirmSent) {
+			// 已确认但面板仍挂着（服务端迟迟未推进/异常）：点击强制收起
+			closeWorld();
+		} else if (finalMode || (timingReady && age >= tierAt)) {
+			// 与 GUI「确定」按钮同条件：全部显现后才可确认，避免报番中被误点跳过
+			sendConfirmIfNeeded();
+			closeWorld();
+		}
 	}
 
 	@Override

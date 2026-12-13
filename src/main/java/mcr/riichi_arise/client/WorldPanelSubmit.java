@@ -31,6 +31,56 @@ public final class WorldPanelSubmit {
 	/** 像素→世界换算：100 px = 1 格（与 1.21.1 原实现 PIXELS_PER_BLOCK 一致） */
 	static final float PXB = 100f;
 
+	/** 左键点击的视线是否命中世界立牌矩形（供「点桌心面板方向 = 点确定」）。
+	 *  与 {@link #submit} 同一套锚点/尺寸来源：立牌底边贴锚点、水平居中、朝向相机。 */
+	public static boolean hitTest() {
+		Minecraft mc = Minecraft.getInstance();
+		boolean settle = MahjongSettlementScreen.worldActive;
+		boolean delta = MahjongPointDeltaScreen.isActiveWorld();
+		if ((!settle && !delta) || mc.player == null || mc.level == null)
+			return false;
+		Vec3 anchor = MahjongTableClient.floatingPanelAnchor();
+		if (anchor == null)
+			return false;
+		int pw, ph;
+		if (settle) {
+			int[] sz = MahjongSettlementScreen.panelSize(Integer.MAX_VALUE / 2);
+			pw = sz[0];
+			ph = sz[1];
+		} else {
+			int[] sz = MahjongPointDeltaScreen.measurePanel();
+			if (sz == null)
+				return false;
+			pw = sz[0];
+			ph = sz[1];
+		}
+		if (pw <= 0 || ph <= 0)
+			return false;
+		Vec3 eye = mc.player.getEyePosition();
+		Vec3 look = mc.player.getViewVector(1.0f);
+		// 面板法线 = 锚点→相机的水平方向（竖直立牌水平朝向玩家，无俯仰）
+		double nx = eye.x - anchor.x, nz = eye.z - anchor.z;
+		double nl = Math.sqrt(nx * nx + nz * nz);
+		if (nl < 1e-4)
+			return false;
+		nx /= nl;
+		nz /= nl;
+		double denom = look.x * nx + look.z * nz;
+		if (denom > -1e-4)
+			return false; // 视线平行/背向面板
+		double t = ((anchor.x - eye.x) * nx + (anchor.z - eye.z) * nz) / denom;
+		if (t <= 0)
+			return false;
+		Vec3 hit = eye.add(look.scale(t));
+		// 横向：面板水平轴 = 法线的水平垂直向量（方向无所谓，取绝对值）
+		double du = (hit.x - anchor.x) * -nz + (hit.z - anchor.z) * nx;
+		double margin = 0.1; // 10px 宽容，准星贴边也能点中
+		if (Math.abs(du) > pw / 2f / PXB + margin)
+			return false;
+		double dv = hit.y - anchor.y; // 底边贴锚点，向上为面板高度
+		return dv >= -margin && dv <= ph / PXB + margin;
+	}
+
 	/** 上一帧面板是否激活（驱动桌心信息文本隐藏/恢复） */
 	private static boolean panelActiveLast;
 
