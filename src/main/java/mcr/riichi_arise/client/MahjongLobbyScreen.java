@@ -597,11 +597,11 @@ public class MahjongLobbyScreen extends Screen {
 				return true;
 			}
 			// 右侧游戏设置列表命中：左键循环切换；右键弹出全部候选列表
-			if (this.pickerSeat < 0 && (button == 0 || button == 1)) {
+			if (this.pickerSeat < 0 && (button == 1 || button == 3)) {
 				for (int i = 0; i < this.settingRows.size(); i++) {
 					SettingRow r = this.settingRows.get(i);
 					if (mouseX >= r.x() && mouseX < r.x() + r.w() && mouseY >= r.y() && mouseY < r.y() + r.h()) {
-						if (button == 0)
+						if (button == 1)
 							r.action().run();
 						else if (r.options() != null && !r.options().isEmpty())
 							this.settingPickerRow = i; // 右键：弹出候选列表
@@ -610,10 +610,10 @@ public class MahjongLobbyScreen extends Screen {
 				}
 			}
 			// 灰色半透明按钮（列表样式）命中：左键 = 主行为；右键 = rightAction（无则忽略）
-			if (this.pickerSeat < 0 && (button == 0 || button == 1)) {
+			if (this.pickerSeat < 0 && (button == 1 || button == 3)) {
 				for (UiBtn b : this.btns) {
 					if (mouseX >= b.x() && mouseX < b.x() + b.w() && mouseY >= b.y() && mouseY < b.y() + b.h()) {
-						if (button == 0)
+						if (button == 1)
 							b.action().run();
 						else if (b.rightAction() != null)
 							b.rightAction().run();
@@ -633,10 +633,10 @@ public class MahjongLobbyScreen extends Screen {
 			}
 			if (mouseX >= left && mouseX < left + PANEL_W && mouseY >= top && mouseY < top + seatRows() * ROW_H) {
 				int seat = (int) ((mouseY - top) / ROW_H);
-				if (button == 1 && this.sync.seatAI()[seat]) {
+				if (button == 3 && this.sync.seatAI()[seat]) {
 					this.pickerSeat = seat; // 右键：打开角色选择列表
 					this.settingPickerRow = -1; // 与设置候选列表互斥
-				} else if (button == 0 && this.sync.seatAI()[seat]) {
+				} else if (button == 1 && this.sync.seatAI()[seat]) {
 					// 左击循环：沿角色列表循环切换；未知（空）= 从默认开始
 					String cur = this.sync.seatAvatarModes()[seat];
 					int[] order = cycleOrder();
@@ -649,7 +649,7 @@ public class MahjongLobbyScreen extends Screen {
 					if (start < 0)
 						start = order.length - 1; // 未知：下一项落到「默认」（下标 0）
 					sendEntry(seat, order[(start + 1) % order.length]);
-				} else if (button == 0
+				} else if (button == 1
 						&& (this.sync.seatNames()[seat] == null || this.sync.seatNames()[seat].isEmpty())) {
 					// 仅空座可预约（队列玩家占用的座位显示名字，不可替换为 AI）
 					send(MahjongLobbyPayloads.ACT_ADD_AI, seat);

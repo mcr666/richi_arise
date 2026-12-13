@@ -87,7 +87,7 @@ public class PaipuLocalScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && !files.isEmpty()) {
+		if (button == 1 && !files.isEmpty()) {
 			int left = this.width / 2 - PANEL_W / 2;
 			int top = 30;
 			int max = Math.min(files.size(), scroll + rowsVisible());

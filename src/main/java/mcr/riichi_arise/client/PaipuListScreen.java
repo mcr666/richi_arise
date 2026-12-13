@@ -166,7 +166,7 @@ public class PaipuListScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0) {
+		if (button == 1) {
 			// "雀魂牌谱"载入按钮
 			int mw = 72, mh = 18;
 			int mx = this.width / 2 - 120 + 168, my = this.height - 54;
@@ -183,7 +183,7 @@ public class PaipuListScreen extends Screen {
 				return true;
 			}
 		}
-		if (button == 0 && latest != null) {
+		if (button == 1 && latest != null) {
 			int left = this.width / 2 - PANEL_W / 2;
 			int top = 30;
 			List<Integer> rows = filtered();

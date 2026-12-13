@@ -636,23 +636,23 @@ public class RichiSettingsScreen extends Screen {
 			this.popupScroll = 0;
 			return true;
 		}
-		if (button != 0 && button != 1)
+		if (button != 1 && button != 3)
 			return super.mouseClicked(event, doubleClick);
 		int left = left();
 		// 滑块条：点击轨道定位并进入拖动（仅左键）
-		if (button == 0 && inScrollbar(mouseX, mouseY)) {
+		if (button == 1 && inScrollbar(mouseX, mouseY)) {
 			scrollToMouse(mouseY);
 			draggingScrollbar = true;
 			return true;
 		}
 		// 上翻
-		if (button == 0 && inBtn(mouseX, mouseY, left, rowY(0) - ROW_GAP, PANEL_W, 14)) {
+		if (button == 1 && inBtn(mouseX, mouseY, left, rowY(0) - ROW_GAP, PANEL_W, 14)) {
 			scroll = Math.max(0, scroll - 1);
 			return true;
 		}
 		// 下翻
 		int downY = downArrowY();
-		if (button == 0 && inBtn(mouseX, mouseY, left, downY, PANEL_W, 14)) {
+		if (button == 1 && inBtn(mouseX, mouseY, left, downY, PANEL_W, 14)) {
 			scroll = Math.min(maxScroll(), scroll + 1);
 			return true;
 		}
@@ -667,7 +667,7 @@ public class RichiSettingsScreen extends Screen {
 			if (mouseY < y || mouseY >= y + ROW_H || mouseX < left || mouseX >= left + PANEL_W)
 				continue;
 			Row row = rows.get(idx);
-			if (button == 1) {
+			if (button == 3) {
 				if (popupCount(row) > 0) {
 					this.popupRow = row;
 					this.popupAnchorY = y;
@@ -771,7 +771,7 @@ public class RichiSettingsScreen extends Screen {
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
-		if (button == 0 && draggingScrollbar) {
+		if (button == 1 && draggingScrollbar) {
 			scrollToMouse(my);
 			return true;
 		}

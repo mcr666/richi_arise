@@ -73,7 +73,7 @@ public class MahjongLobbyPayloads {
 		public static void handleData(final SyncMessage message, final IPayloadContext context) {
 			if (context.flow() == PacketFlow.CLIENTBOUND) {
 				context.enqueueWork(() -> {
-					String[] names = new String[4];
+							String[] names = new String[4];
 					for (int i = 0; i < 4; i++)
 						names[i] = message.seatNames().get(i);
 					boolean[] ai = new boolean[4];
@@ -150,7 +150,7 @@ public class MahjongLobbyPayloads {
 
 		public static void handleData(final OpenMessage message, final IPayloadContext context) {
 			if (context.flow() == PacketFlow.CLIENTBOUND) {
-				context.enqueueWork(() -> {
+					context.enqueueWork(() -> {
 					BlockPos origin = BlockPos.of(message.originPacked());
 					// 屏幕逻辑收在客户端类（openFromNetwork）：专用服务端不加载 Screen，
 					// 接管桌改开连接控制面板、否则打开大厅管理界面
@@ -190,7 +190,7 @@ public class MahjongLobbyPayloads {
 
 		public static void handleData(final NetStateMessage message, final IPayloadContext context) {
 			if (context.flow() == PacketFlow.CLIENTBOUND) {
-				context.enqueueWork(() -> CLIENT_NET.put(message.originPacked(), message.state()));
+					context.enqueueWork(() -> CLIENT_NET.put(message.originPacked(), message.state()));
 			}
 		}
 	}

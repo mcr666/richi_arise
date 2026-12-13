@@ -149,7 +149,7 @@ public class RichiNetScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0 && this.state != null) {
+		if (button == 1 && this.state != null) {
 			for (UiBtn b : this.btns) {
 				if (mouseX >= b.x() && mouseX < b.x() + b.w() && mouseY >= b.y() && mouseY < b.y() + b.h()) {
 					b.action().run();

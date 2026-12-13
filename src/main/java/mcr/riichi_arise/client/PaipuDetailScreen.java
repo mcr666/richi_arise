@@ -210,7 +210,7 @@ public class PaipuDetailScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button == 0) {
+		if (button == 1) {
 			if (inRect(playRect, mouseX, mouseY)) {
 				PaipuReplay.open(originPacked, detail.content, true, gameIdx, replayReturn);
 				return true;

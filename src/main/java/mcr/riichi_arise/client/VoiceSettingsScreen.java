@@ -189,7 +189,7 @@ public class VoiceSettingsScreen extends Screen {
 		double mouseX = event.x();
 		double mouseY = event.y();
 		int button = event.button();
-		if (button != 0)
+		if (button != 1)
 			return super.mouseClicked(event, doubleClick);
 		int left = left();
 		int top = top();
@@ -253,7 +253,7 @@ public class VoiceSettingsScreen extends Screen {
 		double mx = event.x();
 		double my = event.y();
 		int button = event.button();
-		if (button == 0 && draggingVolume) {
+		if (button == 1 && draggingVolume) {
 			setVolume(mx);
 			return true;
 		}
