@@ -90,15 +90,25 @@ public class MahjongPointDeltaScreen extends Screen {
 
 	/** 世界悬浮面板每 tick（MahjongClient 转发）：驱动动画计时与自动确认 */
 	public static void tickWorld() {
-		if (worldInstance == null)
+		if (worldInstance == null) {
+			attackWasDown = false;
 			return;
+		}
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.player == null || mc.level == null) {
 			worldInstance = null;
 			return;
 		}
+		// 左键点击桌心面板方向 = 点「确认」（按下沿触发；已在等待其他玩家时忽略，避免重置提示动画）
+		boolean attackDown = mc.options.keyAttack.isDown();
+		if (attackDown && !attackWasDown && WorldPanelSubmit.hitTest() && !worldInstance.waiting)
+			worldInstance.confirm();
+		attackWasDown = attackDown;
 		worldInstance.tick();
 	}
+
+	/** 上一 tick 左键是否按着（沿检测用） */
+	private static boolean attackWasDown;
 
 	/** 面板尺寸（宽固定 210）：世界模式 FBO 尺寸用；无活体实例返回 null */
 	static int[] measurePanel() {

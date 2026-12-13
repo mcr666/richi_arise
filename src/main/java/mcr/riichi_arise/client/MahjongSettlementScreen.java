@@ -84,6 +84,8 @@ public class MahjongSettlementScreen extends Screen {
 		announced = 0;
 		tierPlayed = false;
 		hanFuPlayed = pointPlayed = tierOrbPlayed = false;
+		worldWaiting = false;
+		attackWasDown = false;
 		confirmSent = false;
 		voiceEndAge = null;
 		levelPlayed = false;
@@ -239,6 +241,7 @@ public class MahjongSettlementScreen extends Screen {
 	public static void tickWorld() {
 		if (!worldActive) {
 			attackWasDown = false;
+			worldWaiting = false;
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
@@ -257,8 +260,10 @@ public class MahjongSettlementScreen extends Screen {
 
 	/** 上一 tick 左键是否按着（沿检测用） */
 	private static boolean attackWasDown;
+	/** 世界悬浮面板：已点确认、等全员确认/服务端推进中（面板保留，倒计时改显等待提示） */
+	private static boolean worldWaiting;
 
-	/** 左键点桌心面板方向：全部显现后 = 确认并收起；已确认仍挂着 = 强制收起（兜住终局后不消失）；报番中忽略 */
+	/** 左键点桌心面板方向：全部显现后 = 确认并转入等待态；已确认仍挂着 = 再点一次强制收起（兜底逃生口）；报番中忽略 */
 	private static void worldClickConfirm() {
 		if (!WorldPanelSubmit.hitTest())
 			return;
@@ -266,12 +271,13 @@ public class MahjongSettlementScreen extends Screen {
 		boolean timingReady = tierAt < Integer.MAX_VALUE - 1000;
 		boolean finalMode = data != null && data.mode() == MahjongSettlementPayload.MODE_FINAL;
 		if (confirmSent) {
-			// 已确认但面板仍挂着（服务端迟迟未推进/异常）：点击强制收起
+			// 已确认但面板仍挂着（服务端迟迟未推进/异常）：再次点击强制收起
 			closeWorld();
 		} else if (finalMode || (timingReady && age >= tierAt)) {
-			// 与 GUI「确定」按钮同条件：全部显现后才可确认，避免报番中被误点跳过
+			// 与 GUI「确定」按钮同条件：全部显现后才可确认，避免报番中被误点跳过。
+			// 确认后面板保留（多人牌局倒计时位置改显「正在等待其他玩家」），服务端推进下一阶段时自动关闭
 			sendConfirmIfNeeded();
-			closeWorld();
+			worldWaiting = true;
 		}
 	}
 
@@ -701,8 +707,13 @@ public class MahjongSettlementScreen extends Screen {
 				win ? "gui.riichi_arise.settlement." + data.winType() : "gui.riichi_arise.settlement.final").getString();
 		String head = win ? title + "　" + data.winnerName() : title;
 		g.centeredText(font, head, left + w / 2, y, 0xFFFFFF55); // 面板内居中（居中布局 = 屏幕居中）
-		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认
-		if (age >= tierAt) {
+		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认。
+		// 世界悬浮面板点过确认后（worldWaiting）：改显「正在等待其他玩家…」，服务端推进下一阶段时自动关闭
+		if (worldWaiting) {
+			String wt = Component.translatable("gui.riichi_arise.points.waiting").getString()
+					+ ".".repeat(age / 5 % 6 + 1);
+			g.text(font, wt, left + w - pad - font.width(wt), top + 6, 0xFFFFAA55, false);
+		} else if (age >= tierAt) {
 			int remain = Math.max(0, (tierAt + RichiTableState.SETTLE_CONFIRM_TICKS - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.settlement.countdown", remain).getString();
 			g.text(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFFFAA55, false);
