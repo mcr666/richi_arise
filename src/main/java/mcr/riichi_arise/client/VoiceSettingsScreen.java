@@ -126,7 +126,6 @@ public class VoiceSettingsScreen extends Screen {
 		int mouseX = graphics.mouseX();
 		int mouseY = graphics.mouseY();
 		float partialTick = graphics.partialTicks();
-		this.extractBackground(graphics);
 		int left = left();
 		int top = top();
 		var font = this.font;

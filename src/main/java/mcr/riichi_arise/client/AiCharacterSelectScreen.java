@@ -110,7 +110,6 @@ public class AiCharacterSelectScreen extends Screen {
 		int mouseX = graphics.mouseX();
 		int mouseY = graphics.mouseY();
 		float partialTick = graphics.partialTicks();
-		this.extractBackground(graphics);
 		int left = left();
 		var font = this.font;
 		graphics.centeredText(font, this.title, this.width / 2, top() - 12, 0xFFFFFFFF);
