@@ -10,8 +10,10 @@ import mcr.riichi_arise.event.SubscribeEvent;
 import mcr.riichi_arise.event.EventBusSubscriber;
 import mcr.riichi_arise.event.RegisterCommandsEvent;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+// 26.4：命令参数类型必须可序列化（客户端要同步命令树做补全）。
+// Brigadier 的 StringArgumentType 不是 SerializableArgument，用 MC 自己的 StringArgument。
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -76,19 +78,24 @@ public class MahjongCommands {
 							.then(Commands.literal("replace")
 									// 替换对局中指定玩家的手牌（4 级权限）：hand=牌谱记法（如 123m123p123456s11z），
 									// seat 可选 e/s/w/n（东南西北），留空为自己
-									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER))
-									.then(Commands.argument("hand", StringArgumentType.string())
+									.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+									net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)))
+									.then(Commands.argument("hand", StringArgument.string())
 											.executes(ctx -> replaceHand(ctx, -1))
-											.then(Commands.argument("seat", StringArgumentType.word())
-													.suggests((c, b) -> {
-														for (String seat : new String[] { "e", "s", "w", "n" })
-															b.suggest(seat);
-														return b.buildFuture();
-													})
+											.then(Commands.argument("seat", StringArgument.word())
+													// 26.4：命令树要序列化到客户端做补全，裸 lambda 不被接受；
+													// serverOnly(...) 会包成可序列化的 CustomSuggestion
+													.suggests(net.minecraft.commands.suggestions.SuggestionProviders
+															.serverOnly((server, c, b) -> {
+																for (String seat : new String[] { "e", "s", "w", "n" })
+																	b.suggest(seat);
+																return b.buildFuture();
+															}))
 													.executes(ctx -> replaceHand(ctx, seatFromArg(ctx))))))
 							.then(Commands.literal("film")
 									// 剧本牌局（临时，拍视频用）：start = 布置并直接开局；stop = 关闭剧本
-									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+									.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+									net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
 									.then(Commands.literal("start").executes(MahjongCommands::filmStart))
 									.then(Commands.literal("stop").executes(ctx -> {
 										ServerLevel level = ctx.getSource().getLevel();
@@ -124,9 +131,9 @@ public class MahjongCommands {
 										}
 										return top.size();
 									})
-									.then(Commands.argument("player", StringArgumentType.word())
+									.then(Commands.argument("player", StringArgument.word())
 											.executes(ctx -> {
-												String name = StringArgumentType.getString(ctx, "player");
+												String name = StringArgument.getString(ctx, "player");
 												var e = mcr.riichi_arise.game.MahjongRankStore.find(
 														ctx.getSource().getLevel(), name);
 												if (e == null) {
@@ -143,10 +150,10 @@ public class MahjongCommands {
 											})))
 						.then(Commands.literal("npc")
 							.then(Commands.literal("join")
-									.then(Commands.argument("npcId", IntegerArgumentType.integer(1))
+									.then(Commands.argument("npcId", IntegerArgument.integer(1))
 											.executes(ctx -> {
 												ServerPlayer player = ctx.getSource().getPlayerOrException();
-												int id = IntegerArgumentType.getInteger(ctx, "npcId");
+												int id = IntegerArgument.getInteger(ctx, "npcId");
 												net.minecraft.world.entity.Entity target = player.level().getEntity(id);
 												if (target == null
 														|| mcr.riichi_arise.game.MahjongParticipantRegistry.of(target) == null) {
@@ -172,11 +179,12 @@ public class MahjongCommands {
 										return 1;
 									}))))
 							.then(Commands.literal("net")
-									.requires(src -> src.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
+									.requires(Commands.hasPermission(new net.minecraft.server.permissions.PermissionCheck.Require(
+									net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)))
 									.then(Commands.literal("start")
 											.executes(ctx -> netStart(ctx, mcr.riichi_arise.net.RichiNetConfig.PORT))
-											.then(Commands.argument("port", IntegerArgumentType.integer(1, 65535))
-													.executes(ctx -> netStart(ctx, IntegerArgumentType.getInteger(ctx, "port"))))
+											.then(Commands.argument("port", IntegerArgument.integer(1, 65535))
+													.executes(ctx -> netStart(ctx, IntegerArgument.getInteger(ctx, "port"))))
 											)
 									.then(Commands.literal("stop")
 											.executes(ctx -> {
@@ -187,25 +195,25 @@ public class MahjongCommands {
 									.then(Commands.literal("status")
 											.executes(MahjongCommands::netStatus))
 									.then(Commands.literal("port")
-											.then(Commands.argument("port", IntegerArgumentType.integer(1, 65535))
+											.then(Commands.argument("port", IntegerArgument.integer(1, 65535))
 													.executes(ctx -> {
-															mcr.riichi_arise.net.RichiNetConfig.PORT = IntegerArgumentType.getInteger(ctx, "port");
+															mcr.riichi_arise.net.RichiNetConfig.PORT = IntegerArgument.getInteger(ctx, "port");
 															ctx.getSource().sendSuccess(() -> Component.literal("§6<麻雀>§r 默认端口设为 " + mcr.riichi_arise.net.RichiNetConfig.PORT + "（下次 start 生效）"), true);
 															return 1;
 													}))
 											)
 									.then(Commands.literal("bind")
-											.then(Commands.argument("addr", StringArgumentType.word())
+											.then(Commands.argument("addr", StringArgument.word())
 													.executes(ctx -> {
-															mcr.riichi_arise.net.RichiNetConfig.BIND = StringArgumentType.getString(ctx, "addr");
+															mcr.riichi_arise.net.RichiNetConfig.BIND = StringArgument.getString(ctx, "addr");
 															ctx.getSource().sendSuccess(() -> Component.literal("§6<麻雀>§r 绑定地址设为 " + mcr.riichi_arise.net.RichiNetConfig.BIND), true);
 															return 1;
 													}))
 											)
 									.then(Commands.literal("token")
-											.then(Commands.argument("token", StringArgumentType.greedyString())
+											.then(Commands.argument("token", StringArgument.greedyString())
 													.executes(ctx -> {
-															String t = StringArgumentType.getString(ctx, "token");
+															String t = StringArgument.getString(ctx, "token");
 															mcr.riichi_arise.net.RichiNetConfig.TOKEN = t.equalsIgnoreCase("clear") ? "" : t;
 															ctx.getSource().sendSuccess(() -> Component.literal("§6<麻雀>§r token " + (mcr.riichi_arise.net.RichiNetConfig.TOKEN.isEmpty() ? "已清除" : "已设置")), true);
 															return 1;
@@ -245,7 +253,7 @@ public class MahjongCommands {
 
 	/** replace 指令座位参数解析：e/s/w/n → 0..3，其余抛异常 */
 	private static int seatFromArg(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-		String s = StringArgumentType.getString(ctx, "seat").toLowerCase();
+		String s = StringArgument.getString(ctx, "seat").toLowerCase();
 		int seat = switch (s) {
 			case "e" -> 0;
 			case "s" -> 1;
@@ -288,7 +296,7 @@ public class MahjongCommands {
 		}
 		java.util.List<Integer> codes;
 		try {
-			codes = MahjongTileNotation.parse(StringArgumentType.getString(ctx, "hand"));
+			codes = MahjongTileNotation.parse(StringArgument.getString(ctx, "hand"));
 		} catch (IllegalArgumentException e) {
 			ctx.getSource().sendFailure(Component.literal("§c牌谱记法无效: " + e.getMessage()));
 			return 0;

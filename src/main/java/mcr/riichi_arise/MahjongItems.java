@@ -22,18 +22,27 @@ public class MahjongItems {
 		IDS.add("mahjong_stick_1000");
 	}
 
+	/** 26.4：Item.Properties 同样必须携带自身 ResourceKey（描述键/模型查找由 id 派生） */
+	private static net.minecraft.resources.ResourceKey<Item> itemKey(String id) {
+		return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,
+				Identifier.fromNamespaceAndPath(NAMESPACE, id));
+	}
+
 	public static final Reg<Item> MAHJONG_TILE = register("mahjong_tile",
-			new MahjongTileItem(MahjongBlocks.MAHJONG_TILE_BLOCK.get(), new Item.Properties().stacksTo(4)));
+			new MahjongTileItem(MahjongBlocks.MAHJONG_TILE_BLOCK.get(),
+					new Item.Properties().setId(itemKey("mahjong_tile")).stacksTo(4)));
 
 	public static final Reg<Item> FENG_PAN = register("fengpan",
-			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN.get(), new Item.Properties()));
+			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN.get(),
+					new Item.Properties().setId(itemKey("fengpan"))));
 
 	public static final Reg<Item> FENG_PAN_SMALL = register("fengpan_small",
-			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN_SMALL.get(), new Item.Properties()));
+			new net.minecraft.world.item.BlockItem(MahjongBlocks.FENG_PAN_SMALL.get(),
+					new Item.Properties().setId(itemKey("fengpan_small"))));
 
 	public static final List<Reg<Item>> ITEMS = IDS.stream()
 			.map(id -> {
-				Item.Properties props = new Item.Properties();
+				Item.Properties props = new Item.Properties().setId(itemKey(id));
 				if (id.equals("mahjong_stick_1000"))
 					props.food(new net.minecraft.world.food.FoodProperties.Builder()
 							.nutrition(6)

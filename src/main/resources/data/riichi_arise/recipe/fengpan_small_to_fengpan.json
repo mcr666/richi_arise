@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    { "item": "riichi_arise:fengpan_small" }
+    "riichi_arise:fengpan_small"
   ],
   "result": {
     "id": "riichi_arise:fengpan",

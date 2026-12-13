@@ -1,8 +1,13 @@
 {
   "pack": {
-    "pack_format": 104,
-    "min_format": [104, 0],
-    "max_format": [104, 0],
+    "min_format": [
+      104,
+      0
+    ],
+    "max_format": [
+      104,
+      0
+    ],
     "description": "Riichi Arise 报番语音 / Yaku announcement voices"
   }
 }

@@ -13,7 +13,9 @@ import java.util.Map;
 /**
  * 麻雀牌物品：单个物品，牌面由数据组件 mahjong_tile_code（即 NBT）驱动。
  * 同时为 {@link BlockItem}：右键可摆放为平放麻将牌方块（牌面代码经 applyComponents 转入方块实体）。
- * 模型切换：客户端 ItemProperties "code" + 模型 overrides（见 MahjongClient）。
+ * 模型切换：26.4 移除 ItemProperties 与模型 overrides，改由物品堆上的
+ * minecraft:custom_model_data 组件驱动 assets/riichi_arise/items/mahjong_tile.json 的
+ * 三层 range_dispatch（index 0 = 牌面代码 + 1、index 1 = 玻璃标记、index 2 = 玻璃牌背标记）。
  * 牌面代码：0m..9m=0..9，0p..9p=10..19，0s..9s=20..29，1z..7z=30..36；无组件 = 未知牌。
  */
 public class MahjongTileItem extends BlockItem {
@@ -43,7 +45,25 @@ public class MahjongTileItem extends BlockItem {
 			if (mcr.riichi_arise.game.TileFlag.isGlass(code))
 				stack.set(MahjongComponents.TILE_GLASS.get(), true);
 		}
+		syncModelData(stack);
 		return stack;
+	}
+
+	/**
+	 * 把牌面状态写进 {@code minecraft:custom_model_data}，供数据侧模型分发使用。
+	 *
+	 * <p>三个 float 与 {@code items/mahjong_tile.json} 一一对应：
+	 * index 0 = 牌面代码 + 1（+1 使"无牌面代码"落到 0，从而走未知牌模型）、
+	 * index 1 = 玻璃牌体、index 2 = 玻璃牌背。</p>
+	 */
+	private static void syncModelData(ItemStack stack) {
+		int code = getCode(stack);
+		boolean glass = Boolean.TRUE.equals(stack.get(MahjongComponents.TILE_GLASS.get()));
+		boolean back = Boolean.TRUE.equals(stack.get(MahjongComponents.TILE_GLASS_BACK.get()));
+		stack.set(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA,
+				new net.minecraft.world.item.component.CustomModelData(
+						List.of((float) (code + 1), glass ? 1.0f : 0.0f, back ? 1.0f : 0.0f),
+						List.of(), List.of(), List.of()));
 	}
 
 	/** 读取牌面代码，无组件时返回 -1（未知牌） */
@@ -60,6 +80,7 @@ public class MahjongTileItem extends BlockItem {
 	public static ItemStack createGlassBack(int code) {
 		ItemStack stack = create(code);
 		stack.set(MahjongComponents.TILE_GLASS_BACK.get(), true);
+		syncModelData(stack);
 		return stack;
 	}
 

@@ -31,6 +31,15 @@ loom {
             sourceSet sourceSets.main
         }
     }
+
+    // 仅用于自动化验收：-Pqp=127.0.0.1:25565 时客户端启动即直连该地址
+    if (project.hasProperty('qp')) {
+        runs {
+            client {
+                programArgs '--quickPlayMultiplayer', project.property('qp').toString()
+            }
+        }
+    }
 }
 
 dependencies {

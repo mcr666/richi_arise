@@ -1894,15 +1894,35 @@ public final class MahjongTableClient {
 	// 对局状态 → boss 栏（仅结算横幅；局目/本场/牌山剩余已改桌心悬浮文本）
 	// ==================================================================
 
+	/** BossHealthOverlay#events 的反射句柄（26.4 仍为 private 字段，只在首次使用时解析一次） */
+	private static Field bossEventsField;
+
 	/**
 	 * boss 栏事件表。
 	 *
-	 * <p>TODO(26.4)：26.4 起 Gui 不再持有 BossHealthOverlay（{@code Gui#getBossOverlay} 已移除），
-	 * 客户端无法取得该实例，原反射路径失效。返回 null 会走调用方既有的"静默降级"分支
-	 * （不显示 boss 栏横幅，不影响对局）。恢复需改为服务端下发 BossEvent 包。</p>
+	 * <p>26.4 的取法：{@code Minecraft.gui.hud.getBossOverlay()}（{@code Hud} 而非 {@code Gui}
+	 * 持有该实例），再反射 {@code BossHealthOverlay#events}。任一步失败返回 null，
+	 * 调用方走既有的"静默降级"分支（不显示横幅，不影响对局）。</p>
 	 */
 	private static Map<UUID, LerpingBossEvent> bossEvents() {
-		return null;
+		try {
+			Minecraft mc = Minecraft.getInstance();
+			if (mc == null || mc.gui == null)
+				return null;
+			net.minecraft.client.gui.components.BossHealthOverlay overlay = mc.gui.hud.getBossOverlay();
+			if (overlay == null)
+				return null;
+			if (bossEventsField == null) {
+				Field f = net.minecraft.client.gui.components.BossHealthOverlay.class.getDeclaredField("events");
+				f.setAccessible(true);
+				bossEventsField = f;
+			}
+			@SuppressWarnings("unchecked")
+			Map<UUID, LerpingBossEvent> events = (Map<UUID, LerpingBossEvent>) bossEventsField.get(overlay);
+			return events;
+		} catch (Throwable t) {
+			return null;
+		}
 	}
 
 	/** 本桌 boss 栏 UUID（由桌 originPacked 派生，稳定唯一；多桌各自独立一条） */

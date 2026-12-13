@@ -1,0 +1,573 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 2,
+    "entries": [
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "riichi_arise:item/mahjong_tile_glass_back"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:custom_model_data",
+      "index": 1,
+      "entries": [
+        {
+          "threshold": 1.0,
+          "model": {
+            "type": "minecraft:range_dispatch",
+            "property": "minecraft:custom_model_data",
+            "index": 0,
+            "entries": [
+              {
+                "threshold": 1.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/0m"
+                }
+              },
+              {
+                "threshold": 2.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/1m"
+                }
+              },
+              {
+                "threshold": 3.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/2m"
+                }
+              },
+              {
+                "threshold": 4.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/3m"
+                }
+              },
+              {
+                "threshold": 5.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/4m"
+                }
+              },
+              {
+                "threshold": 6.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/5m"
+                }
+              },
+              {
+                "threshold": 7.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/6m"
+                }
+              },
+              {
+                "threshold": 8.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/7m"
+                }
+              },
+              {
+                "threshold": 9.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/8m"
+                }
+              },
+              {
+                "threshold": 10.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/9m"
+                }
+              },
+              {
+                "threshold": 11.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/0p"
+                }
+              },
+              {
+                "threshold": 12.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/1p"
+                }
+              },
+              {
+                "threshold": 13.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/2p"
+                }
+              },
+              {
+                "threshold": 14.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/3p"
+                }
+              },
+              {
+                "threshold": 15.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/4p"
+                }
+              },
+              {
+                "threshold": 16.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/5p"
+                }
+              },
+              {
+                "threshold": 17.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/6p"
+                }
+              },
+              {
+                "threshold": 18.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/7p"
+                }
+              },
+              {
+                "threshold": 19.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/8p"
+                }
+              },
+              {
+                "threshold": 20.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/9p"
+                }
+              },
+              {
+                "threshold": 21.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/0s"
+                }
+              },
+              {
+                "threshold": 22.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/1s"
+                }
+              },
+              {
+                "threshold": 23.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/2s"
+                }
+              },
+              {
+                "threshold": 24.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/3s"
+                }
+              },
+              {
+                "threshold": 25.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/4s"
+                }
+              },
+              {
+                "threshold": 26.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/5s"
+                }
+              },
+              {
+                "threshold": 27.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/6s"
+                }
+              },
+              {
+                "threshold": 28.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/7s"
+                }
+              },
+              {
+                "threshold": 29.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/8s"
+                }
+              },
+              {
+                "threshold": 30.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/9s"
+                }
+              },
+              {
+                "threshold": 31.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/1z"
+                }
+              },
+              {
+                "threshold": 32.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/2z"
+                }
+              },
+              {
+                "threshold": 33.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/3z"
+                }
+              },
+              {
+                "threshold": 34.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/4z"
+                }
+              },
+              {
+                "threshold": 35.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/5z"
+                }
+              },
+              {
+                "threshold": 36.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/6z"
+                }
+              },
+              {
+                "threshold": 37.0,
+                "model": {
+                  "type": "minecraft:model",
+                  "model": "riichi_arise:item/mahjong3d_glass/7z"
+                }
+              }
+            ],
+            "fallback": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong_tile"
+            }
+          }
+        }
+      ],
+      "fallback": {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:custom_model_data",
+        "index": 0,
+        "entries": [
+          {
+            "threshold": 1.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/0m"
+            }
+          },
+          {
+            "threshold": 2.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/1m"
+            }
+          },
+          {
+            "threshold": 3.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/2m"
+            }
+          },
+          {
+            "threshold": 4.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/3m"
+            }
+          },
+          {
+            "threshold": 5.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/4m"
+            }
+          },
+          {
+            "threshold": 6.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/5m"
+            }
+          },
+          {
+            "threshold": 7.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/6m"
+            }
+          },
+          {
+            "threshold": 8.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/7m"
+            }
+          },
+          {
+            "threshold": 9.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/8m"
+            }
+          },
+          {
+            "threshold": 10.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/9m"
+            }
+          },
+          {
+            "threshold": 11.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/0p"
+            }
+          },
+          {
+            "threshold": 12.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/1p"
+            }
+          },
+          {
+            "threshold": 13.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/2p"
+            }
+          },
+          {
+            "threshold": 14.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/3p"
+            }
+          },
+          {
+            "threshold": 15.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/4p"
+            }
+          },
+          {
+            "threshold": 16.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/5p"
+            }
+          },
+          {
+            "threshold": 17.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/6p"
+            }
+          },
+          {
+            "threshold": 18.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/7p"
+            }
+          },
+          {
+            "threshold": 19.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/8p"
+            }
+          },
+          {
+            "threshold": 20.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/9p"
+            }
+          },
+          {
+            "threshold": 21.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/0s"
+            }
+          },
+          {
+            "threshold": 22.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/1s"
+            }
+          },
+          {
+            "threshold": 23.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/2s"
+            }
+          },
+          {
+            "threshold": 24.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/3s"
+            }
+          },
+          {
+            "threshold": 25.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/4s"
+            }
+          },
+          {
+            "threshold": 26.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/5s"
+            }
+          },
+          {
+            "threshold": 27.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/6s"
+            }
+          },
+          {
+            "threshold": 28.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/7s"
+            }
+          },
+          {
+            "threshold": 29.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/8s"
+            }
+          },
+          {
+            "threshold": 30.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/9s"
+            }
+          },
+          {
+            "threshold": 31.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/1z"
+            }
+          },
+          {
+            "threshold": 32.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/2z"
+            }
+          },
+          {
+            "threshold": 33.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/3z"
+            }
+          },
+          {
+            "threshold": 34.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/4z"
+            }
+          },
+          {
+            "threshold": 35.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/5z"
+            }
+          },
+          {
+            "threshold": 36.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/6z"
+            }
+          },
+          {
+            "threshold": 37.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/7z"
+            }
+          },
+          {
+            "threshold": 38.0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "riichi_arise:item/mahjong3d/wanengpai"
+            }
+          }
+        ],
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "riichi_arise:item/mahjong_tile"
+        }
+      }
+    }
+  }
+}

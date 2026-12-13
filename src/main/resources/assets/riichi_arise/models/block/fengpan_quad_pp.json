@@ -2,8 +2,8 @@
 	"parent": "minecraft:block/block",
 	"render_type": "minecraft:cutout",
 	"textures": {
-		"0": "riichi_arise:item/fengpan",
-		"particle": "riichi_arise:item/fengpan"
+		"0": "riichi_arise:block/fengpan",
+		"particle": "riichi_arise:block/fengpan"
 	},
 	"elements": [
 		{

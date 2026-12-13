@@ -7,10 +7,10 @@
     "DPD"
   ],
   "key": {
-    "D": { "item": "minecraft:lapis_lazuli" },
-    "P": { "item": "minecraft:paper" },
-    "I": { "item": "minecraft:iron_ingot" },
-    "C": { "item": "minecraft:comparator" }
+    "D": "minecraft:lapis_lazuli",
+    "P": "minecraft:paper",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:comparator"
   },
   "result": {
     "id": "riichi_arise:fengpan",

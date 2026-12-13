@@ -47,8 +47,11 @@ public final class MahjongLoot {
 
 		@Override
 		protected ItemStack run(ItemStack stack, LootContext ctx) {
-			stack.set(MahjongComponents.TILE_CODE.get(), ctx.getRandom().nextInt(37));
-			return stack;
+			// 走 create() 而非直接写组件：create 会同步 custom_model_data，模型分发才能生效
+			int code = ctx.getRandom().nextInt(37);
+			ItemStack tile = mcr.riichi_arise.MahjongTileItem.create(code);
+			tile.setCount(stack.getCount());
+			return tile;
 		}
 	}
 }
