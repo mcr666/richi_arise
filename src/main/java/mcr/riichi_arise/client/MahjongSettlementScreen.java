@@ -320,7 +320,11 @@ public class MahjongSettlementScreen extends Screen {
 						new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound,
 								net.minecraft.sounds.SoundSource.MASTER, 1.0F, 1.0F,
 								net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-								net.minecraft.core.BlockPos.ZERO));
+								// 26.4 BlockPos 版构造器为线性距离衰减：BlockPos.ZERO 会在世界原点放音，
+								// 必须用玩家当前位置（与报番打点音同一坑）
+								Minecraft.getInstance().player != null
+										? Minecraft.getInstance().player.blockPosition()
+										: net.minecraft.core.BlockPos.ZERO));
 		}
 		// 段位语音（满贯/跳满/倍满/三倍满/累计役满/N倍役满）：音效播完 0.5s 后再念，避免与音效重叠
 		if (!levelPlayed && timingReady && data != null
