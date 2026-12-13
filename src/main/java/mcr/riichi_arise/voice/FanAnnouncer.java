@@ -44,6 +44,10 @@ public final class FanAnnouncer {
 	private static volatile int lastVoiced = -1;
 	/** 本次实际入队的语音文件（与 pendingFiles 同序，仅用于逐条播放诊断日志） */
 	private static volatile List<String> activeFiles = List.of();
+	/** 本轮语音是否已全部入队：入队过程中播放线程可能已开播第一条，未入队完不得判定"播完" */
+	private static volatile boolean enqueued;
+	/** 报番轮次：每次 begin/invalidate 递增，上一轮残留的播放回调据此作废 */
+	private static volatile int round;
 	/** 本轮报番的音源世界坐标（牌桌中心，按距离衰减）；null = 不做距离衰减 */
 	private static volatile Vec3 source;
 
@@ -52,7 +56,9 @@ public final class FanAnnouncer {
 	 * extraCount 为宝牌计数等附加播报数。此时只记状态，不播放——等结算界面弹出 1s 后由 {@link #start()} 开始。
 	 * @param src 音源世界坐标（牌桌中心），报番/点数语音按此位置做距离衰减；null = 不做距离衰减
 	 */
-	static void begin(List<String> zhNames, List<String> files, int extraCount, String charId, Vec3 src) {
+	static synchronized void begin(List<String> zhNames, List<String> files, int extraCount, String charId, Vec3 src) {
+		round++; // 让上一轮还没回来的播放回调作废（否则它会把本轮判成"已播完"，尾部宝牌被跳过）
+		enqueued = false;
 		spoken = List.copyOf(zhNames);
 		pendingFiles = List.copyOf(files);
 		extras = Math.max(0, extraCount);
@@ -71,7 +77,9 @@ public final class FanAnnouncer {
 	}
 
 	/** 无可播报的役种音频：保持/置为 inactive，结算界面回退固定节奏（同时清掉段位语音角色，避免沿用上一局） */
-	static void invalidate() {
+	static synchronized void invalidate() {
+		round++;
+		enqueued = false;
 		spoken = List.of();
 		pendingFiles = List.of();
 		extras = 0;
@@ -114,17 +122,32 @@ public final class FanAnnouncer {
 			pendingFiles = List.of();
 			activeFiles = files;
 			lastVoiced = -1;
+			enqueued = false;
+			final int myRound = round;
+			// 可听性整轮只判一次：报番是界面播报，默认 FLOAT 悬浮面板不接管输入，玩家/观战者会边走边看。
+			// 若逐条判定，走到 16 格外之后入队的条目（恰好是排在最后的宝牌）会被静默跳过，
+			// 漏几条取决于走动时机——这就是"无法稳定复现的漏念"。整轮不可听则统一回退固定节奏。
+			if (!VoicePlayer.audible(src)) {
+				com.mojang.logging.LogUtils.getLogger().info(
+						"[voice] 报番音源不可听（远离牌桌或游戏音量过低），本轮按固定节奏显现：{} {}", id, files);
+				started = total;
+				done = true;
+				enqueued = true;
+				active = false;
+				return;
+			}
 			List<String> missing = new java.util.ArrayList<>();
 			for (int i = 0; i < files.size(); i++) {
 				int idx = i;
 				String file = files.get(i);
 				boolean ok = VoicePlayer.enqueueOrSkip(id, file, src,
-						() -> onItemStart(idx), () -> onItemEnd(idx));
+						() -> onItemStart(myRound, idx), () -> onItemEnd(myRound, idx));
 				if (ok)
 					lastVoiced = idx;
 				else
 					missing.add(file);
 			}
+			enqueued = true; // 全部入队完毕：此后播放线程的"播完"回调才可信
 			// 报番语音由资源包提供（resourcepacks/riichi_arise_fan_voice）：日志里区分「整轮缺失」和「个别缺文件」
 			com.mojang.logging.LogUtils.getLogger().info("[voice] 报番入队 {} 共{}条：{}（缺失：{}）",
 					id, files.size(), files, missing);
@@ -157,9 +180,9 @@ public final class FanAnnouncer {
 	}
 
 	/** 第 idx 条语音开始播放：对应条目（及其前没有音频的条目）随语音一起显现 */
-	private static void onItemStart(int idx) {
+	private static void onItemStart(int roundId, int idx) {
 		synchronized (FanAnnouncer.class) {
-			if (!active)
+			if (!active || roundId != round)
 				return;
 			int n = Math.min(total, idx + 1);
 			if (n > started)
@@ -172,9 +195,11 @@ public final class FanAnnouncer {
 	}
 
 	/** 第 idx 条语音播完：最后一条有音频的条目播完即报番结束，其后无音频的条目一并显现 */
-	private static void onItemEnd(int idx) {
+	private static void onItemEnd(int roundId, int idx) {
 		synchronized (FanAnnouncer.class) {
-			if (!active || done || idx < lastVoiced)
+			// round 校验：上一轮残留的回调（begin 刚重置状态时旧语音恰好播完）不能把本轮判成"已播完"，
+			// 否则界面立刻进入番符/点数阶段并 cancel，排在末尾的宝牌语音整段被吞（偶发漏念）
+			if (!active || done || roundId != round || !enqueued || idx < lastVoiced)
 				return;
 			started = total;
 			done = true;

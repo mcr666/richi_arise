@@ -71,6 +71,7 @@ public final class RichiiAriseClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			MahjongClient.onClientTick(new ClientTickEvent.Post());
 			PaipuReplay.onClientTick(new ClientTickEvent.Post());
+			RenderProbe.tick(minecraft); // 临时诊断（RICHI_PROBE 未设置时立即返回）
 		});
 
 		// 结算面板（原世界悬浮）：26.4 起 GUI 无法离屏渲染，改注册为 HUD 层居中显示

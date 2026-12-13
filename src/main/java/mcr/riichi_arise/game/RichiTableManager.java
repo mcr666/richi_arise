@@ -114,6 +114,14 @@ public static RichiTableState getOrCreate(ServerLevel level, BlockPos origin) {
 	});
 	if (created[0])
 		MahjongTableSavedData.get(level).applyTo(key, st); // 恢复该桌上一次的配置（对局类型/思考时限/明牌/AI 预约/形象）
+	// 兜底自愈：没有活着的对局（等待/整场终局后）时 game_active 必须是 false。
+	// 旧存档里残留的 true（早期版本终局/重登都没有复位）会让 blockstate 恒取 block/empty，
+	// 表现为桌面贴图永远「透明」——玩家右键开桌时顺手修掉。
+	// 不能按 phase 判定：局间结算（finishRound → nextHand）phase 会短暂变成 FINISHED，
+	// 那时对局仍在进行，贴图必须保持隐藏。
+	var liveGame = GAMES.get(key);
+	if (liveGame == null || liveGame.isEnded())
+		mcr.riichi_arise.block.FengPanBlock.setGameActive(level, origin, false);
 	return st;
 }
 
@@ -132,6 +140,8 @@ public static RichiTableState reset(ServerLevel level, BlockPos origin) {
 	LEVELS.put(key, level);
 	MahjongTableSavedData.get(level).applyTo(key, fresh); // 清桌不清设置：保留上一次配置
 	mcr.riichi_arise.block.FengPanBlock.clearDisplays(level, origin);
+	// 清桌后桌面无牌 → 必须同时撤掉 game_active，否则 blockstate 仍取 block/empty，桌面贴图一直不可见
+	mcr.riichi_arise.block.FengPanBlock.setGameActive(level, origin, false);
 	return fresh;
 }
 
@@ -189,6 +199,15 @@ public static void remove(BlockPos origin) {
 
 	/** 服务端 tick：推进本维度所有对局状态机（AI 调度 + 响应窗口超时） */
 	public static void tickGames(ServerLevel level) {
+		// 安全网（每 40 刻）：桌面上没有对局却残留 game_active=true 时补回占位贴图。
+		// setGameActive 内部先比状态，已正确时不写方块，开销仅一次 getBlockState/桌。
+		if (level.getGameTime() % 40 == 0 && !TABLES.isEmpty()) {
+			// 拷贝一份 key：setBlock 会触发邻居更新，极端情况下整桌被拆除并改写 TABLES
+			for (BlockPos origin : new java.util.ArrayList<>(TABLES.keySet())) {
+				if (LEVELS.get(origin) == level)
+					mcr.riichi_arise.block.FengPanBlock.ensurePlaceholderVisible(level, origin);
+			}
+		}
 		if (GAMES.isEmpty())
 			return;
 		long now = level.getGameTime();

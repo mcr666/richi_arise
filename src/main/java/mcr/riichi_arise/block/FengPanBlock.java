@@ -96,7 +96,7 @@ public class FengPanBlock extends Block {
 				}
 			}
 		}
-		return this.defaultBlockState().setValue(FACING, forward);
+		return this.defaultBlockState().setValue(FACING, forward).setValue(GAME_ACTIVE, false);
 	}
 
 	/** 类原版床：放置成功后补齐其余 3 个部分 */
@@ -157,8 +157,10 @@ public class FengPanBlock extends Block {
 	 * 按扫描到的原点反推每块的正确 tx/tz 并写回（UPDATE_CLIENTS，不触发邻居更新）。
 	 */
 	public static BlockPos normalizeTable(net.minecraft.server.level.ServerLevel level, BlockState state, BlockPos pos) {
-		if (isSmall(state))
-			return pos; // 小型单方块：无需 2×2 自愈
+		if (isSmall(state)) {
+			ensurePlaceholderVisible(level, pos); // 小型单方块：无 2×2 自愈，仅修占位贴图
+			return pos;
+		}
 		BlockPos origin = scanOrigin(level, state, pos);
 		BlockState originState = level.getBlockState(origin);
 		if (!(originState.getBlock() instanceof FengPanBlock))
@@ -176,7 +178,21 @@ public class FengPanBlock extends Block {
 					level.setBlock(p, s.setValue(TX, wantTx).setValue(TZ, wantTz), 2);
 			}
 		}
+		ensurePlaceholderVisible(level, origin);
 		return origin;
+	}
+
+	/**
+	 * 整场对局完全结束后才恢复占位贴图：结构 NBT（mahjong_house）与旧存档里可能残留 game_active=true，
+	 * 那时 blockstate 恒取 block/empty，表现为「放置后/重进世界后桌面一直是透明的」。
+	 * 注意判定标准是「没有活着的对局对象」而不是 phase：finishRound（每局和牌/流局结算）会把 phase
+	 * 置为 PHASE_FINISHED，之后 nextHand 又置回 PLAYING——若按 phase 判定，局间结算时贴图会提前亮出来。
+	 */
+	public static void ensurePlaceholderVisible(net.minecraft.server.level.ServerLevel level, BlockPos origin) {
+		var game = mcr.riichi_arise.game.RichiTableManager.getGame(origin);
+		if (game != null && !game.isEnded())
+			return; // 整场对局尚未结束（含局间结算窗口）：保持隐藏
+		setGameActive(level, origin, false);
 	}
 
 	/** 桌面几何中心（正常 2x2 区域中点；小型单方块取方块中心），y 取桌面顶面 */

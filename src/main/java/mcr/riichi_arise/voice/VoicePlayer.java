@@ -96,12 +96,13 @@ public final class VoicePlayer {
 			return;
 		}
 		long gen = ++generation; // 先递增：当前播放中的语音随即失效
+		int dropped;
 		synchronized (PENDING) {
-			while (!PENDING.isEmpty())
-				closeQuietly(PENDING.poll().in()); // 丢弃未播的积压
+			dropped = drainPendingLocked(); // 丢弃未播的积压
 			PENDING.add(new Job(in, gen, false, 0, source, null, onDone));
 			PENDING.notifyAll();
 		}
+		warnDropped("新的 " + ev.act() + " 语音", dropped);
 		startWorker();
 	}
 
@@ -130,12 +131,16 @@ public final class VoicePlayer {
 
 	/**
 	 * 入队一条报番语音：onStart 在该条真正开始播放时回调（用于让界面文字与语音同时出现），
-	 * onDone 在自然播完后回调；音频缺失/超出可听范围时返回 false（由调用方决定如何补齐进度）。
+	 * onDone 在自然播完后回调；只有**音频文件缺失**才返回 false（由调用方决定如何补齐进度）。
+	 * <p>
+	 * 不在入队时做距离/音量门限：报番是「界面播报」，结算界面（默认 FLOAT 悬浮牌桌上空）不接管输入，
+	 * 玩家/观战者在报番进行中走动就会让后续条目（排在最后的宝牌）被逐条判成"不可听"而丢弃，
+	 * 表现为不稳定的漏念，且漏几条取决于走动时机；同时界面 extras 会一次跳好几条。
+	 * 是否可听交给播放时的逐帧增益（{@link #toBytes}/{@link #decodeAndWrite}），条目本身始终入队。
+	 * </p>
 	 */
 	public static boolean enqueueOrSkip(String charId, String fanKey, Vec3 source, Runnable onStart, Runnable onDone) {
 		if (charId == null || charId.isEmpty() || fanKey == null || fanKey.isEmpty())
-			return false;
-		if (worldGain(source) * mcVolume() <= 0.01)
 			return false;
 		InputStream in = VoiceCache.openFan(charId, fanKey);
 		if (in == null)
@@ -155,16 +160,20 @@ public final class VoicePlayer {
 	 */
 	public static void clearFan() {
 		fanToken++;
+		int dropped;
 		synchronized (PENDING) {
 			java.util.Iterator<Job> it = PENDING.iterator();
+			dropped = 0;
 			while (it.hasNext()) {
 				Job j = it.next();
 				if (j.fan()) {
 					it.remove();
+					dropped++;
 					closeQuietly(j.in());
 				}
 			}
 		}
+		warnDropped("报番被重置（begin/cancel/清场）", dropped);
 	}
 
 	/**
@@ -184,10 +193,11 @@ public final class VoicePlayer {
 		}
 		// 先递增代次并清空积压：正在播的上一条（含报番）在帧边界立即中止，避免两段语音重叠
 		long gen = ++generation;
+		int dropped;
 		synchronized (PENDING) {
-			while (!PENDING.isEmpty())
-				closeQuietly(PENDING.poll().in());
+			dropped = drainPendingLocked();
 		}
+		warnDropped("并行和牌语音", dropped);
 		CONCURRENT.incrementAndGet();
 		Thread t = new Thread(() -> {
 			try (InputStream src = in) {
@@ -264,10 +274,33 @@ public final class VoicePlayer {
 	/** 立即停止当前播放（离开牌桌/清场时用） */
 	public static void stopAll() {
 		generation++;
+		int dropped;
 		synchronized (PENDING) {
-			while (!PENDING.isEmpty())
-				closeQuietly(PENDING.poll().in());
+			dropped = drainPendingLocked();
 		}
+		warnDropped("停止全部播放", dropped);
+	}
+
+	/** 清空积压（调用方须持有 PENDING 锁）；返回被丢弃的报番类任务条数，供诊断日志 */
+	private static int drainPendingLocked() {
+		int fan = 0;
+		while (!PENDING.isEmpty()) {
+			Job j = PENDING.poll();
+			if (j.fan())
+				fan++;
+			closeQuietly(j.in());
+		}
+		return fan;
+	}
+
+	/**
+	 * 报番语音被中途丢弃时记一条警告。「宝牌漏念」的成因几乎都在这条路径上
+	 * （新 act 语音清队列 / begin 重置队列），而这些丢弃原本是静默的，无法事后定位。
+	 */
+	private static void warnDropped(String reason, int fan) {
+		if (fan > 0)
+			LogUtils.getLogger().warn("[voice] 报番队列被清空（{}）：丢弃未播语音 {} 条（末尾宝牌等随之中断）",
+					reason, fan);
 	}
 
 	/**
@@ -395,7 +428,9 @@ public final class VoicePlayer {
 					short[] samples = output.getBuffer();
 					int len = output.getBufferLength();
 					double gain = worldGain(job.source());
-					if (len > 0 && gain > 0.01)
+					// 增益为 0（走远/音量调小）也要照常写入静音：否则解码不会被音频行节流，
+					// 这一段语音会在几毫秒内"播完"，后续宝牌语音跟着挤到同一瞬间，界面节奏整段塌缩
+					if (len > 0)
 						out.write(toBytes(samples, len, gain), 0, len * 2);
 				}
 				bitstream.closeFrame();
@@ -515,6 +550,15 @@ public final class VoicePlayer {
 		} catch (Throwable t) {
 			return 1.0;
 		}
+	}
+
+	/**
+	 * 该音源位置当前是否可听（距离 × 游戏音量）。报番只在**整轮开始时**判一次：
+	 * 不可听就整轮回退固定节奏（不逐条丢），可听则整轮条目都入队，
+	 * 中途走远只是逐帧衰减到静音，不会把排在末尾的宝牌语音"跳过"。
+	 */
+	public static boolean audible(Vec3 source) {
+		return worldGain(source) * mcVolume() > 0.01;
 	}
 
 	/**

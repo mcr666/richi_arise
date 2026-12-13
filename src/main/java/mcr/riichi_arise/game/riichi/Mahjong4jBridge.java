@@ -213,7 +213,8 @@ public final class Mahjong4jBridge {
 	/** 场况附加标记（双立直/抢杠/岭上/海底/河底/里宝牌）。
 	 *  宝牌双刃（dualBlade）：宝牌每张 +2 翻（界面/语音条目按翻倍后的番数计）；
 	 *  shadowIndicators/uraShadowIndicators 为表/里指示牌原牌，命中手牌+副露时每张 -1 翻（影牌，
-	 *  里指示牌仅在立直和牌时计入）。 */
+	 *  里指示牌仅在立直和牌时计入）。影牌按指示牌张数与手牌张数双向累计，红五指示牌与普通五同面、
+	 *  三麻拔北的北仍按牌面参与（见 {@link #shadowKey(int)}）。 */
 	public record Flags(boolean doubleRiichi, boolean chankan, boolean rinshan,
 			boolean haitei, boolean houtei, List<Integer> uraDoras,
 			boolean dualBlade, List<Integer> shadowIndicators, List<Integer> uraShadowIndicators) {
@@ -267,9 +268,10 @@ public final class Mahjong4jBridge {
 	private static WinResult scoreWild(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
 			int dealerSeat, int roundWind, boolean tsumo, boolean riichi, boolean ippatsu,
 			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount) {
-		// 选牌阶段不计里宝牌：清空里宝牌列表后再比较打点
+		// 选牌阶段只清空里宝牌：宝牌双刃的表宝牌翻倍/影牌必须保留，否则选出来的替代牌种
+		// 是按"没有双刃"的打点算的（影牌多的牌种会被高估，宝牌牌种被低估）
 		Flags noUra = new Flags(flags.doubleRiichi(), flags.chankan(), flags.rinshan(), flags.haitei(),
-				flags.houtei(), List.of());
+				flags.houtei(), List.of(), flags.dualBlade(), flags.shadowIndicators(), List.of());
 		WinResult best = null;
 		int bestSub = -1;
 		for (int sub : WILD_SUBSTITUTES) {
@@ -310,7 +312,20 @@ public final class Mahjong4jBridge {
 		int k = han / 13;
 		ScoreVal s = k > 0 ? ScoreVal.yakuman(isParent, k)
 				: ScoreVal.of(Score.calculateScore(isParent, han, r.fu()));
-		return new WinResult(true, k > 0, han, r.fu(), r.yakuNames(), s, doraHits, r.uraHits(), r.redHits());
+		// 影牌条目必须原样带过来：混沌之间同开青金石+宝牌双刃时，走万能牌这条路会把
+		// 已经算进番数的影牌从结算列表/报番里删掉（界面显示影牌×0，与番数对不上）
+		return new WinResult(true, k > 0, han, r.fu(), r.yakuNames(), s, doraHits, r.uraHits(), r.redHits(),
+				r.shadowHits());
+	}
+
+	/**
+	 * 影牌（宝牌双刃）比对用的牌面：剥掉透明/万能标志，红五（0/10/20）按普通五计。
+	 * 手牌侧的红五早已并入普通五（c = 5），指示牌侧若直接比原码，
+	 * 「红五当指示牌」这一叠就永远命中不了，四张指示牌少算一张。
+	 */
+	private static int shadowKey(int code) {
+		int c = mcr.riichi_arise.game.TileFlag.base(code);
+		return c == 0 || c == 10 || c == 20 ? c / 10 * 10 + 5 : c;
 	}
 
 	private static WinResult scoreRaw(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
@@ -561,23 +576,22 @@ public final class Mahjong4jBridge {
 					for (int i = 0; i < uraMul * (flags.dualBlade() ? 2 : 1); i++)
 						uraHits.add(c);
 				}
-				// 宝牌双刃：影牌 = 指示牌自身（表指示牌恒计；立直和牌时里指示牌同样产生影牌），每张 -1 翻
+				// 宝牌双刃：影牌 = 指示牌自身（表指示牌恒计；立直和牌时里指示牌同样产生影牌），每张 -1 翻。
+				// 指示牌须按 shadowKey 归一化后比对：红五（0/10/20）作指示牌时牌面仍是"五"，
+				// 直接比原码会和已并入普通五的手牌（c=5）对不上，导致这张指示牌完全不产生影牌
 				if (flags.dualBlade()) {
 					int shadowMul = 0;
 					for (int s : flags.shadowIndicators())
-						if (mcr.riichi_arise.game.TileFlag.base(s) == c)
+						if (shadowKey(s) == c)
 							shadowMul++;
 					if (riichi)
 						for (int s : flags.uraShadowIndicators())
-							if (mcr.riichi_arise.game.TileFlag.base(s) == c)
+							if (shadowKey(s) == c)
 								shadowMul++;
 					for (int i = 0; i < shadowMul; i++)
 						shadowHits.add(c);
 				}
 			}
-			// 宝牌双刃：影牌扣减（最低降至 1 番在下方统一钳制）
-			if (flags.dualBlade() && !shadowHits.isEmpty())
-				han -= shadowHits.size();
 			// 红宝牌翻数：手牌+副露中的红五（0/10/20）每张 +1 翻
 			int red = redHits.size();
 			if (red > 0)
@@ -616,7 +630,24 @@ public final class Mahjong4jBridge {
 					for (int i = 0; i < kitaHan * uraPeiMul; i++)
 						uraHits.add(TILE_PEI);
 				}
+				// 宝牌双刃：被拔走的北已不在手牌/副露里，但仍按牌面参与影牌判定
+				// （表/里指示牌为北 → 每张拔北的北 -1 翻），与上面把北计入表/里宝牌同口径
+				if (flags.dualBlade()) {
+					int peiShadow = 0;
+					for (int s : flags.shadowIndicators())
+						if (shadowKey(s) == TILE_PEI)
+							peiShadow++;
+					if (riichi)
+						for (int s : flags.uraShadowIndicators())
+							if (shadowKey(s) == TILE_PEI)
+								peiShadow++;
+					for (int i = 0; i < kitaHan * peiShadow; i++)
+						shadowHits.add(TILE_PEI);
+				}
 			}
+			// 宝牌双刃：影牌扣减（全部来源统计完毕后统一扣，最低降至 1 番在下方钳制）
+			if (flags.dualBlade() && !shadowHits.isEmpty())
+				han -= shadowHits.size();
 			// 海底捞月（最后一自摸）/ 河底捞鱼（最后一张荣和）
 			if (flags.haitei() && tsumo) {
 				han++;

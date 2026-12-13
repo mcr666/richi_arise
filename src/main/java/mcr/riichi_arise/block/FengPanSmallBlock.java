@@ -78,7 +78,8 @@ public class FengPanSmallBlock extends FengPanBlock {
 		}
 		// 落在下半砖上：整桌下移半格贴合砖面（上半砖/整方块顶面即格子底面，无需下移）
 		boolean onSlab = isBottomSlab(context.getLevel().getBlockState(target.below()));
-		return this.defaultBlockState().setValue(FACING, forward).setValue(ON_SLAB, onSlab);
+		return this.defaultBlockState().setValue(FACING, forward).setValue(ON_SLAB, onSlab)
+				.setValue(GAME_ACTIVE, false); // 放置即显示占位贴图（局中才会由开局流程隐藏）
 	}
 
 	/** 单方块：无需补齐其余部分 */

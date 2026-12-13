@@ -104,6 +104,9 @@ public class MahjongPointDeltaScreen extends Screen {
 		if (attackDown && !attackWasDown && WorldPanelSubmit.hitTest() && !worldInstance.waiting)
 			worldInstance.confirm();
 		attackWasDown = attackDown;
+		// confirm() 可能清掉实例（观战者直关/onClose 路径），置空后不能再 tick
+		if (worldInstance == null)
+			return;
 		worldInstance.tick();
 	}
 

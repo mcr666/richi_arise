@@ -101,6 +101,11 @@ public class MahjongClient {
 	/** 手持风盘（大/小型）时，扫描附近风盘并在每个桌面中心外围生成 astral_burst 粒子圈 */
 	@SubscribeEvent
 	public static void onClientTick(ClientTickEvent.Post event) {
+		// 单人暂停：冻结一切由客户端 tick 推进的牌局表现——发牌/倒牌级联动画、和牌与立直特效时间线、
+		// 结算与点数界面的自动确认倒计时、报番语音排期（服务端此时也不 tick，两边保持一致）。
+		// 多人或对局域网开放时原版不暂停，paused() 恒为 false，不受影响。
+		if (ClientPause.paused())
+			return;
 		tickCounter++;
 		MahjongTableClient.tick(); // 牌桌发牌/倒牌动画调度（逐 tick 驱动）
 		MahjongSettlementScreen.tickDeferredOpen(); // 和牌语音播完后再展示结算界面

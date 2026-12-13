@@ -344,7 +344,9 @@ public class MahjongSettlementScreen extends Screen {
 			}
 			if (!tierOrbPlayed && age >= tierAt) {
 				tierOrbPlayed = true;
-				playRevealSound();
+				// 段位时刻只在与专属段位音效（满贯及以上）同响时才加打点音；无专属音效（满贯以下）则保持安静
+				if (tierSound() != null)
+					playRevealSound();
 			}
 		}
 		// 段位显现时刻（番符 +1s、点数 +0.5s 后）：按打点段位播一次音效——役满=不死图腾、三倍满=信标、

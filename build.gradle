@@ -32,6 +32,15 @@ loom {
         }
     }
 
+    runs {
+        client {
+            // dev 环境无 --username 时每次启动随机生成 PlayerXXX，离线 UUID 随之变化，
+            // 个人设定（角色语音/和牌·立直特效，按玩家 UUID 持久化）看起来"重启即丢"。
+            // 固定 dev 玩家名 → UUID 稳定 → 个人设定跨客户端重启保留。
+            programArgs '--username', 'Dev'
+        }
+    }
+
     // 仅用于自动化验收：-Pqp=127.0.0.1:25565 时客户端启动即直连该地址
     if (project.hasProperty('qp')) {
         runs {

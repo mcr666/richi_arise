@@ -679,12 +679,15 @@ public final class PaipuReplay {
 		Session s = session;
 		if (s == null)
 			return;
+		// 单人暂停：回放整体定格（含终局结算弹出），恢复后从原帧继续
+		if (ClientPause.paused())
+			return;
 		// 最后一局终局帧：等和牌结算界面关闭后，像真实对局一样接着弹终局结算
 		if (s.pendingFinal && !MahjongSettlementScreen.showing()) {
 			s.pendingFinal = false;
 			showFinalSettlement(s);
 		}
-		if (!s.playing || Minecraft.getInstance().isPaused())
+		if (!s.playing)
 			return;
 		if (--s.playCooldown > 0)
 			return;

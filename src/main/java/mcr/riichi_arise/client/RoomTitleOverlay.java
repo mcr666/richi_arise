@@ -1,6 +1,5 @@
 package mcr.riichi_arise.client;
 
-import net.minecraft.util.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -61,7 +60,7 @@ public final class RoomTitleOverlay {
 	/** 显示混沌之间标题（屏幕中央演出） */
 	public static void showChaos(Component name) {
 		chaosName = name;
-		chaosStart = Util.getMillis();
+		chaosStart = ClientPause.millis(); // 暂停不走的时钟：暂停时标题演出定格
 	}
 
 	@SubscribeEvent
@@ -73,7 +72,7 @@ public final class RoomTitleOverlay {
 	private static void renderChaos(GuiGraphicsExtractor g) {
 		if (chaosStart < 0)
 			return;
-		long elapsed = Util.getMillis() - chaosStart;
+		long elapsed = ClientPause.millis() - chaosStart;
 		long total = CHAOS_HOLD_MS + CHAOS_FADE_MS;
 		if (elapsed >= total) {
 			chaosStart = -1;

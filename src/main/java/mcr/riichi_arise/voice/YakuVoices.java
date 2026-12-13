@@ -96,7 +96,7 @@ public final class YakuVoices {
 	 * 把某角色某次和牌的报番键列表追加进报番队列（客户端调用）。
 	 * <ul>
 	 * <li>役种英文名（自风/场风带方位后缀）：有对应音频的按序播报，并进入界面显现映射；
-	 * 连风役牌（场风与自风同方位）第二次出现的同名风牌改报「连东/连南/连西/连北」；</li>
+	 * 连风役牌（场风与自风同方位）第二条改报「连东/连南/连西/连北」（场风牌在前、自风牌在后）；</li>
 	 * <li>宝牌计数键 {@code DORA/URA/RED/KITA + 数量}（表/里/红/拔北通用按数量报）：作为附加播报排在役种之后，
 	 * 结算列表末尾的宝牌条目随对应语音逐条显现（{@link FanAnnouncer#startedExtras()}）；
 	 * 服务端顺序为表 → 红 → 拔北（三麻）→ 里</li>
@@ -134,16 +134,13 @@ public final class YakuVoices {
 				continue;
 			// 界面映射用不带方位后缀的基础役名（自风牌/场风牌，与结算列表条目一致）
 			String zhName = mcr.riichi_arise.game.riichi.YakuNames.zh(basicName(key));
-			// 连风役牌（场风与自风同方位）：第二次出现的同名风牌照常报「东」，
-			// 紧接着追加「连东/连南/连西/连北」，即连风紧跟自风之后
+			// 连风役牌（场风与自风同方位，如东场东家的东）：服务端把场风牌排在自风牌之前，
+			// 第一条报牌名「东」，第二条直接报「连东/连南/连西/连北」——
+			// 不能两条都先报「东」再追加连风，否则连风会多出一个牌名（东、东、连东）
 			String ren = WIND_REN.get(file);
-			boolean renAfter = ren != null && !seenWinds.add(file);
-			fanKeys.add(file);
-			zh.add(zhName);
-			if (renAfter && fanKeys.size() < MAX_FAN) {
-				fanKeys.add(ren);
-				zh.add(zhName); // 连风不新增结算列表条目：随自风牌同一条目显现
-			}
+			boolean useRen = ren != null && !seenWinds.add(file); // 同方位风牌第二次出现
+			fanKeys.add(useRen ? ren : file);
+			zh.add(zhName); // 两条各对应一个结算条目（场风牌 / 自风牌）
 		}
 		if (fanKeys.isEmpty() && extraKeys.isEmpty()) {
 			// 本轮没有任何报番音频：清掉上一轮遗留状态后回退固定节奏。

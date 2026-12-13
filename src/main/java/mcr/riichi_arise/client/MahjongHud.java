@@ -3,7 +3,6 @@ package mcr.riichi_arise.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.minecraft.util.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -60,11 +59,11 @@ public class MahjongHud {
 	private static void render(GuiGraphicsExtractor guiGraphics) {
 		if (MahjongCountdownPayload.receiveCounter != lastSeenCounter) {
 			lastSeenCounter = MahjongCountdownPayload.receiveCounter;
-			lastPacketMillis = Util.getMillis();
+			lastPacketMillis = ClientPause.millis(); // 暂停不走的时钟：暂停期间读秒不判过期
 		}
 		int shortSec = MahjongCountdownPayload.shortSec;
 		int longSec = MahjongCountdownPayload.longSec;
-		if ((shortSec > 0 || longSec > 0) && Util.getMillis() - lastPacketMillis <= STALE_MILLIS) {
+		if ((shortSec > 0 || longSec > 0) && ClientPause.millis() - lastPacketMillis <= STALE_MILLIS) {
 			var font = Minecraft.getInstance().font;
 			int cx = guiGraphics.guiWidth() / 2;
 			int y = guiGraphics.guiHeight() - 71;

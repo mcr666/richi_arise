@@ -46,7 +46,7 @@ public final class TileIcons {
 		int h = w * TEX_H / TEX_W;
 		if (mcr.riichi_arise.game.TileFlag.base(code) == mcr.riichi_arise.game.TileFlag.WILD_BASE) {
 			// 万能牌：4 帧动态精灵图，按时间选帧后取该帧子矩形（24×32）等比放大绘制
-			int frame = (int) ((net.minecraft.util.Util.getMillis() / WILD_FRAME_MS) % WILD_FRAMES);
+			int frame = (int) ((ClientPause.millis() / WILD_FRAME_MS) % WILD_FRAMES); // 暂停时定格，不一味闪烁
 			g.blit(WILD_TEX, x, y, 0.0F,
 					frame * WILD_FRAME_H, w, h, WILD_FRAME_W, WILD_FRAME_H, WILD_FRAME_W, WILD_TEX_H);
 			return;

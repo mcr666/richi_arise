@@ -141,6 +141,11 @@ public class RiichiGame {
 	private Runnable settleTask;
 	/** 对局已彻底结束（投票强制终局 / 破产 / 局数打完）：此后不再推进任何延迟任务与响应窗口 */
 	private boolean ended;
+
+	/** 整场对局（所有局目，含局间结算窗口）是否已完全结束；风盘占位贴图显隐按此判定，不能按 phase（局间是 FINISHED） */
+	public boolean isEnded() {
+		return ended;
+	}
 	/** 待延迟宣言的 AI 荣和数（AI 和牌停 0.5s 再宣布，期间响应窗口不收口） */
 	private int aiRonPending;
 	/** 待延迟决策的 AI 副露数（速度档中/慢时决策延后，期间响应窗口不收口） */
@@ -2445,7 +2450,7 @@ public class RiichiGame {
 					seatNames(), st.points.clone(), pc()));
 			pendingSettlementSeats.add(e.getKey());
 			MahjongGameLog.win(level, origin, handIndex + 1, true, e.getKey(), claimDiscarder,
-					String.join("+", e.getValue().yakuNames().stream().map(YakuNames::zh).toList()),
+					String.join("+", yakuOrder(e.getValue().yakuNames()).stream().map(YakuNames::zh).toList()),
 					e.getValue().han(), e.getValue().fu(),
 					e.getValue().score().getRon() + 300 * st.honba,
 					MahjongTileNotation.format(p.hand), csvMelds(p));
@@ -2575,7 +2580,7 @@ public class RiichiGame {
 				st.points.clone(), pc()));
 		pendingSettlementSeats.add(seat);
 		MahjongGameLog.win(level, origin, handIndex + 1, false, seat, -1,
-				String.join("+", r.yakuNames().stream().map(YakuNames::zh).toList()),
+				String.join("+", yakuOrder(r.yakuNames()).stream().map(YakuNames::zh).toList()),
 				r.han(), r.fu(), 0, MahjongTileNotation.format(p.hand), csvMelds(p));
 		pendingFan.put(seat, buildFanKeys(r, seat)); // 报番：自摸役种 + 宝牌计数
 		// 青金石之间（修罗之战）：和牌者退出本局（盖伏）；未达终局条件 → 立即结算后续打
@@ -2601,7 +2606,7 @@ public class RiichiGame {
 
 	/** 和牌展示文案：役种（中文，与报番同序）+ 翻符（役满显示役名）；kitaCount = 该家拔北数 */
 	private String describeResult(Mahjong4jBridge.WinResult r, int kitaCount) {
-		String names = orderFanYaku(r.yakuNames()).stream().map(YakuNames::zh)
+		String names = yakuOrder(r.yakuNames()).stream().map(YakuNames::zh)
 				.reduce((a, b) -> a + "·" + b).orElse("");
 		// 宝牌条目按总数追加（宝牌×N、里宝牌×K、红宝牌×M），不显示具体牌面
 		List<String> extras = new ArrayList<>();
@@ -2662,7 +2667,7 @@ public class RiichiGame {
 	private String buildYakuList(RiichiPlayer p, List<Integer> full, Mahjong4jBridge.WinResult r) {
 		List<String> entries = new ArrayList<>();
 		// 报番顺序与语音一致：岭上 > 海底/河底 > 立直 > 一发 > 自摸 > 其他
-		for (String n : orderFanYaku(r.yakuNames()))
+		for (String n : yakuOrder(r.yakuNames()))
 			if (!n.equals("RED_DORA") && !n.equals("URADORA"))
 				entries.add(YakuNames.zh(n));
 		if (r.trueYakuman())
@@ -2690,6 +2695,23 @@ public class RiichiGame {
 	private static List<String> orderFanYaku(List<String> names) {
 		List<String> out = new ArrayList<>(names);
 		out.sort(java.util.Comparator.comparingInt(RiichiGame::fanPriority));
+		return out;
+	}
+
+	/**
+	 * 报番/展示用的役种顺序：在 {@link #orderFanYaku} 之上固定把场风牌排到自风牌之前。
+	 * 连风（自风与场风同方位，如东场东家的东）时同一张风牌既是场风牌又是自风牌、共 2 翻，
+	 * 结算列表/牌谱/报番统一为「场风牌 → 自风牌」，客户端报番即「东 → 连东」两条；
+	 * 非连风（如南场东家同时有东/南刻子）时同样场风在前，避免 mahjong4j 用 HashSet
+	 * 返回役种导致的顺序随机（时而自风先、时而场风先）。
+	 */
+	private static List<String> yakuOrder(List<String> names) {
+		List<String> out = orderFanYaku(names);
+		int b = out.indexOf("BAKAZE");
+		if (b < 0 || !out.contains("JIKAZE"))
+			return out;
+		out.remove(b);
+		out.add(out.indexOf("JIKAZE"), "BAKAZE");
 		return out;
 	}
 
@@ -3464,6 +3486,10 @@ public class RiichiGame {
 	private void endGame() {
 		ended = true;
 		st.phase = RichiTableState.PHASE_FINISHED;
+		// 对局结束：恢复风盘桌面贴图（与 startDealAnimation 里的 setGameActive(true) 成对；
+		// 缺了这一步时 game_active 会一直停在 true，blockstate 恒取 block/empty → 桌面贴图「透明」消失，
+		// 只有手动清桌/拆桌才会复原）
+		mcr.riichi_arise.block.FengPanBlock.setGameActive(level, origin, false);
 		// 上一局人类玩家自动回到等待队列：管理界面（含清桌重置后）保留上一局玩家的队列座位，可直接再开
 		for (int seat = 0; seat < pc(); seat++)
 			if (!st.aiSeat[seat] && st.players[seat] != null && !st.queue.contains(st.players[seat]))
@@ -4799,7 +4825,7 @@ public class RiichiGame {
 	private List<String> buildFanKeys(Mahjong4jBridge.WinResult r, int seat) {
 		List<String> keys = new ArrayList<>();
 		int selfWind = Math.floorMod(seat - dealerSeat(), pc());
-		for (String n : orderFanYaku(r.yakuNames())) {
+		for (String n : yakuOrder(r.yakuNames())) {
 			if (n.equals("JIKAZE"))
 				keys.add("JIKAZE_" + WIND_KEYS[selfWind]);
 			else if (n.equals("BAKAZE"))
