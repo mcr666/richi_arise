@@ -1805,16 +1805,23 @@ public class RiichiGame {
 	 * 四家立直判定（切牌响应窗口关闭且无人响应时调用）：四麻全员宣言立直 → 途中流局，
 	 * 全员亮牌（含未听家）。立直棒留存桌面，庄家连庄、本场+1。三麻无四家立直（雀魂规则）。
 	 * 返回 true 表示已触发流局。
+	 *
+	 * <p>硬性条件：现存立直家数量必须恰为 4（四人同时立直）。青金石之间（修罗之战）有人和牌退出后
+	 * 桌上只剩 3 家，此时剩余三家全部立直只是"三家立直"，不构成四家立直，不得途中流局——
+	 * 因此已和牌退出的座位不跳过、而是直接判不成立（退出者已不可能补齐第 4 家）。</p>
 	 */
 	private boolean checkSuuchaRiichi() {
 		if (pc() != 4)
 			return false; // 三麻只有三家，无四家立直
+		int riichiCount = 0;
 		for (int s = 0; s < pc(); s++) {
 			if (finished[s])
-				continue; // 青金石：已和牌退出者不计入
-			if (!ps[s].riichi)
-				return false;
+				return false; // 已有人和牌退出：本局不可能再凑满 4 家立直
+			if (ps[s].riichi)
+				riichiCount++;
 		}
+		if (riichiCount != 4)
+			return false; // 立直家数量不足 4（硬性要求）
 		int[] all = new int[pc()];
 		for (int s = 0; s < pc(); s++)
 			all[s] = s;
@@ -2899,16 +2906,13 @@ public class RiichiGame {
 			logWaits[seat] = wait;
 		}
 		MahjongGameLog.draw(level, origin, handIndex + 1, logTenpai, logWaits);
-		// 摊牌规则：听牌家推倒亮牌；全员立直（四家立直流局）时全部亮牌（含未听家）
+		// 摊牌规则：听牌家推倒亮牌；四家立直流局时全部亮牌（含未听家）
+		// （硬性要求立直家数量为 4：青金石有人和牌退出后剩余三家全立直不算"全员立直"，不亮未听家）
 		java.util.List<Integer> faceUp = new ArrayList<>(tenpai);
-		boolean allRiichi = true;
-		for (int s = 0; s < pc(); s++) {
-			if (finished[s])
-				continue; // 青金石：已和牌退出的座位不计入「全员立直」
-			if (!ps[s].riichi) {
+		boolean allRiichi = pc() == 4;
+		for (int s = 0; allRiichi && s < pc(); s++) {
+			if (finished[s] || !ps[s].riichi)
 				allRiichi = false;
-				break;
-			}
 		}
 		if (allRiichi)
 			for (int s = 0; s < pc(); s++)

@@ -48,6 +48,7 @@ import mcr.riichi_arise.block.FengPanBlock;
 import mcr.riichi_arise.game.MahjongTileNotation;
 import mcr.riichi_arise.game.RichiTableState;
 import mcr.riichi_arise.network.MahjongTablePayload;
+import mcr.riichi_arise.mixin.TextDisplayAccessor;
 import mcr.riichi_arise.render.DisplayEntityNbt;
 import mcr.riichi_arise.render.TableLayout;
 
@@ -122,6 +123,8 @@ public final class MahjongTableClient {
 				Entity ne = spawnLocal(level,
 						DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", table.centerLast),
 						table.centerPos, 0);
+				if (ne != null)
+					setTextDisplayText(ne, table.centerLast);
 				table.centerId = ne == null ? 0 : ne.getId();
 				table.centerSig = table.centerLast;
 			}
@@ -1210,8 +1213,11 @@ public final class MahjongTableClient {
 		var model = isSlimSkin(tex)
 				? net.minecraft.world.entity.player.PlayerModelType.SLIM
 				: net.minecraft.world.entity.player.PlayerModelType.WIDE;
+		// 26.4：必须用双参构造器。单参 ResourceTexture(id) 会把 path 自动包装成
+		// "textures/<path>.png"，而 AiSkins 返回的已是完整贴图路径，单参会导致
+		// 路径变成 textures/textures/...png.png → 渲染成紫黑块（missing texture）
 		return new net.minecraft.world.entity.player.PlayerSkin(
-				new net.minecraft.core.ClientAsset.ResourceTexture(tex), null, null, model, false);
+				new net.minecraft.core.ClientAsset.ResourceTexture(tex, tex), null, null, model, false);
 	}
 
 	/** 皮肤是否为细手臂（slim）：64×64 且手臂展开区最右两列（x=54/55）透明；旧版 64×32 皮肤一律经典手臂。 */
@@ -1684,14 +1690,17 @@ public final class MahjongTableClient {
 					net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(),
 					withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), tag, text),
 							new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot())));
+			setTextDisplayText(td, text); // 26.4：客户端 load 不会解析 text，须手工补设
 			fresh.put(slotKey, new Entry(td.getId(), text));
 			return;
 		}
 		if (e != null && !e.isRemoved() && e.getId() < 0) // 只丢弃本模组负数 ID 实体（防误杀真实实体）
 			e.discard();
 		Entity ne = spawnLocal(level, DisplayEntityNbt.textDisplay(level.registryAccess(), tag, text), pos, 0);
-		if (ne != null)
+		if (ne != null) {
+			setTextDisplayText(ne, text);
 			fresh.put(slotKey, new Entry(ne.getId(), text));
+		}
 	}
 
 	/** text NBT 附带 Pos/Motion/Rotation（Entity.load 缺 Pos 会把实体归零） */
@@ -1736,13 +1745,18 @@ public final class MahjongTableClient {
 		switch (p.kind()) {
 			case TableLayout.KIND_SEAT -> {
 				if (animate)
-					schedule(tableKey, p.delay(), () -> spawnKeyed(level, table, slot.slotKey(), slot.text(),
-							DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_seat_" + p.seat(), slot.text()),
-							p.pos(), 0));
-				else
+					schedule(tableKey, p.delay(), () -> {
+						Entity e2 = spawnKeyed(level, table, slot.slotKey(), slot.text(),
+								DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_seat_" + p.seat(), slot.text()),
+								p.pos(), 0);
+						setTextDisplayText(e2, slot.text()); // 26.4：客户端 NBT 不解析 text
+					});
+				else {
 					out = spawnKeyed(level, table, slot.slotKey(), slot.text(),
 							DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_seat_" + p.seat(), slot.text()),
 							p.pos(), 0);
+					setTextDisplayText(out, slot.text());
+				}
 			}
 			case TableLayout.KIND_HAND -> {
 				String tag = TableLayout.handTag(p.seat(), p.index());
@@ -1880,12 +1894,15 @@ public final class MahjongTableClient {
 					net.minecraft.util.ProblemReporter.DISCARDING, level.registryAccess(),
 					withPose(DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", text),
 							new Vec3(td.getX(), td.getY(), td.getZ()), td.getYRot())));
+			setTextDisplayText(td, text); // 26.4：客户端 load 不会解析 text，须手工补设
 			table.centerSig = text;
 			return;
 		}
 		if (e != null && !e.isRemoved() && e.getId() < 0) // 只丢弃本模组负数 ID 实体（防误杀真实实体）
 			e.discard();
 		Entity ne = spawnLocal(level, DisplayEntityNbt.textDisplay(level.registryAccess(), "richi_center", text), pos, 0);
+		if (ne != null)
+			setTextDisplayText(ne, text);
 		table.centerId = ne == null ? 0 : ne.getId();
 		table.centerSig = text;
 	}
@@ -1988,6 +2005,16 @@ public final class MahjongTableClient {
 	 * 仅 ServerLevel 重写），必须走 ClientLevel.addEntity（与原版 ClientPacketListener.handleAddEntity
 	 * 同路径），实体才会进入渲染/tick 管理。
 	 */
+	/** 26.4：TextDisplay.readAdditionalSaveData 只在 ServerLevel 解析 text（客户端 NBT 生成的
+	 *  text_display 一律 setText(empty)），客户端本地文本实体须手工写数据并触发渲染刷新。 */
+	private static void setTextDisplayText(Entity e, String text) {
+		if (!(e instanceof TextDisplay td))
+			return;
+		net.minecraft.network.chat.Component comp = net.minecraft.network.chat.Component.literal(text);
+		td.getEntityData().set(TextDisplayAccessor.riichiArise$textData(), comp);
+		td.onSyncedDataUpdated(TextDisplayAccessor.riichiArise$textData());
+	}
+
 	private static Entity spawnLocal(ClientLevel level, CompoundTag nbt, Vec3 pos, float yRot) {
 		return net.minecraft.world.entity.EntityType.loadEntityRecursive(nbt, level,
 				new net.minecraft.world.entity.EntitySpawnRequest(

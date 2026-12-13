@@ -76,8 +76,9 @@ public final class WorldPanelSubmit {
 			double dx = cam.x - anchor.x;
 			double dz = cam.z - anchor.z;
 			pose.rotateDegrees(Axis.YP, (float) Math.toDegrees(Math.atan2(dx, dz)));
-			// 像素空间（y 向下）→ 世界空间（y 向上）：先抬升面板高（底边贴锚点），再翻转
-			pose.translate(0, ph / PXB, 0);
+			// 像素空间（y 向下）→ 世界空间（y 向上）：水平居中（面板中央对准桌心），
+			// 底边贴锚点，再翻转 y
+			pose.translate(-pw / 2f / PXB, ph / PXB, 0);
 			pose.scale(1f / PXB, -1f / PXB, 1f / PXB);
 
 			PanelPainter p = new World(pose, collector);
@@ -129,7 +130,10 @@ public final class WorldPanelSubmit {
 				int regionW, int regionH, int texW, int texH) {
 			float u0 = u / texW, u1 = (u + regionW) / texW;
 			float v0 = v / texH, v1 = (v + regionH) / texH;
-			collector.submitCustomGeometry(pose, RenderTypes.text(tex), (pp, vc) -> {
+			// 必须用 textPolygonOffset：面板背景/文字走 POLYGON_OFFSET 管线（向相机拉近，
+			// vanilla Font.prepareBackground 还在 z=-0.01）。无偏移的 text 变体与背景同平面
+			// 会输掉深度测试 → 牌面被背景盖住只剩色块。
+			collector.submitCustomGeometry(pose, RenderTypes.textPolygonOffset(tex), (pp, vc) -> {
 				// 顶点顺序与 GUI blit 一致：左上 → 左下 → 右下 → 右上（v0 = 贴图顶部）。
 				// text 管线顶点格式 = POSITION+COLOR+UV0+UV2(lightmap)，缺 light 会崩
 				// （Missing elements in vertex），必须写满四项。
