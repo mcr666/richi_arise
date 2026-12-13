@@ -320,11 +320,8 @@ public class MahjongSettlementScreen extends Screen {
 						new net.minecraft.client.resources.sounds.SimpleSoundInstance(sound,
 								net.minecraft.sounds.SoundSource.MASTER, 1.0F, 1.0F,
 								net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-								// 26.4 BlockPos 版构造器为线性距离衰减：BlockPos.ZERO 会在世界原点放音，
-								// 必须用玩家当前位置（与报番打点音同一坑）
-								Minecraft.getInstance().player != null
-										? Minecraft.getInstance().player.blockPosition()
-										: net.minecraft.core.BlockPos.ZERO));
+								// 26.4 BlockPos 版构造器为线性距离衰减：音源锚定牌桌中心（与角色语音一致）
+								tableCenterPos()));
 		}
 		// 段位语音（满贯/跳满/倍满/三倍满/累计役满/N倍役满）：音效播完 0.5s 后再念，避免与音效重叠
 		if (!levelPlayed && timingReady && data != null
@@ -376,6 +373,14 @@ public class MahjongSettlementScreen extends Screen {
 		return Math.max(0, Math.min(shown, limit + 1));
 	}
 
+	/** 结算相关音效的音源：牌桌中心（与角色语音一致，随距离线性衰减）；异常时回退玩家位置 */
+	private static net.minecraft.core.BlockPos tableCenterPos() {
+		if (data != null)
+			return net.minecraft.core.BlockPos.of(data.originPacked());
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null ? mc.player.blockPosition() : net.minecraft.core.BlockPos.ZERO;
+	}
+
 	/** 役种显现音效（模仿天凤报番的打点音）：经验球吸取声，每条役种响一次 */
 	private static void playRevealSound() {
 		Minecraft.getInstance().getSoundManager().play(
@@ -383,11 +388,9 @@ public class MahjongSettlementScreen extends Screen {
 						net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,
 						net.minecraft.sounds.SoundSource.MASTER, 0.75F, 0.7F,
 						net.minecraft.client.resources.sounds.SoundInstance.createUnseededRandom(),
-						// 26.4 BlockPos 版构造器是线性距离衰减（1.21.1 为无衰减 UI 音效）：
-						// BlockPos.ZERO 会在世界原点放音，必须用玩家当前位置
-						Minecraft.getInstance().player != null
-								? Minecraft.getInstance().player.blockPosition()
-								: net.minecraft.core.BlockPos.ZERO));
+						// 26.4 BlockPos 版构造器为线性距离衰减（1.21.1 为无衰减 UI 音效）：
+						// 音源锚定牌桌中心（与角色语音一致），随距离渐弱
+						tableCenterPos()));
 	}
 
 	/** 单条报番语音的保守时长（刻，2s）：役名与宝牌语音长短差异大，按上限留足，避免提前判"报番结束" */
