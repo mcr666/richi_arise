@@ -173,9 +173,8 @@ public class MahjongPointDeltaScreen extends Screen {
 		// 每 20 tick 重发一次确认：服务端可能还处于结算阶段（确认会被并入下一阶段），重发保证最终生效
 		if (waitTicks % 20 == 1)
 			sendConfirm(prepared.originPacked());
-		// 界面已关闭时在动作栏继续提示，直到全员确认、服务端推进
-		if (!(mc.gui.screen() instanceof MahjongPointDeltaScreen))
-			mc.gui.hud.setOverlayMessage(Component.literal(waitingText()), false);
+		// 等待提示统一在原版动作栏显示（GUI/世界悬浮两形态都不再占面板）
+		mc.gui.hud.setOverlayMessage(Component.literal(waitingText()), false);
 	}
 
 	/** "正在等待其他玩家" + 1~6 个点循环变动 */
@@ -365,10 +364,8 @@ public class MahjongPointDeltaScreen extends Screen {
 			String line = deltaStr + pt;
 			g.text(font, line, left + w - pad - font.width(line), rowY, color, true);
 		}
-		// 3s 自动确认倒计时：名字排序完成后才开始（正在等待其他玩家时改为显示等待提示）
-		if (waitingForOthers) {
-			g.centeredText(font, waitingText(), left + w / 2, y + n * rowH + 2, 0xFFFFAA55);
-		} else if (age >= countdownStart) {
+		// 3s 自动确认倒计时：名字排序完成后才开始（等待其他玩家的提示改在原版动作栏显示，面板不再绘制）
+		if (!waitingForOthers && age >= countdownStart) {
 			int remain = Math.max(0, (autoConfirm - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.points.confirm_in", remain).getString();
 			g.centeredText(font, cd, left + w / 2, y + n * rowH + 2, 0xFFFFAA55);

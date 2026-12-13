@@ -256,6 +256,11 @@ public class MahjongSettlementScreen extends Screen {
 			worldClickConfirm();
 		attackWasDown = attackDown;
 		tickState();
+		// 等待其他玩家：提示改在原版动作栏显示（面板上不再绘制等待文案）
+		if (worldWaiting)
+			mc.gui.hud.setOverlayMessage(Component.literal(
+					Component.translatable("gui.riichi_arise.points.waiting").getString()
+							+ ".".repeat(age / 5 % 6 + 1)), false);
 	}
 
 	/** 上一 tick 左键是否按着（沿检测用） */
@@ -707,13 +712,8 @@ public class MahjongSettlementScreen extends Screen {
 				win ? "gui.riichi_arise.settlement." + data.winType() : "gui.riichi_arise.settlement.final").getString();
 		String head = win ? title + "　" + data.winnerName() : title;
 		g.centeredText(font, head, left + w / 2, y, 0xFFFFFF55); // 面板内居中（居中布局 = 屏幕居中）
-		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认。
-		// 世界悬浮面板点过确认后（worldWaiting）：改显「正在等待其他玩家…」，服务端推进下一阶段时自动关闭
-		if (worldWaiting) {
-			String wt = Component.translatable("gui.riichi_arise.points.waiting").getString()
-					+ ".".repeat(age / 5 % 6 + 1);
-			g.text(font, wt, left + w - pad - font.width(wt), top + 6, 0xFFFFAA55, false);
-		} else if (age >= tierAt) {
+		// 倒计时在番符/点数/段位全部显现后（报番结束 +2s）才开始显示；归零时 tick 自动回确认
+		if (age >= tierAt) {
 			int remain = Math.max(0, (tierAt + RichiTableState.SETTLE_CONFIRM_TICKS - age + 19) / 20);
 			String cd = Component.translatable("gui.riichi_arise.settlement.countdown", remain).getString();
 			g.text(font, cd, left + w - pad - font.width(cd), top + 6, 0xFFFFAA55, false);
