@@ -76,7 +76,7 @@ public final class MahjongTableOverlay {
 		Integer[] order = new Integer[n];
 		for (int i = 0; i < n; i++)
 			order[i] = i;
-		java.util.Arrays.sort(order, (a, b) -> Integer.compare(view.points()[b], view.points()[a]));
+		java.util.Arrays.sort(order, (a, b) -> Long.compare(view.points()[b], view.points()[a]));
 		for (int r = 0; r < n; r++) {
 			int s = order[r];
 			String name = view.names()[s] == null || view.names()[s].isBlank() ? "?" : view.names()[s];

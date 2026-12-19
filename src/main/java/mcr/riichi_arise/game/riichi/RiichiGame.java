@@ -29,7 +29,7 @@ import mcr.riichi_arise.network.MahjongSettlementPayload;
  * 实体级渲染同步（摸打）或整桌重建（吃碰杠/结算）。东风战单局，庄家 = 座位 0。
  *
  * <p>回合流：beginTurn 摸牌 → 打牌 → 响应窗口 60t（荣和 &gt; 碰/明杠 &gt; 吃，先响应先生效）
- * → 无人响应下家摸牌。杠后岭上摸牌 + 揭新宝。立直需门清听牌且 ≥1000 点。</p>
+ * → 无人响应下家摸牌。杠后岭上摸牌 + 揭新宝。立直需门清听牌且 ≥1000 点（关闭击飞时不受点数限制）。</p>
  */
 public class RiichiGame {
 	/** 响应窗口保底时长（刻，= 满长考银行 20s；实际结束由各待副露家银行耗尽驱动） */
@@ -68,9 +68,9 @@ public class RiichiGame {
 	/** 结算阶段：0=无 1=和牌结算界面（播报+确认） 2=点数变化界面（5s 自动确认） */
 	private int settlePhase;
 	/** 本局开始时点数快照（点数变化界面展示全场收支） */
-	private int[] pointsBeforeRound = new int[4];
+	private long[] pointsBeforeRound = new long[4];
 	/** 本次和牌前的点数快照（青金石中盘和牌的精简点数界面只显示"这一次和牌"的收支） */
-	private int[] pointsBeforeWin = new int[4];
+	private long[] pointsBeforeWin = new long[4];
 	/** 待结算界面全部关闭后播报的聊天行（和牌/流局满贯播报延后到点数变化界面结束） */
 	private String pendingChat = "";
 	/** 报番役种缓存（seat → 英文役名列表）：doMultiRon/doTsumo 填入，finishRound 发送报番包后清空 */
@@ -165,6 +165,8 @@ public class RiichiGame {
 	private final boolean lazuriteMode;
 	/** 宝牌双刃：开局翻 3 张指示牌（杠最多加到 5）、宝牌 +2/影牌（指示牌自身）-1、立直时里指示牌也产生影牌 */
 	private final boolean dualBladeMode;
+	/** 青天井（大厅设置 st.aotenjou，开局快照 st.gameAotenjou）：和牌按无上限青天井规则计分 */
+	private final boolean aotenjouMode;
 	/** 本局青金石是否进行配牌后的强制换牌（大厅设置 st.swap，默认开；关 = 跳过换牌直接开打） */
 	private final boolean swapEnabled;
 	/** 钻石之间单家重发次数上限（概率上不可能触顶；触顶时采用最后一次结果并写日志，避免卡死 tick） */
@@ -222,6 +224,7 @@ public class RiichiGame {
 				|| (mask & RichiTableState.CHAOS_LAZURITE) != 0;
 		this.dualBladeMode = st.roomType == RichiTableState.ROOM_DUALBLADE
 				|| (mask & RichiTableState.CHAOS_DUALBLADE) != 0;
+		this.aotenjouMode = st.gameAotenjou;
 		this.swapEnabled = st.swap;
 		this.film = st.film; // 剧本牌局（临时）：null = 普通对局
 		this.totalHands = switch (st.gameType) {
@@ -289,6 +292,13 @@ public class RiichiGame {
 		return st.playerCount;
 	}
 
+	/** 终局聊天播报的 pt 变动文本：整数不带小数，带正负号（如 +16pt / -5.5pt / +0pt） */
+	private static String formatPtDelta(double pt) {
+		if (Math.abs(pt - Math.rint(pt)) < 1e-9)
+			return (pt >= 0 ? "+" : "") + (long) Math.rint(pt) + "pt";
+		return String.format(java.util.Locale.ROOT, "%+.1fpt", pt);
+	}
+
 	/** 当前局庄家座位（東1局=座位0，此后每局按 playerCount 轮转） */
 	private int dealerSeat() {
 		return handIndex % pc();
@@ -316,7 +326,7 @@ public class RiichiGame {
 		String[] names = new String[4];
 		for (int i = 0; i < 4; i++)
 			names[i] = i < pc() ? ps[i].name : "-"; // 三麻第 4 席占位（G 行固定 4 席位）
-		MahjongGameLog.gameStart(level, origin, totalHands, names, st.points);
+		MahjongGameLog.gameStart(level, origin, totalHands, names, st.points, aotenjouMode);
 		// 开局快照 S 行（已延至此处，保证 G → S 顺序）
 		if (!lazuriteMode || !swapEnabled)
 			logHandStart();
@@ -1158,8 +1168,7 @@ public class RiichiGame {
 		test.add(code);
 		Mahjong4jBridge.Flags flags = new Mahjong4jBridge.Flags(p.doubleRiichi, false, pickRinshan,
 				candidateCount() == 1, false, wall.uraDoras());
-		return Mahjong4jBridge.score(test, p.melds, seat, dealerSeat(), st.roundWind, true, p.riichi,
-				ippatsu[seat], flags, wall.actualDoras(), pc()).win();
+		return scoreHand(test, p.melds, seat, true, p.riichi, ippatsu[seat], flags, wall.actualDoras(), 0).win();
 	}
 
 	/** 幺九字牌种类数（九种九牌判定） */
@@ -2390,7 +2399,7 @@ public class RiichiGame {
 	/** 荣和结算（多家荣和支持）：放铳者按各家点数支付，本场费每家 300×本场，立直棒给最靠右的和牌者 */
 	private void doMultiRon(List<Integer> winners, boolean kitaRon) {
 		winners.sort(Integer::compareTo); // 结算按座次顺序展示
-		int sticks = totalRiichiSticks() + st.carriedSticks * 1000;
+		long sticks = totalRiichiSticks() + st.carriedSticks * 1000L;
 		// 立直棒归最靠近放铳者右边的和牌者（头跳；三麻无北家，沿参战座位轮转）
 		int stickWinner = -1;
 		for (int k = 1; k <= pc() && stickWinner < 0; k++)
@@ -2406,20 +2415,20 @@ public class RiichiGame {
 		winEffect(winners.get(0), effectPos, false);
 		var resultBySeat = new java.util.LinkedHashMap<Integer, Mahjong4jBridge.WinResult>();
 		String names = "", details = "", bannerDetails = "";
-		int total = 0;
+		long total = 0;
 		pointsBeforeWin = st.points.clone(); // 本次荣和前的点数（中盘精简结算界面只显示这一次的收支）
 		for (int w : winners) {
 			RiichiPlayer p = ps[w];
 			List<Integer> full = new ArrayList<>(p.hand);
 			full.add(claimTile);
 			// 天地和只成立于自摸（见 tryTsumo）：荣和一律按普通和牌计分，不能被判成地和/天和
-			var r = Mahjong4jBridge.score(full, p.melds, w, dealerSeat(), st.roundWind, false,
-					p.riichi, ippatsu[w], ronFlags(p), wall.actualDoras(), p.kitaCount, pc()); // 拔北每张 +1 翻
+			var r = scoreHand(full, p.melds, w, false, p.riichi, ippatsu[w], ronFlags(p), wall.actualDoras(),
+					p.kitaCount); // 拔北每张 +1 翻
 			if (!r.win())
 				continue;
 			resultBySeat.put(w, r);
 			pendingFan.put(w, buildFanKeys(r, w)); // 报番：荣和役种 + 宝牌计数
-			int gain = r.score().getRon() + 300 * st.honba;
+			long gain = r.score().getRon() + 300L * st.honba;
 			st.points[claimDiscarder] -= gain;
 			st.points[w] += gain + (w == stickWinner ? sticks : 0);
 			ps[claimDiscarder].points -= gain;
@@ -2441,18 +2450,18 @@ public class RiichiGame {
 			List<Integer> full = new ArrayList<>(p.hand);
 			full.add(claimTile);
 			// 结算界面显示的 gain 不含场供/立直棒（点数变化界面展示全场收支）
-			int gain = e.getValue().score().getRon();
+			long gain = e.getValue().score().getRon();
 			pendingSettlements.add(new MahjongSettlementPayload.Settlement(
 					MahjongSettlementPayload.MODE_HAND_WIN, origin.asLong(), p.name, "ron",
 					describeResult(e.getValue(), p.kitaCount), csv(full), csvMelds(p), claimTile,
 					p.riichi ? csv(wall.uraIndicatorTiles()) : "", csv(wall.revealedDoras()),
 					buildYakuList(p, full, e.getValue()), e.getValue().han(), e.getValue().fu(), gain, e.getKey() == dealerSeat(),
-					seatNames(), st.points.clone(), pc()));
+					seatNames(), st.points.clone(), pc(), aotenjouMode));
 			pendingSettlementSeats.add(e.getKey());
 			MahjongGameLog.win(level, origin, handIndex + 1, true, e.getKey(), claimDiscarder,
 					String.join("+", yakuOrder(e.getValue().yakuNames()).stream().map(YakuNames::zh).toList()),
 					e.getValue().han(), e.getValue().fu(),
-					e.getValue().score().getRon() + 300 * st.honba,
+					e.getValue().score().getRon() + 300L * st.honba,
 					MahjongTileNotation.format(p.hand), csvMelds(p));
 		}
 		String pay = Component.translatable("message.riichi_arise.pay", ps[claimDiscarder].name, total).getString();
@@ -2488,6 +2497,17 @@ public class RiichiGame {
 				dualBladeMode, wall.revealedDoras(), wall.uraIndicatorTiles());
 	}
 
+	/** 计分分派：开启青天井时走无上限青天井路径，否则走通常规则路径（拔北每张 +1 翻） */
+	private Mahjong4jBridge.WinResult scoreHand(List<Integer> handWithWinTile, List<Fuuro> melds, int seat,
+			boolean tsumo, boolean riichi, boolean ippatsu, Mahjong4jBridge.Flags flags,
+			List<Integer> doraIndicators, int kitaHan) {
+		return aotenjouMode
+				? Mahjong4jBridge.scoreAotenjou(handWithWinTile, melds, seat, dealerSeat(), st.roundWind, tsumo,
+						riichi, ippatsu, flags, doraIndicators, kitaHan, pc())
+				: Mahjong4jBridge.score(handWithWinTile, melds, seat, dealerSeat(), st.roundWind, tsumo, riichi,
+						ippatsu, flags, doraIndicators, kitaHan, pc());
+	}
+
 	/** 天和：庄家在本局无任何打牌时自摸（本局已拔北则作废） */
 	private boolean isTenhou(int seat) {
 		return !tenhouVoid && discardsThisHand == 0 && seat == dealerSeat();
@@ -2520,15 +2540,15 @@ public class RiichiGame {
 			return;
 		var r = tenhou || chihoTsumo
 				? tenhouChihoResult(seat, true, tenhou, p, new ArrayList<>(p.hand))
-				: Mahjong4jBridge.score(new ArrayList<>(p.hand), p.melds, seat, dealerSeat(), st.roundWind, true,
-						p.riichi, ippatsu[seat], tsumoFlags(p), wall.actualDoras(), p.kitaCount, pc()); // 拔北每张 +1 翻
+				: scoreHand(new ArrayList<>(p.hand), p.melds, seat, true, p.riichi, ippatsu[seat], tsumoFlags(p),
+						wall.actualDoras(), p.kitaCount); // 拔北每张 +1 翻
 		if (!r.win())
 			return;
 		winEffect(seat, FengPanBlock.handTilePos(level, origin, seat, p.hand.size() - 1), true);
 		boolean parent = seat == dealerSeat();
-		int[] pays = new int[4];
+		long[] pays = new long[4];
 		if (parent) {
-			int each = r.score().getParentTsumo();
+			long each = r.score().getParentTsumo();
 			// 庄家自摸：其余参战家各付亲分（三麻=两家，雀魂自摸损；庄家可能不在 0 号位）；
 			// 青金石之间：已和牌退出者不再支付（自摸损）
 			for (int i = 0; i < pc(); i++)
@@ -2540,7 +2560,7 @@ public class RiichiGame {
 				if (i != seat && !finished[i])
 					pays[i] = i == dealerSeat() ? r.score().getParent() : r.score().getChild();
 		}
-		int baseTotal = 0;
+		long baseTotal = 0;
 		for (int i = 0; i < pc(); i++) {
 			if (i == seat || finished[i])
 				continue;
@@ -2551,7 +2571,7 @@ public class RiichiGame {
 			for (int i = 0; i < pc(); i++)
 				if (i != seat && !finished[i])
 					pays[i] += 100 * st.honba;
-		int total = 0;
+		long total = 0;
 		pointsBeforeWin = st.points.clone(); // 本次自摸前的点数（中盘精简结算界面只显示这一次的收支）
 		for (int i = 0; i < pc(); i++) {
 			if (i == seat || finished[i])
@@ -2561,7 +2581,7 @@ public class RiichiGame {
 			total += pays[i];
 		}
 		// 立直棒/供托棒归和牌家：PS 必须与 ST 同步记入，否则 finishRound→writeBack（st=ps）会把棒钱抹掉
-		int sticks = totalRiichiSticks() + st.carriedSticks * 1000;
+		long sticks = totalRiichiSticks() + st.carriedSticks * 1000L;
 		st.points[seat] += total + sticks;
 		p.points += total + sticks;
 		java.util.Arrays.fill(st.riichiSticks, 0);
@@ -2577,7 +2597,7 @@ public class RiichiGame {
 				csv(p.hand), csvMelds(p), p.hand.isEmpty() ? -1 : p.hand.get(p.hand.size() - 1),
 				p.riichi ? csv(wall.uraIndicatorTiles()) : "", csv(wall.revealedDoras()),
 				buildYakuList(p, new ArrayList<>(p.hand), r), r.han(), r.fu(), baseTotal, seat == dealerSeat(), seatNames(),
-				st.points.clone(), pc()));
+				st.points.clone(), pc(), aotenjouMode));
 		pendingSettlementSeats.add(seat);
 		MahjongGameLog.win(level, origin, handIndex + 1, false, seat, -1,
 				String.join("+", yakuOrder(r.yakuNames()).stream().map(YakuNames::zh).toList()),
@@ -2619,6 +2639,8 @@ public class RiichiGame {
 		appendDora(extras, "影牌", r.shadowHits()); // 宝牌双刃：影牌（指示牌自身）每张 -1 翻，排在最后
 		if (!extras.isEmpty())
 			names = (names.isEmpty() ? "" : names + "·") + String.join("·", extras);
+		if (r.aotenjou()) // 青天井：无段位上限，始终显示总翻数与符数
+			return names + "　" + r.han() + "翻" + r.fu() + "符";
 		if (r.cumulativeYakuman())
 			return names + "　" + r.han() + "翻" + r.fu() + "符（累计役满）";
 		if (r.yakuman())
@@ -2630,6 +2652,10 @@ public class RiichiGame {
 	private Mahjong4jBridge.WinResult tenhouChihoResult(int seat, boolean tsumo, boolean tenhou, RiichiPlayer p,
 			List<Integer> fullHand) {
 		String flag = tenhou ? "TENHO" : "CHIHO";
+		if (aotenjouMode) // 青天井：天地和按 1 个役满（13 翻）叠加，可与手牌役满/普通役·宝牌复合
+			return Mahjong4jBridge.scoreAotenjou(fullHand, p.melds, seat, dealerSeat(), st.roundWind, tsumo,
+					p.riichi, ippatsu[seat], tsumo ? tsumoFlags(p) : ronFlags(p), wall.actualDoras(),
+					p.kitaCount, pc(), flag);
 		// 先按普通牌型打分：若本身成立役满则叠加倍数（雀魂：天地和与手牌役满累计）
 		var inner = Mahjong4jBridge.score(fullHand, p.melds, seat, dealerSeat(), st.roundWind, tsumo,
 				p.riichi, ippatsu[seat], tsumo ? tsumoFlags(p) : ronFlags(p), wall.actualDoras(), pc());
@@ -2653,6 +2679,8 @@ public class RiichiGame {
 
 	/** 桌心横幅短描述：不含役种说明，只保留番数符数（真役满显示倍数段位，累计役满保留累计翻） */
 	private String shortDescribe(Mahjong4jBridge.WinResult r, int kitaCount) {
+		if (r.aotenjou())
+			return "　" + r.han() + "翻" + r.fu() + "符" + (kitaCount > 0 ? "　拔北×" + kitaCount : "");
 		if (r.cumulativeYakuman())
 			return "　" + r.han() + "翻（累计役满）" + (kitaCount > 0 ? "　拔北×" + kitaCount : "");
 		if (r.yakuman())
@@ -2812,14 +2840,14 @@ public class RiichiGame {
 
 	/** 流局满贯（幺九字牌宣言失败）：满贯自摸向其余三家收款，立直棒归流满家 */
 	private void doNagashiMangan(java.util.List<Integer> winners) {
-		int sticks = totalRiichiSticks() + st.carriedSticks * 1000;
+		long sticks = totalRiichiSticks() + st.carriedSticks * 1000L;
 		int stickWinner = winners.get(winners.size() - 1); // 多家成立归最后一家（简化）
 		String names = "", pay = "";
 		for (int seat : winners) {
 			RiichiPlayer p = ps[seat];
 			boolean parent = seat == dealerSeat();
 			org.mahjong4j.Score score = org.mahjong4j.Score.calculateScore(parent, 5, 30); // 满贯
-			int[] pays = new int[4];
+			long[] pays = new long[4];
 			if (parent) {
 				// 满贯自摸：其余参战家各付亲分（三麻=两家）
 				for (int i = 0; i < pc(); i++)
@@ -2831,7 +2859,7 @@ public class RiichiGame {
 					if (i != seat)
 						pays[i] = i == dealerSeat() ? score.getParent() : score.getChild();
 			}
-			int total = 0;
+			long total = 0;
 			for (int i = 0; i < pc(); i++) {
 				if (i == seat || finished[i])
 					continue; // 青金石：已和牌退出的座位不参与流满收款
@@ -2839,7 +2867,7 @@ public class RiichiGame {
 				ps[i].points -= pays[i];
 				total += pays[i];
 			}
-			int gain = total + (seat == stickWinner ? sticks : 0);
+			long gain = total + (seat == stickWinner ? sticks : 0);
 			st.points[seat] += gain;
 			// 同 doTsumo：PS 必须与 ST 同步，含立直棒/供托棒（否则 writeBack 会抹掉）
 			p.points += gain;
@@ -2899,10 +2927,10 @@ public class RiichiGame {
 		}
 		announceDrawVoices(tenpai); // 流局语音：本人只听自己的听牌/未听；观战者听最近一家
 		StringBuilder pay = new StringBuilder();
+		int pool = pc() == 3 ? 2000 : 3000; // 总罚符（三麻 2000 / 四麻 3000）
 		if (!tenpai.isEmpty() && !noten.isEmpty()) {
-			// 标准 1-2-1 拆分：总罚符按人数（三麻 2000 / 四麻 3000），每对（听牌×不听）支付 池/(听牌数×不听数)；
+			// 标准 1-2-1 拆分：每对（听牌×不听）支付 池/(听牌数×不听数)，所有听牌家均按各自配对数收取；
 			// 三麻各组合（2000/2=1000）恒整除、支付总额守恒（1听2不听=1000+1000，2听1不听=1000×2）
-			int pool = pc() == 3 ? 2000 : 3000;
 			int payPair = pool / (tenpai.size() * noten.size());
 			for (int t : tenpai) {
 				for (int n : noten) {
@@ -2912,7 +2940,7 @@ public class RiichiGame {
 					ps[t].points += payPair;
 				}
 			}
-			pay.append(Component.translatable("message.riichi_arise.noten_pay").getString());
+			pay.append(Component.translatable("message.riichi_arise.noten_pay", pool).getString());
 		}
 		// 流局时亮出各家听牌：听牌家显示等待张，未听显示"未听牌"
 		boolean[] logTenpai = new boolean[4];
@@ -2920,7 +2948,7 @@ public class RiichiGame {
 		for (int seat = 0; seat < pc(); seat++) {
 			if (finished[seat])
 				continue; // 青金石：已和牌退出的座位不参与流局播报/摊牌
-			String wait = tenpai.contains(seat) ? waitNotation(ps[seat].hand) : "";
+			String wait = tenpai.contains(seat) ? waitNotation(ps[seat].hand, ps[seat].melds) : "";
 			broadcast(ps[seat].name + " "
 					+ Component.translatable(wait.isEmpty() ? "message.riichi_arise.noten" : "message.riichi_arise.tenpai_wait",
 							wait.isEmpty() ? "" : wait).getString());
@@ -3513,15 +3541,21 @@ public class RiichiGame {
 		Integer[] order = new Integer[pc()];
 		for (int i = 0; i < pc(); i++)
 			order[i] = i;
-		java.util.Arrays.sort(order, (a, b) -> Integer.compare(st.points[b], st.points[a]));
+		java.util.Arrays.sort(order, (a, b) -> Long.compare(st.points[b], st.points[a]));
 		MahjongGameLog.gameEnd(level, origin, st.points);
 		// 天凤算法段位结算：顺位马 + pt（AI 席只播报不入库；pt 增量 一局×0/东风×0.5/半庄×1；
 		// 数据存存档 data/mahjong/ranks.json；三麻传 pc() 供马点/基点按人数取值）
-		String[] rankUuids = new String[4];
-		for (int i = 0; i < pc(); i++)
-			rankUuids[i] = st.aiSeat[i] ? null : st.players[i];
-		double[][] uma = mcr.riichi_arise.game.MahjongRankStore.recordEnd(level, seatNames(), rankUuids, st.points,
-				st.gameType, pc());
+		// 青天井模式不参与 pt 结算：不写入段位库、不累计场数，播报的 pt 变动恒为 0
+		double[][] uma;
+		if (st.gameAotenjou) {
+			uma = new double[4][3];
+		} else {
+			String[] rankUuids = new String[4];
+			for (int i = 0; i < pc(); i++)
+				rankUuids[i] = st.aiSeat[i] ? null : st.players[i];
+			uma = mcr.riichi_arise.game.MahjongRankStore.recordEnd(level, seatNames(), rankUuids, st.points,
+					st.gameType, pc());
+		}
 
 		// 女仆/NPC 参牌者：按本场天凤 pt 增量结算好感度（与 pt 量成正比，见 MahjongParticipant.onGameSettled）
 		for (int seat = 0; seat < pc(); seat++) {
@@ -3533,14 +3567,14 @@ public class RiichiGame {
 			if (p != null)
 				p.onGameSettled(uma[seat][2]);
 		}
-		// 聊天框播报（全场玩家）：顺位 + 点数（不含马点）
+		// 聊天框播报（全场玩家）：顺位 + 点数 + 本局 pt 变动（青天井不参与 pt 结算，固定 +0pt）
 		var header = Component.translatable("message.riichi_arise.gameover");
 		for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
 			p.sendSystemMessage(header);
 			for (int rank = 0; rank < order.length; rank++) {
 				int s = order[rank];
 				p.sendSystemMessage(Component.translatable("message.riichi_arise.standing_pt",
-						rank + 1, ps[s].name, st.points[s]));
+						rank + 1, ps[s].name, st.points[s], formatPtDelta(uma[s][2])));
 			}
 		}
 		// 风盘位置挑战进度解锁音效
@@ -4003,7 +4037,7 @@ public class RiichiGame {
 	 */
 	public void mirrorTable(java.util.List<com.google.gson.JsonObject> seats, int drawnSeat, int turnSeat,
 			String banner, int round, int roundWind, int honba, int carriedSticks, int[] handsExposed,
-			int[] points, String wallNotation, java.util.List<Integer> doraIndicators,
+			long[] points, String wallNotation, java.util.List<Integer> doraIndicators,
 			String[] names) {
 		st.mirrorAll = true;
 		if (names != null)
@@ -4049,7 +4083,8 @@ public class RiichiGame {
 		if (handsExposed != null)
 			System.arraycopy(handsExposed, 0, st.handsExposed, 0, Math.min(4, handsExposed.length));
 		if (points != null)
-			System.arraycopy(points, 0, st.points, 0, Math.min(4, points.length));
+			for (int i = 0; i < Math.min(4, points.length); i++)
+				st.points[i] = points[i];
 		if (round >= 0)
 			st.round = round;
 		if (roundWind >= 0)
@@ -4172,8 +4207,8 @@ public class RiichiGame {
 			return false;
 		List<Integer> full = new ArrayList<>(ps[seat].hand);
 		full.add(tile);
-		return Mahjong4jBridge.score(full, ps[seat].melds, seat, dealerSeat(), st.roundWind, false,
-				ps[seat].riichi, ippatsu[seat], ronFlags(ps[seat]), wall.actualDoras(), pc()).win();
+		return scoreHand(full, ps[seat].melds, seat, false, ps[seat].riichi, ippatsu[seat], ronFlags(ps[seat]),
+				wall.actualDoras(), 0).win();
 	}
 
 	/** 临时振听（河内和牌张）：自己的舍牌中存在当前听牌时，荣和全部振听（按牌面去重逐张试和）。
@@ -4199,14 +4234,14 @@ public class RiichiGame {
 	private boolean canWinNow(int seat, boolean tsumo) {
 		if (finished[seat])
 			return false; // 青金石：已和牌退出者不再参与摸打
-		return Mahjong4jBridge.score(new ArrayList<>(ps[seat].hand), ps[seat].melds,
-				seat, dealerSeat(), st.roundWind, tsumo, ps[seat].riichi, ippatsu[seat],
-				tsumoFlags(ps[seat]), wall.actualDoras(), pc()).win();
+		return scoreHand(new ArrayList<>(ps[seat].hand), ps[seat].melds, seat, tsumo, ps[seat].riichi,
+				ippatsu[seat], tsumoFlags(ps[seat]), wall.actualDoras(), 0).win();
 	}
 
 	private boolean canRiichi(int seat) {
 		RiichiPlayer p = ps[seat];
-		if (p.riichi || !p.isMenzen() || st.points[seat] < 1000 || p.hand.isEmpty())
+		// 立直点数条件：击飞开启时需 ≥1000 点；击飞关闭时允许持点数不足 1000（甚至负数）立直
+		if (p.riichi || !p.isMenzen() || (st.tobi && st.points[seat] < 1000) || p.hand.isEmpty())
 			return false;
 		// 尾巡：牌山只剩 4 张以下时不能立直（摸牌后剩余，含本次摸牌已扣除）
 		if (wall.remaining() <= 4)
@@ -4587,7 +4622,7 @@ public class RiichiGame {
 		List<Integer> doraInd = new ArrayList<>();
 		for (int c : wall.revealedDoras())
 			doraInd.add(mcr.riichi_arise.game.TileFlag.base(c)); // 透明标志不影响宝牌匹配
-		int best = 0;
+		long best = 0;
 		List<Integer> hand = ps[seat].hand;
 		// 枚举每种打牌（14 张去掉任意一张 = 13 张基牌）——只试“打刚摸牌”会漏掉打别的牌才成立的听牌形
 		for (int d = 0; d < hand.size(); d++) {
@@ -4602,8 +4637,8 @@ public class RiichiGame {
 				test.add(code);
 				if (!Mahjong4jBridge.isWinnableShape(test, ps[seat].melds))
 					continue;
-				var r = Mahjong4jBridge.score(test, ps[seat].melds, seat, dealerSeat(), st.roundWind,
-						false, true, false, Mahjong4jBridge.Flags.NONE, doraInd, pc());
+				var r = scoreHand(test, ps[seat].melds, seat, false, true, false, Mahjong4jBridge.Flags.NONE,
+						doraInd, 0);
 				if (r.win())
 					best = Math.max(best, r.score().getRon());
 				if (best >= 5200)
@@ -4613,7 +4648,7 @@ public class RiichiGame {
 			if (best >= 5200)
 				break;
 		}
-		return best;
+		return (int) Math.min(Integer.MAX_VALUE, best);
 	}
 
 	/** 当前听牌的可和枚数：枚举每种打牌选择，对每张仍“存活”的候选牌试和，取最大活听
@@ -4656,10 +4691,15 @@ public class RiichiGame {
 		return dora;
 	}
 
-	/** 听牌等待张记法（流局显示用，如 "37m1z"；无等待张返回 ""） */
-	private String waitNotation(List<Integer> hand) {
+	/** 听牌等待张记法（流局显示/牌谱 H|d 用，如 "37m1z"；无等待张返回 ""）。
+	 *  与流局听牌判定（{@link Mahjong4jBridge#isTenpai}）同一套 {@link Mahjong4jBridge#isWinnableShape} 和牌形判定：
+	 *  此前用 {@link RiichiBot#shantenOf}（仅一般型向听）会把七对子/国士无双听牌家判成"未听牌"，
+	 *  流局播报与牌谱漏报该听牌家（罚符照收但显示成未听牌）。副露家（手牌不足 13 张）同样按副露参与判定。 */
+	private String waitNotation(List<Integer> hand, List<Fuuro> melds) {
 		java.util.Set<Integer> waitIdx = new java.util.LinkedHashSet<>();
-		for (int code = 0; code <= 36; code++) {
+		for (int code = 1; code <= 36; code++) {
+			if (code == 10 || code == 20)
+				continue; // 红五与普通五同索引（10/20 为红五编码位，非 34 种牌面）
 			int idx = TileEfficiency.codeToIndex(code);
 			int cnt = 0;
 			for (int c : hand)
@@ -4669,7 +4709,7 @@ public class RiichiGame {
 				continue; // 该种牌已全可见，不可能等
 			List<Integer> h = new ArrayList<>(hand);
 			h.add(code);
-			if (RiichiBot.shantenOf(h) == -1)
+			if (Mahjong4jBridge.isWinnableShape(h, melds))
 				waitIdx.add(idx);
 		}
 		StringBuilder sb = new StringBuilder();

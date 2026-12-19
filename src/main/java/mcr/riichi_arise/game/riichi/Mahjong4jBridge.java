@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.mahjong4j.GeneralSituation;
+import org.mahjong4j.Mahjong4jYakuConfig;
 import org.mahjong4j.PersonalSituation;
 import org.mahjong4j.Player;
 import org.mahjong4j.Score;
@@ -11,9 +12,12 @@ import org.mahjong4j.hands.Hands;
 import org.mahjong4j.hands.Kantsu;
 import org.mahjong4j.hands.Kotsu;
 import org.mahjong4j.hands.Mentsu;
+import org.mahjong4j.hands.MentsuComp;
 import org.mahjong4j.hands.Shuntsu;
 import org.mahjong4j.tile.Tile;
+import org.mahjong4j.tile.TileType;
 import org.mahjong4j.yaku.normals.NormalYaku;
+import org.mahjong4j.yaku.normals.NormalYakuResolver;
 import org.mahjong4j.yaku.yakuman.Yakuman;
 
 /**
@@ -139,23 +143,26 @@ public final class Mahjong4jBridge {
 		return false;
 	}
 
-	/** 结算点数（ron / 庄家自摸各付 / 闲家自摸庄付 / 闲家自摸闲付）——替代 mahjong4j Score 枚举（其役满表缺 n≥2 值） */
-	public record ScoreVal(int ron, int parentTsumo, int parent, int child) {
+	/**
+	 * 结算点数（ron / 庄家自摸各付 / 闲家自摸庄付 / 闲家自摸闲付）——替代 mahjong4j Score 枚举（其役满表缺 n≥2 值）。
+	 * <p>青天井规则下点数没有上限（可轻松超过 32 位），统一使用 long 存储。</p>
+	 */
+	public record ScoreVal(long ron, long parentTsumo, long parent, long child) {
 		public static final ScoreVal ZERO = new ScoreVal(0, 0, 0, 0);
 
-		public int getRon() {
+		public long getRon() {
 			return ron;
 		}
 
-		public int getParentTsumo() {
+		public long getParentTsumo() {
 			return parentTsumo;
 		}
 
-		public int getParent() {
+		public long getParent() {
 			return parent;
 		}
 
-		public int getChild() {
+		public long getChild() {
 			return child;
 		}
 
@@ -168,10 +175,52 @@ public final class Mahjong4jBridge {
 		 * 闲家自摸庄家付 16000、闲家付 8000。n 个役满（倍数役满）按 n 倍计。
 		 */
 		public static ScoreVal yakuman(boolean isParent, int count) {
-			int k = Math.max(1, count);
-			return isParent ? new ScoreVal(48000 * k, 16000 * k, 16000 * k, 16000 * k)
-					: new ScoreVal(32000 * k, 16000 * k, 16000 * k, 8000 * k);
+			long k = Math.max(1, count);
+			return isParent ? new ScoreVal(48000L * k, 16000L * k, 16000L * k, 16000L * k)
+					: new ScoreVal(32000L * k, 16000L * k, 16000L * k, 8000L * k);
 		}
+
+		/**
+		 * 青天井结算：基本点 = 符 × 2^(翻+2)，无满贯/役满上限；支付点数以 100 点为单位无条件进位。
+		 * 庄家荣和 ×6、闲家荣和 ×4；庄家自摸各家 ×2；闲家自摸庄家 ×2、其余闲家 ×1。
+		 */
+		public static ScoreVal aotenjou(boolean isParent, int fu, int han) {
+			long basic = aotenjouBasic(fu, han);
+			long once = ceil100Up(basic);
+			long twice = ceil100Up(satMul(basic, 2));
+			long quad = ceil100Up(satMul(basic, 4));
+			long six = ceil100Up(satMul(basic, 6));
+			return isParent ? new ScoreVal(six, twice, twice, twice)
+					: new ScoreVal(quad, twice, twice, once);
+		}
+	}
+
+	/** 基本点饱和上限：保证 ×6 与进位到 100 时不会溢出 long */
+	private static final long MAX_BASIC = Long.MAX_VALUE / 16;
+
+	/** 青天井基本点 = 符 × 2^(翻+2)（过大时饱和到 MAX_BASIC，避免长整溢出） */
+	private static long aotenjouBasic(int fu, int han) {
+		long base = Math.max(1, fu);
+		int shift = Math.max(0, han) + 2;
+		if (shift >= 62 || base > (MAX_BASIC >> shift))
+			return MAX_BASIC;
+		return base << shift;
+	}
+
+	/** 饱和乘法（青天井支付倍率 ×2/×4/×6） */
+	private static long satMul(long v, long mul) {
+		if (v > MAX_BASIC)
+			return MAX_BASIC * mul;
+		return v * mul;
+	}
+
+	/** 无条件进位到 100 点（青天井支付点数单位） */
+	private static long ceil100Up(long v) {
+		if (v <= 0)
+			return 0;
+		if (v > Long.MAX_VALUE - 100)
+			return (Long.MAX_VALUE / 100) * 100;
+		return ((v + 99) / 100) * 100;
 	}
 
 	/** 和牌结算结果（点数以庄家/闲家语义给出；doraHits/uraHits/redHits = 命中宝牌的牌面码，供播报聚合）。
@@ -181,24 +230,29 @@ public final class Mahjong4jBridge {
 	 *  宝牌条目只在真役满时省略；累计役满照常列/报（靠 {@link #trueYakuman()} 判定） */
 	public record WinResult(boolean win, boolean yakuman, int han, int fu,
 			List<String> yakuNames, ScoreVal score, List<Integer> doraHits, List<Integer> uraHits,
-			List<Integer> redHits, List<Integer> shadowHits) {
+			List<Integer> redHits, List<Integer> shadowHits, boolean aotenjou) {
 		public WinResult(boolean win, boolean yakuman, int han, int fu, List<String> yakuNames, ScoreVal score) {
-			this(win, yakuman, han, fu, yakuNames, score, List.of(), List.of(), List.of(), List.of());
+			this(win, yakuman, han, fu, yakuNames, score, List.of(), List.of(), List.of(), List.of(), false);
 		}
 
 		public WinResult(boolean win, boolean yakuman, int han, int fu, List<String> yakuNames, ScoreVal score,
 				List<Integer> doraHits, List<Integer> uraHits, List<Integer> redHits) {
-			this(win, yakuman, han, fu, yakuNames, score, doraHits, uraHits, redHits, List.of());
+			this(win, yakuman, han, fu, yakuNames, score, doraHits, uraHits, redHits, List.of(), false);
 		}
 
-		/** 真役满（役满役种 / 天地和）：宝牌、拔北、里宝牌不列不计、不播报 */
+		public WinResult(boolean win, boolean yakuman, int han, int fu, List<String> yakuNames, ScoreVal score,
+				List<Integer> doraHits, List<Integer> uraHits, List<Integer> redHits, List<Integer> shadowHits) {
+			this(win, yakuman, han, fu, yakuNames, score, doraHits, uraHits, redHits, shadowHits, false);
+		}
+
+		/** 真役满（役满役种 / 天地和）：宝牌、拔北、里宝牌不列不计、不播报（青天井不适用，役满按 13 翻复合） */
 		public boolean trueYakuman() {
-			return yakuman && fu == 0;
+			return yakuman && !aotenjou && fu == 0;
 		}
 
-		/** 累计役满（宝牌/翻数堆到 13 翻以上）：宝牌、拔北、里宝牌照常列/播 */
+		/** 累计役满（宝牌/翻数堆到 13 翻以上）：宝牌、拔北、里宝牌照常列/播（青天井不设 13 翻上限） */
 		public boolean cumulativeYakuman() {
-			return yakuman && fu != 0;
+			return yakuman && !aotenjou && fu != 0;
 		}
 	}
 
@@ -254,9 +308,33 @@ public final class Mahjong4jBridge {
 			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount) {
 		if (countWild(handWithWinTile) == 0)
 			return scoreRaw(handWithWinTile, melds, winnerSeat, dealerSeat, roundWind, tsumo, riichi,
-					ippatsu, flags, doraIndicators, kitaHan, playerCount);
+					ippatsu, flags, doraIndicators, kitaHan, playerCount, false, null);
 		return scoreWild(handWithWinTile, melds, winnerSeat, dealerSeat, roundWind, tsumo, riichi, ippatsu,
-				flags, doraIndicators, kitaHan, playerCount);
+				flags, doraIndicators, kitaHan, playerCount, false, null);
+	}
+
+	/**
+	 * 青天井结算（无满贯/役满上限）：基本点 = 符 × 2^(翻+2)，无上限；支付点数无条件进位到 100 点。
+	 * <p>役满视为 13 翻（双倍役满 26 翻…），可与普通役·宝牌·拔北复合；按规则表剔除不复合的役
+	 * （四暗刻不计三暗刻/对对和、国士不计混老头、字一色不计混全/混老头、清老头不计纯全/混老头、
+	 * 四杠子不计三杠子、大四喜不计对对和、天地和不计门清自摸和）。国士符固定 30，七对子 25。</p>
+	 */
+	public static WinResult scoreAotenjou(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
+			int dealerSeat, int roundWind, boolean tsumo, boolean riichi, boolean ippatsu,
+			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount) {
+		return scoreAotenjou(handWithWinTile, melds, winnerSeat, dealerSeat, roundWind, tsumo, riichi, ippatsu,
+				flags, doraIndicators, kitaHan, playerCount, null);
+	}
+
+	/** 青天井结算（天地和等额外役满：extraYakuman = "TENHO"/"CHIHO"，按 1 个役满 = 13 翻叠加） */
+	public static WinResult scoreAotenjou(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
+			int dealerSeat, int roundWind, boolean tsumo, boolean riichi, boolean ippatsu,
+			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount, String extraYakuman) {
+		if (countWild(handWithWinTile) == 0)
+			return scoreRaw(handWithWinTile, melds, winnerSeat, dealerSeat, roundWind, tsumo, riichi,
+					ippatsu, flags, doraIndicators, kitaHan, playerCount, true, extraYakuman);
+		return scoreWild(handWithWinTile, melds, winnerSeat, dealerSeat, roundWind, tsumo, riichi, ippatsu,
+				flags, doraIndicators, kitaHan, playerCount, true, extraYakuman);
 	}
 
 	/**
@@ -267,7 +345,8 @@ public final class Mahjong4jBridge {
 	 */
 	private static WinResult scoreWild(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
 			int dealerSeat, int roundWind, boolean tsumo, boolean riichi, boolean ippatsu,
-			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount) {
+			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount, boolean aotenjou,
+			String extraYakuman) {
 		// 选牌阶段只清空里宝牌：宝牌双刃的表宝牌翻倍/影牌必须保留，否则选出来的替代牌种
 		// 是按"没有双刃"的打点算的（影牌多的牌种会被高估，宝牌牌种被低估）
 		Flags noUra = new Flags(flags.doubleRiichi(), flags.chankan(), flags.rinshan(), flags.haitei(),
@@ -276,7 +355,8 @@ public final class Mahjong4jBridge {
 		int bestSub = -1;
 		for (int sub : WILD_SUBSTITUTES) {
 			WinResult r = scoreRaw(replaceAllWilds(handWithWinTile, sub), melds, winnerSeat, dealerSeat,
-					roundWind, tsumo, riichi, ippatsu, noUra, doraIndicators, kitaHan, playerCount);
+					roundWind, tsumo, riichi, ippatsu, noUra, doraIndicators, kitaHan, playerCount, aotenjou,
+					extraYakuman);
 			if (!r.win())
 				continue;
 			if (best == null || betterThan(r, best)) {
@@ -288,10 +368,11 @@ public final class Mahjong4jBridge {
 			return new WinResult(false, false, 0, 0, List.of(), ScoreVal.ZERO);
 		// 用真实场况（含里宝牌）重算选定替代方案
 		WinResult real = scoreRaw(replaceAllWilds(handWithWinTile, bestSub), melds, winnerSeat, dealerSeat,
-				roundWind, tsumo, riichi, ippatsu, flags, doraIndicators, kitaHan, playerCount);
+				roundWind, tsumo, riichi, ippatsu, flags, doraIndicators, kitaHan, playerCount, aotenjou,
+				extraYakuman);
 		// 万能牌计为表宝牌牌种 → 额外 +1 番，并计入「宝牌」命中列表（与正常宝牌合并播报）
 		if (!real.trueYakuman() && doraIndicators.contains(bestSub))
-			return addWildDoraHan(real, winnerSeat == dealerSeat, bestSub);
+			return addWildDoraHan(real, winnerSeat == dealerSeat, bestSub, aotenjou);
 		return real;
 	}
 
@@ -305,10 +386,15 @@ public final class Mahjong4jBridge {
 	}
 
 	/** 万能牌替代为表宝牌牌种时的额外 +1 番：重算点数，并把该牌种计入「宝牌」命中列表（与正常宝牌合并播报） */
-	private static WinResult addWildDoraHan(WinResult r, boolean isParent, int doraCode) {
+	private static WinResult addWildDoraHan(WinResult r, boolean isParent, int doraCode, boolean aotenjou) {
 		int han = r.han() + 1;
 		List<Integer> doraHits = new ArrayList<>(r.doraHits());
 		doraHits.add(doraCode);
+		if (aotenjou) {
+			ScoreVal s = ScoreVal.aotenjou(isParent, r.fu(), han);
+			return new WinResult(true, r.yakuman(), han, r.fu(), r.yakuNames(), s, doraHits, r.uraHits(),
+					r.redHits(), r.shadowHits(), true);
+		}
 		int k = han / 13;
 		ScoreVal s = k > 0 ? ScoreVal.yakuman(isParent, k)
 				: ScoreVal.of(Score.calculateScore(isParent, han, r.fu()));
@@ -330,7 +416,8 @@ public final class Mahjong4jBridge {
 
 	private static WinResult scoreRaw(List<Integer> handWithWinTile, List<Fuuro> melds, int winnerSeat,
 			int dealerSeat, int roundWind, boolean tsumo, boolean riichi, boolean ippatsu,
-			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount) {
+			Flags flags, List<Integer> doraIndicators, int kitaHan, int playerCount, boolean aotenjou,
+			String extraYakuman) {
 		try {
 			int last = handWithWinTile.get(handWithWinTile.size() - 1);
 			int[] comp = toComp(handWithWinTile); // 含和牌张（Mahjong4j 要求全量）
@@ -372,40 +459,64 @@ public final class Mahjong4jBridge {
 			List<Yakuman> yakumanList = player.getYakumanList();
 			List<String> names = new ArrayList<>();
 			boolean open = melds.stream().anyMatch(f -> f.type != Fuuro.Type.ANKAN);
+			// 青天井：役满不提前返回，而是按 13 翻/个与普通役、宝牌复合（先整理役满名与倍数）
+			List<String> yakumanNames = new ArrayList<>();
+			int yakumanCount = 0;
 			if (!yakumanList.isEmpty()) {
 				int count = yakumanList.size();
 				for (Yakuman y : yakumanList)
-					names.add(y.name());
+					yakumanNames.add(y.name());
 				// 雀魂倍役满补判（mahjong4j 无对应 resolver）：大四喜/四暗刻单骑/纯正九莲宝灯/国士十三面 各 +1 倍
 				if (yakumanList.contains(Yakuman.DAISUSHI))
 					count++; // 雀魂：大四喜 = 倍役满
 				if (yakumanList.contains(Yakuman.SUANKO) && hasAnkoExcludingWin(hands, winTile, 4)) {
-					names.remove(Yakuman.SUANKO.name()); // 单骑覆盖四暗刻，不重复显示/计倍
-					names.add("SUANKO_TANKI"); // 和牌张为雀头 → 单骑听，倍役满
+					yakumanNames.remove(Yakuman.SUANKO.name()); // 单骑覆盖四暗刻，不重复显示/计倍
+					yakumanNames.add("SUANKO_TANKI"); // 和牌张为雀头 → 单骑听，倍役满
 					count++;
 				}
 				if (yakumanList.contains(Yakuman.KOKUSHIMUSO) && isKokushi13(comp, winTile)) {
-					names.remove(Yakuman.KOKUSHIMUSO.name());
-					names.add("KOKUSHIMUSO_13");
+					yakumanNames.remove(Yakuman.KOKUSHIMUSO.name());
+					yakumanNames.add("KOKUSHIMUSO_13");
 					count++;
 				}
 				if (yakumanList.contains(Yakuman.CHURENPOHTO) && isChurenPure9(comp, winTile)) {
-					names.remove(Yakuman.CHURENPOHTO.name());
-					names.add("CHURENPOHTO_PURE");
+					yakumanNames.remove(Yakuman.CHURENPOHTO.name());
+					yakumanNames.add("CHURENPOHTO_PURE");
 					count++;
 				}
 				// 大四喜覆盖小四喜（理论互斥，防御去重）
 				if (yakumanList.contains(Yakuman.DAISUSHI) && yakumanList.contains(Yakuman.SHOSUSHI)) {
-					names.remove(Yakuman.SHOSUSHI.name());
+					yakumanNames.remove(Yakuman.SHOSUSHI.name());
 					count--;
 				}
+				yakumanCount = count;
+			}
+			if (extraYakuman != null) { // 天和/地和：青天井按 1 个役满（13 翻）叠加并排在役满列表最前
+				yakumanNames.add(0, extraYakuman);
+				yakumanCount++;
+			}
+			if (!yakumanNames.isEmpty() && !aotenjou) {
 				// 役满点数自行计算：mahjong4j 的 calculateYakumanScore 对 n≥2 返回 SCORE0（复合役满变零点）
 				// han 编码役满倍数（fu=0 标记役满），供结算界面/播报显示"N倍役满"
-				return new WinResult(true, true, count, 0, names, ScoreVal.yakuman(isParent, count));
+				return new WinResult(true, true, yakumanCount, 0, yakumanNames,
+						ScoreVal.yakuman(isParent, yakumanCount));
 			}
+			// 青天井：役满名排在最前，随后追加可复合的普通役
+			if (aotenjou)
+				names.addAll(yakumanNames);
 			// 一般役：吃碰后役翻减半（kuisagari），宝牌在有役后另计（源项目同款）
+			// 役满手牌时 mahjong4j 的 Player.calculate() 会提前返回（普通役列表为空）：
+			// 按各面子分解自行重算普通役（取翻数最高的分解，与库内 findNormalYaku 同口径）
+			boolean yakumanHand = !yakumanList.isEmpty();
+			NormalPick pick = aotenjou && yakumanHand ? collectNormalYaku(hands, general, personal) : null;
+			List<NormalYaku> normalYakuList = yakumanHand
+					? (pick == null ? List.of() : pick.yaku())
+					: player.getNormalYakuList();
+			// 青天井役满手牌：普通役已由 collectNormalYaku 按「能成立役满的分解」重算完毕，
+			// 下方针对 mahjong4j 普通手牌漏判/误判的补丁会遍历全部分解（如顺子分解）注入不属于役满分解的役，须跳过
+			boolean aotenjouYakuman = aotenjou && yakumanHand;
 			int han = 0;
-			for (NormalYaku y : player.getNormalYakuList()) {
+			for (NormalYaku y : normalYakuList) {
 				if (y == NormalYaku.DORA)
 					continue; // 宝牌在下方手计（手牌+副露+红宝牌），跳过 mahjong4j 内置项避免重复计翻
 				names.add(y.name());
@@ -431,15 +542,17 @@ public final class Mahjong4jBridge {
 			}
 			// mahjong4j 的三色同顺/一气通贯判定在顺子列表中同数字/同花色顺子不相邻时漏判
 			// （副露顺子固定追加在门清分解之后）——按全部面子分解自行补判
-			for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet()) {
-				List<Shuntsu> sh = mc.getShuntsuList();
-				if (!names.contains(NormalYaku.SANSHOKUDOHJUN.name()) && detectSanshoku(sh)) {
-					names.add(NormalYaku.SANSHOKUDOHJUN.name());
-					han += open ? NormalYaku.SANSHOKUDOHJUN.getKuisagari() : NormalYaku.SANSHOKUDOHJUN.getHan();
-				}
-				if (!names.contains(NormalYaku.IKKITSUKAN.name()) && detectIttsu(sh)) {
-					names.add(NormalYaku.IKKITSUKAN.name());
-					han += open ? NormalYaku.IKKITSUKAN.getKuisagari() : NormalYaku.IKKITSUKAN.getHan();
+			if (!aotenjouYakuman) {
+				for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet()) {
+					List<Shuntsu> sh = mc.getShuntsuList();
+					if (!names.contains(NormalYaku.SANSHOKUDOHJUN.name()) && detectSanshoku(sh)) {
+						names.add(NormalYaku.SANSHOKUDOHJUN.name());
+						han += open ? NormalYaku.SANSHOKUDOHJUN.getKuisagari() : NormalYaku.SANSHOKUDOHJUN.getHan();
+					}
+					if (!names.contains(NormalYaku.IKKITSUKAN.name()) && detectIttsu(sh)) {
+						names.add(NormalYaku.IKKITSUKAN.name());
+						han += open ? NormalYaku.IKKITSUKAN.getKuisagari() : NormalYaku.IKKITSUKAN.getHan();
+					}
 				}
 			}
 			// 一杯口/二杯口（均须门清）：
@@ -447,83 +560,93 @@ public final class Mahjong4jBridge {
 			//    会漏判（123m456m789p789p55s 这种常见形只剩自摸）；
 			// 2) 它只看顺子本身是否副露，手里有明刻/明杠时仍会误判。
 			// 门清时按全部面子分解重算（二杯口优先、与一杯口互斥），非门清一律撤销。
-			boolean hasIpeiko = names.contains(NormalYaku.IPEIKO.name());
-			boolean hasRyanpeiko = names.contains(NormalYaku.RYANPEIKO.name());
-			if (open) {
-				if (hasIpeiko) {
-					names.remove(NormalYaku.IPEIKO.name());
-					han -= NormalYaku.IPEIKO.getKuisagari();
-				}
-				if (hasRyanpeiko) {
-					names.remove(NormalYaku.RYANPEIKO.name());
-					han -= NormalYaku.RYANPEIKO.getKuisagari();
-				}
-			} else {
-				int peiko = 0;
-				for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet())
-					peiko = Math.max(peiko, detectPeiko(mc.getShuntsuList()));
-				// 以本手牌的全部分解重算为准：mahjong4j 给出的二杯口可能来自与顺子无关的重复计数，
-				// 分解里只有一对相同顺子时一律按一杯口计（撤销二杯口时去掉原本已加的两杯口翻）
-				if (hasRyanpeiko) {
-					names.remove(NormalYaku.RYANPEIKO.name());
-					han -= NormalYaku.RYANPEIKO.getHan();
-					hasRyanpeiko = false;
-				}
-				if (peiko >= 2) {
-					if (hasIpeiko) { // 升级为二杯口：撤掉已计的一杯口
+			if (!aotenjouYakuman) {
+				boolean hasIpeiko = names.contains(NormalYaku.IPEIKO.name());
+				boolean hasRyanpeiko = names.contains(NormalYaku.RYANPEIKO.name());
+				if (open) {
+					if (hasIpeiko) {
 						names.remove(NormalYaku.IPEIKO.name());
-						han -= NormalYaku.IPEIKO.getHan();
-						hasIpeiko = false;
+						han -= NormalYaku.IPEIKO.getKuisagari();
 					}
-					names.add(NormalYaku.RYANPEIKO.name());
-					han += NormalYaku.RYANPEIKO.getHan();
-				} else if (peiko == 1 && !hasIpeiko) {
-					names.add(NormalYaku.IPEIKO.name());
-					han += NormalYaku.IPEIKO.getHan();
+					if (hasRyanpeiko) {
+						names.remove(NormalYaku.RYANPEIKO.name());
+						han -= NormalYaku.RYANPEIKO.getKuisagari();
+					}
+				} else {
+					int peiko = 0;
+					for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet())
+						peiko = Math.max(peiko, detectPeiko(mc.getShuntsuList()));
+					// 以本手牌的全部分解重算为准：mahjong4j 给出的二杯口可能来自与顺子无关的重复计数，
+					// 分解里只有一对相同顺子时一律按一杯口计（撤销二杯口时去掉原本已加的两杯口翻）
+					if (hasRyanpeiko) {
+						names.remove(NormalYaku.RYANPEIKO.name());
+						han -= NormalYaku.RYANPEIKO.getHan();
+						hasRyanpeiko = false;
+					}
+					if (peiko >= 2) {
+						if (hasIpeiko) { // 升级为二杯口：撤掉已计的一杯口
+							names.remove(NormalYaku.IPEIKO.name());
+							han -= NormalYaku.IPEIKO.getHan();
+							hasIpeiko = false;
+						}
+						names.add(NormalYaku.RYANPEIKO.name());
+						han += NormalYaku.RYANPEIKO.getHan();
+					} else if (peiko == 1 && !hasIpeiko) {
+						names.add(NormalYaku.IPEIKO.name());
+						han += NormalYaku.IPEIKO.getHan();
+					}
 				}
 			}
 			// 混全/纯全带幺九：mahjong4j 只看面子不看雀头，且两者会同时给出——按面子分解重算。
 			// 规则：所有面子 + 雀头都含 1/9（纯全）或 1/9+字牌（混全）；至少有一个顺子（全刻子属混老头/清老头）。
-			boolean hasChanta = names.contains(NormalYaku.CHANTA.name());
-			boolean hasJunchan = names.contains(NormalYaku.JUNCHAN.name());
-			if (hasChanta || hasJunchan) {
-				int idx = Integer.MAX_VALUE;
-				if (hasChanta)
-					idx = Math.min(idx, names.indexOf(NormalYaku.CHANTA.name()));
-				if (hasJunchan)
-					idx = Math.min(idx, names.indexOf(NormalYaku.JUNCHAN.name()));
-				if (hasChanta) {
-					names.remove(NormalYaku.CHANTA.name());
-					han -= open ? NormalYaku.CHANTA.getKuisagari() : NormalYaku.CHANTA.getHan();
-				}
-				if (hasJunchan) {
-					names.remove(NormalYaku.JUNCHAN.name());
-					han -= open ? NormalYaku.JUNCHAN.getKuisagari() : NormalYaku.JUNCHAN.getHan();
-				}
-				int chanta = 0;
-				for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet())
-					chanta = Math.max(chanta, detectChanta(mc));
-				if (chanta > 0) {
-					boolean junchan = chanta == 2;
-					names.add(idx >= names.size() ? names.size() : idx,
-							junchan ? NormalYaku.JUNCHAN.name() : NormalYaku.CHANTA.name());
-					han += junchan
-							? (open ? NormalYaku.JUNCHAN.getKuisagari() : NormalYaku.JUNCHAN.getHan())
-							: (open ? NormalYaku.CHANTA.getKuisagari() : NormalYaku.CHANTA.getHan());
+			if (!aotenjouYakuman) {
+				boolean hasChanta = names.contains(NormalYaku.CHANTA.name());
+				boolean hasJunchan = names.contains(NormalYaku.JUNCHAN.name());
+				if (hasChanta || hasJunchan) {
+					int idx = Integer.MAX_VALUE;
+					if (hasChanta)
+						idx = Math.min(idx, names.indexOf(NormalYaku.CHANTA.name()));
+					if (hasJunchan)
+						idx = Math.min(idx, names.indexOf(NormalYaku.JUNCHAN.name()));
+					if (hasChanta) {
+						names.remove(NormalYaku.CHANTA.name());
+						han -= open ? NormalYaku.CHANTA.getKuisagari() : NormalYaku.CHANTA.getHan();
+					}
+					if (hasJunchan) {
+						names.remove(NormalYaku.JUNCHAN.name());
+						han -= open ? NormalYaku.JUNCHAN.getKuisagari() : NormalYaku.JUNCHAN.getHan();
+					}
+					int chanta = 0;
+					for (org.mahjong4j.hands.MentsuComp mc : hands.getMentsuCompSet())
+						chanta = Math.max(chanta, detectChanta(mc));
+					if (chanta > 0) {
+						boolean junchan = chanta == 2;
+						names.add(idx >= names.size() ? names.size() : idx,
+								junchan ? NormalYaku.JUNCHAN.name() : NormalYaku.CHANTA.name());
+						han += junchan
+								? (open ? NormalYaku.JUNCHAN.getKuisagari() : NormalYaku.JUNCHAN.getHan())
+								: (open ? NormalYaku.CHANTA.getKuisagari() : NormalYaku.CHANTA.getHan());
+					}
 				}
 			}
 			// 三暗刻规则：荣和时由和牌张凑成的刻不算暗刻——若无不含和牌张的 3 暗刻分解则撤销该役
-			if (!tsumo && names.contains(NormalYaku.SANANKO.name())
+			if (!aotenjouYakuman && !tsumo && names.contains(NormalYaku.SANANKO.name())
 					&& !hasAnkoExcludingWin(hands, toTile(last), 3)) {
 				names.remove(NormalYaku.SANANKO.name());
 				han -= open ? NormalYaku.SANANKO.getKuisagari() : NormalYaku.SANANKO.getHan();
 			}
 			// 平和规则：听坎张/边张/单骑不算平和（mahjong4j 不校验听形）——存在两面听分解才成立
 			boolean pinfuRevoked = false;
-			if (names.contains(NormalYaku.PINFU.name()) && !hasRyanmenDecomposition(handWithWinTile)) {
+			if (!aotenjouYakuman && names.contains(NormalYaku.PINFU.name())
+					&& !hasRyanmenDecomposition(handWithWinTile)) {
 				names.remove(NormalYaku.PINFU.name());
 				han -= open ? NormalYaku.PINFU.getKuisagari() : NormalYaku.PINFU.getHan();
 				pinfuRevoked = true;
+			}
+			if (aotenjou && !yakumanNames.isEmpty()) {
+				// 青天井：剔除与役满不复合的普通役后，每个役满按 13 翻叠加（双倍役满 26 翻…）
+				han -= stripAotenjouExcluded(names, open, yakumanNames);
+				han += 13 * yakumanCount;
 			}
 			if (han <= 0)
 				return new WinResult(false, false, 0, 0, names, ScoreVal.ZERO);
@@ -534,13 +657,19 @@ public final class Mahjong4jBridge {
 				doraHan += fullComp[doraTile.ordinal()];
 			han += flags.dualBlade() ? doraHan * 2 : doraHan;
 			// 符数取整：Mahjong4j 的 getFu() 可能返回未取整值（如 22/24），非法符会导致计分异常被吞
-			int rawFu = Math.max(player.getFu(), 20);
-			if (pinfuRevoked)
-				rawFu += tsumo ? 4 : 2; // 撤销平和后补回被抵消的自摸符(2)与听牌符(2：坎张/边张/单骑)
-			int fu = rawFu == 25 ? 25 : (rawFu + 9) / 10 * 10;
-			// 副露底符 30：含明副露（非暗杠）的手牌不存在 20 符（喰い平和等按 30 计）
-			if (melds.stream().anyMatch(f -> f.type != Fuuro.Type.ANKAN) && fu < 30)
-				fu = 30;
+			int fu;
+			if (aotenjou && yakumanHand) {
+				// 青天井：役满手牌也照常计算符数（Player 提前返回导致 getFu()=0，按面子分解重算）
+				fu = calcYakumanAotenjouFu(hands, pick, tsumo, open, general, personal);
+			} else {
+				int rawFu = Math.max(player.getFu(), 20);
+				if (pinfuRevoked)
+					rawFu += tsumo ? 4 : 2; // 撤销平和后补回被抵消的自摸符(2)与听牌符(2：坎张/边张/单骑)
+				fu = rawFu == 25 ? 25 : (rawFu + 9) / 10 * 10;
+				// 副露底符 30：含明副露（非暗杠）的手牌不存在 20 符（喰い平和等按 30 计）
+				if (melds.stream().anyMatch(f -> f.type != Fuuro.Type.ANKAN) && fu < 30)
+					fu = 30;
+			}
 			// 宝牌命中明细（含红宝牌/里宝牌，供播报按牌面聚合）；红五优先归入红宝牌。
 			// 表宝牌与里宝牌独立判定：同一张牌可能既是表宝牌又是里宝牌（两张指示牌指向同一种牌），
 			// 必须两边都记，否则结算列表明明有"里宝牌×N"却报不出来。
@@ -660,6 +789,13 @@ public final class Mahjong4jBridge {
 			// 宝牌双刃：影牌扣减后总番最低降至 1 番（影牌不影响役满牌型——真役满在上方已提前返回）
 			if (flags.dualBlade() && han < 1)
 				han = 1;
+			if (aotenjou) {
+				// 青天井：无满贯/役满上限，按 符 × 2^(翻+2) 直接计算支付点数并无条件进位到 100；
+				// 役满只是 13 翻/个的役种（标记 yakuman 供界面/语音使用，不截断点数）
+				ScoreVal sc = ScoreVal.aotenjou(isParent, fu, han);
+				return new WinResult(true, !yakumanNames.isEmpty(), han, fu, names, sc,
+						doraHits, uraHits, redHits, shadowHits, true);
+			}
 			// 累计役满（雀魂规则）：一般役累计翻数每满 13 翻按 1 个役满计（26 翻 = 双倍役满）；
 			// mahjong4j 的 calculateScore 对 han≥13 一律只给单倍役满。
 			// 保留真实 han/fu（fu 非 0）以区别真役满：宝牌/拔北照常列出与播报
@@ -882,6 +1018,148 @@ public final class Mahjong4jBridge {
 			}
 		}
 		return honor ? 1 : 2;
+	}
+
+
+	// ==================================================================
+	// 青天井（Aotenjou）
+	// ==================================================================
+
+	/** 普通役重算结果：役种列表 + 产生它的面子分解（用于符数计算） */
+	private record NormalPick(List<NormalYaku> yaku, MentsuComp comp) {
+	}
+
+	/**
+	 * 役满手牌按全部面子分解重算普通役：mahjong4j 的 Player.calculate() 在发现役满时提前返回，
+	 * 拿不到普通役列表。这里对每个分解迭代 NormalYakuResolver 取命中役种，保留翻数最高的分解
+	 * （与库内 findNormalYaku 的口径一致）；DORA/URADORA 由调用方按宝牌规则另行计算，跳过。
+	 */
+	private static NormalPick collectNormalYaku(Hands hands, GeneralSituation general,
+			PersonalSituation personal) {
+		List<NormalYaku> best = List.of();
+		MentsuComp bestComp = null;
+		int bestYakuman = -1;
+		int bestHan = -1;
+		for (MentsuComp mc : hands.getMentsuCompSet()) {
+			// 只在能成立役满的面子分解中选普通役（如 11122233344455m 的 123×3 分解无四暗刻，不能据它计二杯口）
+			int yk = 0;
+			for (var yr : Mahjong4jYakuConfig.getYakumanResolverSet(mc, general, personal))
+				if (yr.isMatch())
+					yk++;
+			List<NormalYaku> list = new ArrayList<>();
+			for (NormalYakuResolver r : Mahjong4jYakuConfig.getNormalYakuResolverSet(mc, general, personal)) {
+				if (!r.isMatch())
+					continue;
+				NormalYaku y = r.getNormalYaku();
+				if (y == NormalYaku.DORA || y == NormalYaku.URADORA)
+					continue;
+				list.add(y);
+			}
+			int sum = 0;
+			for (NormalYaku y : list)
+				sum += y.getHan();
+			if (yk > bestYakuman || (yk == bestYakuman && sum > bestHan)) {
+				bestYakuman = yk;
+				bestHan = sum;
+				best = list;
+				bestComp = mc;
+			}
+		}
+		return new NormalPick(best, bestComp);
+	}
+
+	/**
+	 * 青天井役满复合排除表（wiki 青天井規則「不複計的役」）：
+ * 四暗刻不计三暗刻/对对和；四杠子不计三杠子；国士不计混老头/混全；
+ * 字一色不计混全/混老头/混一色（全字牌无花色）；清老头不计纯全/混老头；
+ * 大四喜不计对对和/场风/自风；大三元不计白/发/中役牌（wiki 例）；天和/地和不计门前清自摸和。
+	 * @return 应从 han 中扣除的翻数（仅针对已计入的普通役）
+	 */
+	private static int stripAotenjouExcluded(List<String> names, boolean open, List<String> yakumanNames) {
+		int removed = 0;
+		boolean suanko = yakumanNames.contains("SUANKO") || yakumanNames.contains("SUANKO_TANKI");
+		boolean sukantsu = yakumanNames.contains("SUKANTSU");
+		boolean kokushi = yakumanNames.contains("KOKUSHIMUSO") || yakumanNames.contains("KOKUSHIMUSO_13");
+		boolean tsuiso = yakumanNames.contains("TSUISO");
+		boolean chinroto = yakumanNames.contains("CHINROTO");
+		boolean daisushi = yakumanNames.contains("DAISUSHI");
+		boolean daisangen = yakumanNames.contains("DAISANGEN");
+		boolean tenchi = yakumanNames.contains("TENHO") || yakumanNames.contains("CHIHO");
+		if (suanko)
+			removed += removeNormalYaku(names, open, NormalYaku.SANANKO.name(), NormalYaku.TOITOIHO.name());
+		if (sukantsu)
+			removed += removeNormalYaku(names, open, NormalYaku.SANKANTSU.name());
+		if (kokushi)
+			removed += removeNormalYaku(names, open, NormalYaku.HONROHTOH.name(), NormalYaku.CHANTA.name());
+		if (tsuiso)
+			removed += removeNormalYaku(names, open, NormalYaku.HONROHTOH.name(), NormalYaku.CHANTA.name(),
+					NormalYaku.HONITSU.name()); // 字一色无花色，mahjong4j 对全字牌会误给混一色
+		if (chinroto)
+			removed += removeNormalYaku(names, open, NormalYaku.HONROHTOH.name(), NormalYaku.JUNCHAN.name());
+		if (daisushi)
+			removed += removeNormalYaku(names, open, NormalYaku.TOITOIHO.name(), NormalYaku.BAKAZE.name(),
+					NormalYaku.JIKAZE.name()); // 四风刻已含于大四喜，不再计场风/自风役牌
+		if (daisangen)
+			removed += removeNormalYaku(names, open, NormalYaku.HAKU.name(), NormalYaku.HATSU.name(),
+					NormalYaku.CHUN.name()); // 三元刻已含于大三元，不计役牌（wiki 例：大三元+混一色+对对和+宝牌8=25翻）
+		if (tenchi)
+			removed += removeNormalYaku(names, open, NormalYaku.TSUMO.name());
+		return removed;
+	}
+
+	private static int removeNormalYaku(List<String> names, boolean open, String... keys) {
+		int removed = 0;
+		for (String key : keys) {
+			if (!names.remove(key))
+				continue;
+			try {
+				NormalYaku y = NormalYaku.valueOf(key);
+				removed += open ? y.getKuisagari() : y.getHan();
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+		return removed;
+	}
+
+	/**
+	 * 青天井役满/天地和手牌的符数：按通常符数计算规则（副底 20 + 自摸 2 / 门前荣和 10 +
+	 * 面子符 + 听牌符 + 雀头符，进位到 10；副露不足 30 按 30）；国士无双固定 30 符、七对子 25 符。
+	 * 注意开杠/暗刻按 Mahjong4j 的面子符计（与普通手牌同源）。
+	 */
+	private static int calcYakumanAotenjouFu(Hands hands, NormalPick pick, boolean tsumo, boolean open,
+			GeneralSituation general, PersonalSituation personal) {
+		List<NormalYaku> yaku = pick == null ? List.of() : pick.yaku();
+		if (hands.getIsKokushimuso())
+			return 30; // 国士无双：固定 30 符（荣和 20+10，自摸 20+2 进位同为 30）
+		if (yaku.contains(NormalYaku.CHITOITSU))
+			return 25; // 七对子：固定 25 符
+		MentsuComp comp = pick == null ? null : pick.comp();
+		if (comp == null)
+			for (MentsuComp mc : hands.getMentsuCompSet()) {
+				comp = mc;
+				break;
+			}
+		if (comp == null)
+			return 30;
+		if (yaku.contains(NormalYaku.PINFU) && tsumo)
+			return 20; // 平和自摸：固定 20 符
+		int fu = 20;
+		fu += tsumo ? 2 : (open ? 0 : 10);
+		for (Mentsu m : comp.getAllMentsu())
+			fu += m.getFu();
+		Tile win = hands.getLast();
+		if (comp.isKanchan(win) || comp.isPenchan(win) || comp.isTanki(win))
+			fu += 2;
+		Tile janto = comp.getJanto().getTile();
+		if (janto == general.getBakaze())
+			fu += 2;
+		if (janto == personal.getJikaze())
+			fu += 2;
+		if (janto.getType() == TileType.SANGEN)
+			fu += 2;
+		if (open && fu < 30)
+			fu = 30;
+		return fu == 25 ? 25 : (fu + 9) / 10 * 10;
 	}
 
 	/** 字牌（东南西北白发中）：Tile 枚举里排在数牌之后 */

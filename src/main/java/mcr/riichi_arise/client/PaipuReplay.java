@@ -132,7 +132,8 @@ public final class PaipuReplay {
 		String bannerResult = ""; // boss 栏横幅文本（与实时 boss 条一致：荣和不含支付点数）
 		String drawResult = ""; // 流局听牌说明
 		boolean ron; // 荣和（供终帧点数结算）
-		int winSeat = -1, fromSeat = -1, pay; // 荣和支付（终帧点数）
+		int winSeat = -1, fromSeat = -1;
+		long pay; // 荣和支付（终帧点数；青天井可超出 32 位）
 		String winType = ""; // "ron"/"tsumo"（结算界面用；流局为空）
 		String yaku = ""; // 役种（H 行原文，+ 分隔）
 		int han, fu; // 翻/符
@@ -140,12 +141,13 @@ public final class PaipuReplay {
 
 	private static final class Game {
 		final String[] names = new String[4];
-		final int[] startPoints = { 25000, 25000, 25000, 25000 };
+		final long[] startPoints = { 25000, 25000, 25000, 25000 };
 		int playerCount = 4; // 三麻判定：G 行第 4 席名占位 "-"（见 MahjongGameLog.gameStart）
 		final List<Hand> hands = new ArrayList<>();
 		String end = ""; // E 行
-		final int[] endPoints = { 25000, 25000, 25000, 25000 };
+		final long[] endPoints = { 25000, 25000, 25000, 25000 };
 		boolean hasEnd; // E 行是否出现
+		boolean aotenjou; // G 行第 11 段：青天井模式（旧日志缺省 false）
 	}
 
 	/** 某一步的整桌快照（含驱动风盘实体所需全部字段） */
@@ -159,7 +161,7 @@ public final class PaipuReplay {
 		final int[] riichiRiverIdx = { -1, -1, -1, -1 };
 		final int[] riichiSticks = new int[4];
 		final int[] kita = new int[4]; // 各家拔北数（三麻，T|席|b 行累加）
-		final int[] points = new int[4];
+		final long[] points = new long[4];
 		int indicators = 1;
 		int discards;
 		int wallCount;
@@ -189,8 +191,9 @@ public final class PaipuReplay {
 					for (int i = 0; i < 4 && 3 + i < t.length; i++)
 						g.names[i] = t[3 + i];
 					for (int i = 0; i < 4 && 7 + i < t.length; i++)
-						g.startPoints[i] = parseInt(t[7 + i]);
+						g.startPoints[i] = parseLong(t[7 + i]);
 					g.playerCount = "-".equals(g.names[3]) ? 3 : 4; // 三麻第 4 席名占位 "-"
+					g.aotenjou = t.length > 11 && "1".equals(t[11]); // 青天井标记（旧日志缺省 false）
 					if (pendingFirst != null) {
 						g.hands.add(pendingFirst); // 旧格式：该局第一手 S 行在 G 行之前
 						pendingFirst = null;
@@ -238,7 +241,7 @@ public final class PaipuReplay {
 							h.winType = "ron";
 							h.winSeat = win;
 							h.fromSeat = parseInt(t.length > 4 ? t[4] : "0");
-							h.pay = parseInt(t.length > 7 ? t[7] : "0");
+							h.pay = parseLong(t.length > 7 ? t[7] : "0");
 							h.han = parseInt(t.length > 5 ? t[5] : "0");
 							h.fu = parseInt(t.length > 6 ? t[6] : "0");
 							h.yaku = t.length > 8 ? t[8] : "";
@@ -270,7 +273,7 @@ public final class PaipuReplay {
 						g.end = "终局点数 " + (t.length > 1 ? t[1] : "");
 						String[] pts = (t.length > 1 ? t[1] : "").split(",");
 						for (int i = 0; i < 4 && i < pts.length; i++)
-							g.endPoints[i] = parseInt(pts[i]);
+							g.endPoints[i] = parseLong(pts[i]);
 						g.hasEnd = true;
 					}
 				}
@@ -278,6 +281,14 @@ public final class PaipuReplay {
 		}
 		if (s.games.isEmpty())
 			s.errorMsg = "gui.riichi_arise.paipu.none";
+	}
+
+	private static long parseLong(String str) {
+		try {
+			return Long.parseLong(str.trim());
+		} catch (RuntimeException e) {
+			return 0L;
+		}
 	}
 
 	private static int parseInt(String str) {
@@ -737,7 +748,7 @@ public final class PaipuReplay {
 			return;
 		Snap snap = s.frames.get(s.frames.size() - 1);
 		boolean dealer = h.winSeat == Math.floorMod(s.handIdx, g.playerCount);
-		int gain = "ron".equals(h.winType) ? h.pay : tsumoGain(h, dealer);
+		long gain = "ron".equals(h.winType) ? h.pay : tsumoGain(h, dealer, g.aotenjou);
 		MahjongSettlementPayload.last = new MahjongSettlementPayload.Settlement(
 				MahjongSettlementPayload.MODE_HAND_WIN, s.originPacked,
 				nameOf(g, h.winSeat), h.winType, "", // yakuInfo 留空（役种走 yakuList 播报）
@@ -745,7 +756,7 @@ public final class PaipuReplay {
 				meldGroups(snap.melds[h.winSeat]),
 				-1, // 和牌张无法从日志还原，不高亮
 				"", csvOf(h.dora), h.yaku.replace("+", ";"), h.han, h.fu, gain, dealer,
-				namesOf(g), snap.points.clone(), g.playerCount);
+				namesOf(g), snap.points.clone(), g.playerCount, g.aotenjou);
 		MahjongSettlementScreen.replayMode = true; // 回放不回传 settle_confirm
 		MahjongSettlementScreen.openWhenVoiceDone();
 	}
@@ -758,7 +769,7 @@ public final class PaipuReplay {
 		MahjongSettlementPayload.last = new MahjongSettlementPayload.Settlement(
 				MahjongSettlementPayload.MODE_FINAL, s.originPacked,
 				"", "", "", "", "", -1, "", "", "", 0, 0, 0, false,
-				namesOf(g), g.endPoints.clone(), g.playerCount);
+				namesOf(g), g.endPoints.clone(), g.playerCount, g.aotenjou);
 		MahjongSettlementScreen.replayMode = true;
 		MahjongSettlementScreen.openWhenVoiceDone();
 	}
@@ -799,9 +810,16 @@ public final class PaipuReplay {
 	/**
 	 * 自摸总收（日志 H|t 行不含支付点数，按翻符标准点法推算；不含本场棒——日志无本场数）：
 	 * 基准点 = 符×2^(翻+2) 封顶满贯 2000（役满符=0 → 8000），庄家自摸 ×6，闲家自摸 ×4。
+	 * 青天井：不封顶，各家支付以 100 点无条件进位（庄家自摸 3×⌈2×基本点⌉；闲家自摸 ⌈2×基本点⌉+2×⌈基本点⌉）。
 	 */
-	private static int tsumoGain(Hand h, boolean dealer) {
-		int base;
+	private static long tsumoGain(Hand h, boolean dealer, boolean aotenjou) {
+		if (aotenjou) {
+			int sh = Math.max(0, h.han + 2);
+			long base = sh >= 62 ? Long.MAX_VALUE / 16 : ((long) Math.max(0, h.fu) << sh);
+			long twice = ceil100Up(satMul(base, 2));
+			return dealer ? satMul(twice, 3) : satAdd(twice, satMul(ceil100Up(base), 2));
+		}
+		long base;
 		if (h.fu == 0 && h.han > 0)
 			base = 8000; // 役满
 		else if (h.han >= 13)
@@ -813,10 +831,24 @@ public final class PaipuReplay {
 		else if (h.han >= 6)
 			base = 3000;
 		else {
-			base = h.fu * (1 << Math.min(h.han + 2, 9));
+			base = (long) h.fu * (1L << Math.min(Math.max(0, h.han) + 2, 9));
 			base = Math.min((base + 99) / 100 * 100, 2000);
 		}
 		return dealer ? base * 6 : base * 4;
+	}
+
+	private static long satMul(long a, long b) {
+		long hi = Math.multiplyHigh(a, b), lo = a * b;
+		return hi == 0 && lo >= 0 ? lo : Long.MAX_VALUE;
+	}
+
+	private static long satAdd(long a, long b) {
+		long r = a + b;
+		return r < a ? Long.MAX_VALUE : r;
+	}
+
+	private static long ceil100Up(long v) {
+		return v > Long.MAX_VALUE - 99 ? Long.MAX_VALUE : (v + 99) / 100 * 100;
 	}
 
 	// ==================================================================

@@ -472,6 +472,8 @@ public class MahjongSettlementScreen extends Screen {
 	private static int tierRank() {
 		if (data == null)
 			return -1;
+		if (data.aotenjou())
+			return -1; // 青天井：无满贯/役满上限，不显示段位（直接显示翻数/符数与点数）
 		if (data.fu() == 0)
 			return 4; // 真役满（符=0；han 为倍数）
 		if ("nagashi".equals(data.winType()))
@@ -532,8 +534,8 @@ public class MahjongSettlementScreen extends Screen {
 
 	/** 点数等级播报键（与实际打点段位一致；未达满贯返回 null） */
 	private static String tierVoiceKey() {
-		if (data == null || "nagashi".equals(data.winType()))
-			return null; // 流局满贯无役种报番，不播等级语音
+		if (data == null || "nagashi".equals(data.winType()) || data.aotenjou())
+			return null; // 流局满贯/青天井无段位语音
 		if (tierRank() == 4 && data.fu() == 0) {
 			// 真役满（han 编码倍数）：N 倍役满语音（6 倍以上用 6 倍音频）
 			int count = Math.max(1, data.han());
@@ -867,7 +869,7 @@ public class MahjongSettlementScreen extends Screen {
 			Integer[] order = new Integer[seats];
 			for (int i = 0; i < seats; i++)
 				order[i] = i;
-			java.util.Arrays.sort(order, (a, b) -> Integer.compare(data.points()[b], data.points()[a]));
+			java.util.Arrays.sort(order, (a, b) -> Long.compare(data.points()[b], data.points()[a]));
 			for (int rank = 0; rank < seats; rank++) {
 				int seat = order[rank];
 				String line = (rank + 1) + ". " + data.names()[seat]

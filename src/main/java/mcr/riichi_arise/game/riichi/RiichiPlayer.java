@@ -43,10 +43,10 @@ public class RiichiPlayer {
 	public boolean firstDrawDone;
 	/** 本局拔北数（三麻）：每张 +1 翻，和牌时由对局层附加（不计入 melds，不破坏门清）；每局清零 */
 	public int kitaCount;
-	/** 本局点数 */
-	public int points;
+	/** 本局点数（青天井无上限：使用 64 位） */
+	public long points;
 
-	public RiichiPlayer(int seat, String uuid, String name, boolean ai, int startPoints) {
+	public RiichiPlayer(int seat, String uuid, String name, boolean ai, long startPoints) {
 		this.seat = seat;
 		this.uuid = uuid;
 		this.name = name;

@@ -22,8 +22,8 @@ public class RichiTableState {
 	public String doraWall = "";
 	/** 牌山剩余（未摸的牌，暂不渲染） */
 	public String wall = "";
-	/** 各家点数 */
-	public final int[] points = new int[4];
+	/** 各家点数（青天井规则下点数没有上限，使用 64 位整数存储与显示） */
+	public final long[] points = new long[4];
 	/** 当前回合座位（0..3），-1 = 未开局/已流局（简单对局：回合家摸一张→打出→下家摸牌） */
 	public int turnSeat = -1;
 	/** 入座玩家（UUID 字符串，null = 空位；座位 0..3 = 東南西北，发牌者坐東家） */
@@ -146,6 +146,13 @@ public class RichiTableState {
 	public boolean kuikae = false;
 	/** 换牌（默认开）：青金石之间（含混沌纳入青金石规则）每局开始时选三张牌互换的环节；关 = 跳过换牌直接开打 */
 	public boolean swap = true;
+	/**
+	 * 青天井（默认关）：开启后和牌按日麻青天井规则计分——无满贯/役满上限，基本点 = 符 × 2^(翻+2)，
+	 * 支付点数无条件进位到 100 点；役满视为 13 翻并可与普通役·宝牌复合（详见 Mahjong4jBridge 青天井路径）。
+	 */
+	public boolean aotenjou = false;
+	/** 本局实际是否启用青天井（开局时从 {@link #aotenjou} 固定；与 {@link #gameRoomType} 同理） */
+	public boolean gameAotenjou = false;
 	/** 当前回合截止时刻（游戏刻，0 = 无计时）；超时自动摸切 */
 	public long turnDeadline;
 	/** 当前回合限时长（刻）：短考 5s（每回合重置）；进入长考后 = 长考银行剩余 */
@@ -253,13 +260,20 @@ public class RichiTableState {
 	}
 
 	/** 配对起始点数：三麻 35000 / 四麻 25000（雀魂规则，开局 startGame 按人数填充） */
-	public static int startPoints(int playerCount) {
-		return playerCount == 3 ? 35000 : 25000;
+	public static long startPoints(int playerCount) {
+		return startPoints(playerCount, false);
+	}
+
+	/** 起始点数（青天井）：青天井模式起始点数提高为原来的三倍量级——三麻 100000 / 四麻 75000 */
+	public static long startPoints(int playerCount, boolean aotenjou) {
+		if (aotenjou)
+			return playerCount == 3 ? 100000L : 75000L;
+		return playerCount == 3 ? 35000L : 25000L;
 	}
 
 	/** 配对返点：三麻 40000 / 四麻 30000（段位 pt 结算用，见 MahjongRankStore） */
-	public static int returnPoints(int playerCount) {
-		return playerCount == 3 ? 40000 : 30000;
+	public static long returnPoints(int playerCount) {
+		return playerCount == 3 ? 40000L : 30000L;
 	}
 
 	/** 清除选牌状态（打出/重置时调用） */

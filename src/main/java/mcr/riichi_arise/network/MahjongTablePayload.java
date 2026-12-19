@@ -40,7 +40,7 @@ public class MahjongTablePayload {
 	public record ViewMessage(long originPacked, int viewerSeat, boolean openHand, int dealAnim,
 			String[] hands, int[] hidden, int[] tedashi, int[] glassMask, String[] rivers, String[] melds,
 			int[] kita, int[] kitaGlass,
-			int[] riichiRiverIdx, int[] riichiSticks, int[] handsExposed, int[] points,
+			int[] riichiRiverIdx, int[] riichiSticks, int[] handsExposed, long[] points,
 			String[] names, int[] avatarIds, String[] avatarForms, String[] avatarNames, String[] avatarSkins,
 			String doraWall, int revealedIndicators, int wallCount,
 			int turnSeat, int round, int roundWind, int honba, int carriedSticks,
@@ -247,7 +247,7 @@ public class MahjongTablePayload {
 			buf.writeVarInt(msg.riichiRiverIdx()[i]);
 			buf.writeVarInt(msg.riichiSticks()[i]);
 			buf.writeVarInt(msg.handsExposed()[i]);
-			buf.writeVarInt(msg.points()[i]);
+			buf.writeLong(msg.points()[i]); // 64 位点数（青天井无上限）
 			buf.writeUtf(orEmpty(msg.names()[i]), 64);
 			buf.writeVarInt(msg.avatarIds()[i]); // 形象索引（0 = 空座）
 			// 仅首次出现该索引时携带真值，其余为空串
@@ -300,7 +300,7 @@ public class MahjongTablePayload {
 		int[] riichiRiverIdx = new int[4];
 		int[] riichiSticks = new int[4];
 		int[] handsExposed = new int[4];
-		int[] points = new int[4];
+		long[] points = new long[4];
 		String[] names = new String[4];
 		int[] avatarIds = new int[4];
 		String[] avatarForms = new String[4];
@@ -318,7 +318,7 @@ public class MahjongTablePayload {
 			riichiRiverIdx[i] = buf.readVarInt();
 			riichiSticks[i] = buf.readVarInt();
 			handsExposed[i] = buf.readVarInt();
-			points[i] = buf.readVarInt();
+			points[i] = buf.readLong();
 			names[i] = buf.readUtf(64);
 			avatarIds[i] = buf.readVarInt();
 			String f = buf.readUtf(64);

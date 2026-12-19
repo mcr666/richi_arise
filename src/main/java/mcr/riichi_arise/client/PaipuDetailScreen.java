@@ -22,7 +22,7 @@ public class PaipuDetailScreen extends Screen {
 		final int[] ron = new int[4];
 		final int[] tsumo = new int[4];
 		final int[] houjuu = new int[4];
-		final int[] points = new int[4];
+		final long[] points = new long[4];
 		final int[] rank = { 1, 1, 1, 1 };
 		boolean hasEnd;
 		int playerCount = 4;
@@ -107,7 +107,7 @@ public class PaipuDetailScreen extends Screen {
 			} else if (t[0].equals("E")) {
 				String[] pts = (t.length > 1 ? t[1] : "").split(",");
 				for (int i = 0; i < 4 && i < pts.length; i++)
-					d.points[i] = parseInt(pts[i]);
+					d.points[i] = parseLong(pts[i]);
 				d.hasEnd = true;
 			}
 		}
@@ -120,6 +120,14 @@ public class PaipuDetailScreen extends Screen {
 			d.rank[i] = r;
 		}
 		return d;
+	}
+
+	private static long parseLong(String str) {
+		try {
+			return Long.parseLong(str.trim());
+		} catch (RuntimeException e) {
+			return 0L;
+		}
 	}
 
 	private static int parseInt(String str) {

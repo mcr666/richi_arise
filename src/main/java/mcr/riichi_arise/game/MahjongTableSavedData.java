@@ -50,7 +50,8 @@ public final class MahjongTableSavedData extends SavedData {
 
 	/** 一张风盘的可持久化设置（RichiTableState 中对应字段的快照） */
 	public record Entry(int gameType, int playerCount, int thinkIdx, int aiSpeedIdx, boolean openHand,
-			int roomType, boolean tobi, boolean kuikae, boolean swap, boolean[] reservedAI, String[] avatarModes, int chaosMask) {
+			int roomType, boolean tobi, boolean kuikae, boolean swap, boolean[] reservedAI, String[] avatarModes,
+			int chaosMask, boolean aotenjou) {
 	}
 
 	public MahjongTableSavedData() {
@@ -74,7 +75,7 @@ public final class MahjongTableSavedData extends SavedData {
 			modes[i] = m == null ? "" : m;
 		}
 		tables.put(key(origin), new Entry(st.gameType, st.playerCount, st.thinkIdx, st.aiSpeedIdx, st.openHand,
-				st.roomType, st.tobi, st.kuikae, st.swap, reserved, modes, st.chaosMask));
+				st.roomType, st.tobi, st.kuikae, st.swap, reserved, modes, st.chaosMask, st.aotenjou));
 		setDirty();
 	}
 
@@ -97,6 +98,7 @@ public final class MahjongTableSavedData extends SavedData {
 		st.kuikae = e.kuikae();
 		st.swap = e.swap();
 		st.chaosMask = e.chaosMask() & RichiTableState.CHAOS_ALL;
+		st.aotenjou = e.aotenjou();
 		for (int i = 0; i < 4; i++) {
 			st.reservedAI[i] = e.reservedAI()[i];
 			st.aiAvatarModes[i] = e.avatarModes()[i];
@@ -198,7 +200,8 @@ public final class MahjongTableSavedData extends SavedData {
 					t.getBooleanOr("tb", true), t.getBooleanOr("kk", false),
 					t.getBooleanOr("sw", true),
 					reserved, modes,
-					t.contains("cm") ? (t.getIntOr("cm", 0) & RichiTableState.CHAOS_ALL) : RichiTableState.CHAOS_ALL));
+					t.contains("cm") ? (t.getIntOr("cm", 0) & RichiTableState.CHAOS_ALL) : RichiTableState.CHAOS_ALL,
+					t.getBooleanOr("ao", false)));
 		}
 		return data;
 	}
@@ -218,6 +221,7 @@ public final class MahjongTableSavedData extends SavedData {
 			t.putBoolean("kk", en.kuikae());
 			t.putBoolean("sw", en.swap());
 			t.putInt("cm", en.chaosMask());
+			t.putBoolean("ao", en.aotenjou());
 			int mask = 0;
 			ListTag list = new ListTag();
 			for (int i = 0; i < 4; i++) {

@@ -34,7 +34,8 @@ public class MahjongLobbyPayloads {
 			List<String> queueNames, boolean canManage, int gameType, int voteCount,
 			boolean openHand, String[] seatAvatarModes, int thinkIdx,
 			int aiSpeedIdx, String ownVoice, String[] seatVoices, int playerCount, int roomType,
-			int ownWinEffect, int ownRiichiEffect, boolean tobi, boolean kuikae, boolean swap, int chaosMask) {
+			int ownWinEffect, int ownRiichiEffect, boolean tobi, boolean kuikae, boolean swap, int chaosMask,
+			boolean aotenjou) {
 	}
 
 	/** C→S 动作类型 */
@@ -46,6 +47,8 @@ public class MahjongLobbyPayloads {
 			ACT_SET_SWAP = 23,
 			/** 混沌之间：extra = 纳入规则位（1 透明 / 2 紫水晶 / 4 钻石 / 8 青金石） */
 			ACT_SET_CHAOS_MASK = 22,
+			/** 青天井开关：extra 1 = 启用日麻青天井计分规则（无上限、役满按13翻复合） */
+			ACT_SET_AOTENJOU = 24,
 			/** 雀魂连接控制面板：建立连接并接管该桌（extra 忽略） */
 			ACT_TAKEOVER_ON = 17,
 			/** 雀魂连接控制面板：关闭外部接管（恢复常规交互） */
@@ -58,7 +61,7 @@ public class MahjongLobbyPayloads {
 			boolean openHand, List<String> seatAvatarModes,
 			int thinkIdx, int aiSpeedIdx, String ownVoice, List<String> seatVoices, int playerCount,
 			int roomType, int ownWinEffect, int ownRiichiEffect, boolean tobi, boolean kuikae, boolean swap,
-			int chaosMask) implements CustomPacketPayload {
+			int chaosMask, boolean aotenjou) implements CustomPacketPayload {
 		public static final Type<SyncMessage> TYPE = new Type<>(
 				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_lobby_sync"));
 
@@ -93,7 +96,7 @@ public class MahjongLobbyPayloads {
 									message.playerCount(), message.roomType(), message.ownWinEffect(),
 									message.ownRiichiEffect(), message.tobi(), message.kuikae(),
 									message.swap(),
-									message.chaosMask()));
+									message.chaosMask(), message.aotenjou()));
 				});
 			}
 		}
@@ -279,6 +282,7 @@ public class MahjongLobbyPayloads {
 		buf.writeBoolean(msg.kuikae());
 		buf.writeBoolean(msg.swap());
 		buf.writeVarInt(msg.chaosMask());
+		buf.writeBoolean(msg.aotenjou());
 	}
 
 	private static SyncMessage readSync(RegistryFriendlyByteBuf buf) {
@@ -313,9 +317,10 @@ public class MahjongLobbyPayloads {
 		boolean kuikae = buf.readBoolean();
 		boolean swap = buf.readBoolean();
 		int chaosMask = buf.readVarInt();
+		boolean aotenjou = buf.readBoolean();
 		return new SyncMessage(origin, phase, seats, aiMask, queue, canManage, gameType, voteCount,
 				openHand, seatModes, thinkIdx, aiSpeedIdx, ownVoice, seatVoices, playerCount, roomType,
-				ownWinEffect, ownRiichiEffect, tobi, kuikae, swap, chaosMask);
+				ownWinEffect, ownRiichiEffect, tobi, kuikae, swap, chaosMask, aotenjou);
 	}
 
 	public static void register() {

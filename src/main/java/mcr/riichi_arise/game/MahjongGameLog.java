@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.LevelResource;
  * 写入 存档目录/data/mahjong/&lt;x&gt;_&lt;y&gt;_&lt;z&gt;.log（按风盘原点一桌一文件），IO 失败静默忽略。
  * <p>行格式（| 分隔，按位置解读）：</p>
  * <pre>
- * G|unix秒|总局数|名0|名1|名2|名3|点0|点1|点2|点3          （开局；AI 直接用角色名，无前缀）
+ * G|unix秒|总局数|名0|名1|名2|名3|点0|点1|点2|点3|青天井(0/1)     （开局；AI 直接用角色名，无前缀）
  * S|手0|手1|手2|手3|牌山|宝牌堆10张|岭上4张                  （每局开局，牌谱查看器回放用）
  * T|席|d|牌记法|旗                                       （切牌；旗 r=立直宣言，可空）
  * T|席|c/p/k|三张记法|来源席                              （吃/碰/明杠）
@@ -46,19 +46,20 @@ public final class MahjongGameLog {
 
 	/** G 行：开局（AI 座位名即角色名，无前缀；三麻第 4 席名占位 "-"、点 0） */
 	public static void gameStart(ServerLevel level, BlockPos origin, int totalHands, String[] names,
-			int[] points) {
+			long[] points, boolean aotenjou) {
 		StringBuilder sb = new StringBuilder("G|").append(System.currentTimeMillis() / 1000)
 				.append('|').append(totalHands);
 		for (String n : names)
 			sb.append('|').append(n);
-		for (int p : points)
+		for (long p : points)
 			sb.append('|').append(p);
+		sb.append('|').append(aotenjou ? '1' : '0');
 		write(level, origin, sb.toString());
 	}
 
 	/** H 行：荣和（ron=true，含放铳席与支付点）/ 自摸 */
 	public static void win(ServerLevel level, BlockPos origin, int hand, boolean ron, int winSeat,
-			int fromSeat, String yakuZh, int han, int fu, int pay, String handNotation, String melds) {
+			int fromSeat, String yakuZh, int han, int fu, long pay, String handNotation, String melds) {
 		StringBuilder sb = new StringBuilder("H|").append(hand).append(ron ? "|r|" : "|t|").append(winSeat);
 		if (ron)
 			sb.append('|').append(fromSeat);
@@ -96,7 +97,7 @@ public final class MahjongGameLog {
 	}
 
 	/** E 行：终局四人点数（排名由此推导；三麻第 4 席恒 0） */
-	public static void gameEnd(ServerLevel level, BlockPos origin, int[] points) {
+	public static void gameEnd(ServerLevel level, BlockPos origin, long[] points) {
 		write(level, origin, "E|" + points[0] + ',' + points[1] + ',' + points[2] + ',' + points[3]);
 	}
 

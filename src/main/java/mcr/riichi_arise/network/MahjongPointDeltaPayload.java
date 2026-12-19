@@ -27,7 +27,7 @@ public class MahjongPointDeltaPayload {
 	}
 
 	public record PointDeltaMessage(int mode, long originPacked, int playerCount, java.util.List<String> names,
-			java.util.List<Integer> before, java.util.List<Integer> after, boolean fast) implements CustomPacketPayload {
+			java.util.List<Long> before, java.util.List<Long> after, boolean fast) implements CustomPacketPayload {
 		public static final Type<PointDeltaMessage> TYPE = new Type<>(
 				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_point_delta"));
 
@@ -70,9 +70,9 @@ public class MahjongPointDeltaPayload {
 		for (int i = 0; i < 4; i++)
 			buf.writeUtf(msg.names().get(i) == null ? "" : msg.names().get(i), 64);
 		for (int i = 0; i < 4; i++)
-			buf.writeVarInt(msg.before().get(i));
+			buf.writeLong(msg.before().get(i));
 		for (int i = 0; i < 4; i++)
-			buf.writeVarInt(msg.after().get(i));
+			buf.writeLong(msg.after().get(i));
 		buf.writeBoolean(msg.fast());
 	}
 
@@ -83,24 +83,24 @@ public class MahjongPointDeltaPayload {
 		java.util.List<String> names = new java.util.ArrayList<>(4);
 		for (int i = 0; i < 4; i++)
 			names.add(buf.readUtf(64));
-		java.util.List<Integer> before = new java.util.ArrayList<>(4);
+		java.util.List<Long> before = new java.util.ArrayList<>(4);
 		for (int i = 0; i < 4; i++)
-			before.add(buf.readVarInt());
-		java.util.List<Integer> after = new java.util.ArrayList<>(4);
+			before.add(buf.readLong());
+		java.util.List<Long> after = new java.util.ArrayList<>(4);
 		for (int i = 0; i < 4; i++)
-			after.add(buf.readVarInt());
+			after.add(buf.readLong());
 		return new PointDeltaMessage(mode, origin, playerCount, names, before, after, buf.readBoolean());
 	}
 
 	/** 服务端便捷方法：向单个玩家推送点数变化界面 */
 	public static void sendTo(net.minecraft.server.level.ServerPlayer player, long originPacked, int playerCount,
-			String[] names, int[] before, int[] after) {
+			String[] names, long[] before, long[] after) {
 		sendTo(player, originPacked, playerCount, names, before, after, false);
 	}
 
 	/** 同上；fast=true 时客户端用精简时间轴（延迟小、自动确认 1s），用于修罗之战中盘和牌的快速结算 */
 	public static void sendTo(net.minecraft.server.level.ServerPlayer player, long originPacked, int playerCount,
-			String[] names, int[] before, int[] after, boolean fast) {
+			String[] names, long[] before, long[] after, boolean fast) {
 		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new PointDeltaMessage(MODE_SHOW, originPacked, playerCount,
 						java.util.Arrays.asList(names),
@@ -113,7 +113,7 @@ public class MahjongPointDeltaPayload {
 		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new PointDeltaMessage(MODE_CLOSE, 0, 4,
 						java.util.List.of("", "", "", ""),
-						java.util.List.of(0, 0, 0, 0), java.util.List.of(0, 0, 0, 0), false));
+						java.util.List.of(0L, 0L, 0L, 0L), java.util.List.of(0L, 0L, 0L, 0L), false));
 	}
 
 	public static void register() {

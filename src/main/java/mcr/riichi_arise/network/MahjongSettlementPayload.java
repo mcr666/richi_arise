@@ -27,13 +27,21 @@ public class MahjongSettlementPayload {
 
 	public record Settlement(int mode, long originPacked, String winnerName, String winType, String yakuInfo,
 			String handCsv, String meldsGroups, int winTile, String uraCsv, String doraCsv, String yakuList,
-			int han, int fu, int gain, boolean parent, String[] names, int[] points, int playerCount) {
+			int han, int fu, long gain, boolean parent, String[] names, long[] points, int playerCount,
+			boolean aotenjou) {
+		/** 兼容旧调用（非青天井）：青天井标记默认 false */
+		public Settlement(int mode, long originPacked, String winnerName, String winType, String yakuInfo,
+				String handCsv, String meldsGroups, int winTile, String uraCsv, String doraCsv, String yakuList,
+				int han, int fu, long gain, boolean parent, String[] names, long[] points, int playerCount) {
+			this(mode, originPacked, winnerName, winType, yakuInfo, handCsv, meldsGroups, winTile, uraCsv,
+					doraCsv, yakuList, han, fu, gain, parent, names, points, playerCount, false);
+		}
 	}
 
 	public record SettlementMessage(int mode, long originPacked, String winnerName, String winType, String yakuInfo,
 			String handCsv, String meldsGroups, int winTile, String uraCsv, String doraCsv, String yakuList,
-			int han, int fu, int gain, boolean parent, int playerCount,
-			java.util.List<String> names, java.util.List<Integer> points) implements CustomPacketPayload {
+			int han, int fu, long gain, boolean parent, int playerCount, boolean aotenjou,
+			java.util.List<String> names, java.util.List<Long> points) implements CustomPacketPayload {
 		public static final Type<SettlementMessage> TYPE = new Type<>(
 				Identifier.fromNamespaceAndPath(RichiiAriseMod.MODID, "richi_settlement"));
 
@@ -55,7 +63,7 @@ public class MahjongSettlementPayload {
 					String[] ns = new String[4];
 					for (int i = 0; i < 4; i++)
 						ns[i] = message.names().get(i) == null ? "" : message.names().get(i);
-					int[] pts = new int[4];
+					long[] pts = new long[4];
 					for (int i = 0; i < 4; i++)
 						pts[i] = message.points().get(i);
 					MahjongSettlementPayload.last = new Settlement(message.mode(), message.originPacked(),
@@ -63,7 +71,7 @@ public class MahjongSettlementPayload {
 							orEmpty(message.handCsv()), orEmpty(message.meldsGroups()),
 							message.winTile(), orEmpty(message.uraCsv()), orEmpty(message.doraCsv()),
 							orEmpty(message.yakuList()), message.han(), message.fu(), message.gain(), message.parent(), ns,
-							pts, message.playerCount());
+							pts, message.playerCount(), message.aotenjou());
 					mcr.riichi_arise.client.MahjongSettlementScreen.openWhenVoiceDone();
 				});
 			}
@@ -88,13 +96,14 @@ public class MahjongSettlementPayload {
 		buf.writeUtf(orEmpty(msg.yakuList()), 512);
 		buf.writeVarInt(msg.han());
 		buf.writeVarInt(msg.fu());
-		buf.writeVarInt(msg.gain());
+		buf.writeLong(msg.gain());
 		buf.writeBoolean(msg.parent());
 		buf.writeVarInt(msg.playerCount());
+		buf.writeBoolean(msg.aotenjou());
 		for (int i = 0; i < 4; i++)
 			buf.writeUtf(orEmpty(msg.names().get(i)), 64);
 		for (int i = 0; i < 4; i++)
-			buf.writeVarInt(msg.points().get(i));
+			buf.writeLong(msg.points().get(i));
 	}
 
 	private static SettlementMessage read(RegistryFriendlyByteBuf buf) {
@@ -111,17 +120,18 @@ public class MahjongSettlementPayload {
 		String yakuList = buf.readUtf(512);
 		int han = buf.readVarInt();
 		int fu = buf.readVarInt();
-		int gain = buf.readVarInt();
+		long gain = buf.readLong();
 		boolean parent = buf.readBoolean();
 		int playerCount = buf.readVarInt();
+		boolean aotenjou = buf.readBoolean();
 		java.util.List<String> names = new java.util.ArrayList<>(4);
 		for (int i = 0; i < 4; i++)
 			names.add(buf.readUtf(64));
-		java.util.List<Integer> points = new java.util.ArrayList<>(4);
+		java.util.List<Long> points = new java.util.ArrayList<>(4);
 		for (int i = 0; i < 4; i++)
-			points.add(buf.readVarInt());
+			points.add(buf.readLong());
 		return new SettlementMessage(mode, origin, winner, winType, yaku, hand, melds, winTile, ura, dora, yakuList,
-				han, fu, gain, parent, playerCount, names, points);
+				han, fu, gain, parent, playerCount, aotenjou, names, points);
 	}
 
 	/** 服务端便捷方法：向某玩家推结算界面 */
@@ -129,7 +139,7 @@ public class MahjongSettlementPayload {
 		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
 				new SettlementMessage(s.mode(), s.originPacked(), s.winnerName(), s.winType(), s.yakuInfo(),
 						s.handCsv(), s.meldsGroups(), s.winTile(), s.uraCsv(), s.doraCsv(), s.yakuList(),
-						s.han(), s.fu(), s.gain(), s.parent(), s.playerCount(),
+						s.han(), s.fu(), s.gain(), s.parent(), s.playerCount(), s.aotenjou(),
 						java.util.Arrays.asList(s.names()),
 						java.util.List.of(s.points[0], s.points[1], s.points[2], s.points[3])));
 	}
@@ -137,8 +147,8 @@ public class MahjongSettlementPayload {
 	/** 服务端便捷方法：关闭某玩家已打开的结算界面（推进下一局时） */
 	public static void sendClose(net.minecraft.server.level.ServerPlayer player) {
 		mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(player,
-				new SettlementMessage(MODE_CLOSE, 0, "", "", "", "", "", -1, "", "", "", 0, 0, 0, false, 4,
-						java.util.List.of("", "", "", ""), java.util.List.of(0, 0, 0, 0)));
+				new SettlementMessage(MODE_CLOSE, 0, "", "", "", "", "", -1, "", "", "", 0, 0, 0L, false, 4,
+						false, java.util.List.of("", "", "", ""), java.util.List.of(0L, 0L, 0L, 0L)));
 	}
 
 	public static void register() {

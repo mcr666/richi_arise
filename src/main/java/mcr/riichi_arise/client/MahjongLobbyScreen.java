@@ -59,6 +59,7 @@ public class MahjongLobbyScreen extends Screen {
 		boolean oldOpen = this.sync != null && this.sync.openHand();
 		int oldRoom = this.sync != null ? this.sync.roomType() : -1;
 		int oldMask = this.sync != null ? this.sync.chaosMask() : -1;
+		boolean oldAotenjou = this.sync != null && this.sync.aotenjou();
 		boolean oldInQueue = this.sync != null && !this.sync.queueNames().isEmpty()
 				&& this.minecraft != null && this.minecraft.player != null
 				&& this.sync.queueNames().contains(this.minecraft.player.getGameProfile().name());
@@ -73,7 +74,8 @@ public class MahjongLobbyScreen extends Screen {
 				|| (this.sync != null && newInQueue != oldInQueue)
 				|| (this.sync != null && this.sync.openHand() != oldOpen)
 				|| (this.sync != null && this.sync.roomType() != oldRoom)
-				|| (this.sync != null && this.sync.chaosMask() != oldMask))
+				|| (this.sync != null && this.sync.chaosMask() != oldMask)
+				|| (this.sync != null && this.sync.aotenjou() != oldAotenjou))
 			rebuildButtons();
 	}
 
@@ -142,6 +144,19 @@ public class MahjongLobbyScreen extends Screen {
 				optionList((i) -> Component.translatable(i == 1 ? onKey : offKey).getString(), on ? 1 : 0,
 						(i) -> () -> send(MahjongLobbyPayloads.ACT_SET_CHAOS_MASK,
 								i == 1 ? (mask | bit) : (mask & ~bit)), 2)));
+	}
+
+	/** 青天井：左上角一行开关（与混沌规则同款竖排窄列），点击/右键切换（开局时生效） */
+	private void addAotenjouRow(int y) {
+		boolean on = this.sync.aotenjou();
+		String onKey = "gui.riichi_arise.lobby.rule_enabled";
+		String offKey = "gui.riichi_arise.lobby.rule_disabled";
+		this.settingRows.add(new SettingRow(4, y, 110, ROW_H - 2,
+				() -> Component.translatable("gui.riichi_arise.lobby.aotenjou").getString(),
+				() -> Component.translatable(on ? onKey : offKey).getString(),
+				() -> send(MahjongLobbyPayloads.ACT_SET_AOTENJOU, on ? 0 : 1),
+				optionList((i) -> Component.translatable(i == 1 ? onKey : offKey).getString(), on ? 1 : 0,
+						(i) -> () -> send(MahjongLobbyPayloads.ACT_SET_AOTENJOU, i), 2)));
 	}
 
 	/** 右键候选项构造器：label(i) 生成显示名；action(i) 生成选中后的操作 */
@@ -235,6 +250,8 @@ public class MahjongLobbyScreen extends Screen {
 		// 右侧游戏设置列表（管理员·等待/终局未清理阶段可改；对局中不可调整，整行点击循环切换）
 		boolean adminSettings = this.sync.canManage() && this.sync.phase() != PHASE_PLAYING;
 		if (adminSettings) {
+			// 左上角：青天井开关（始终显示；混沌规则在其下方竖排）
+			addAotenjouRow(12);
 			String[] typeKeys = { "gui.riichi_arise.lobby.type_single", "gui.riichi_arise.lobby.type_east", "gui.riichi_arise.lobby.type_full" };
 			String[] thinkPresets = { "5+20", "10+30", "60+0", "3+5" };
 			String[] roomKeys = { "gui.riichi_arise.lobby.room_tie", "gui.riichi_arise.lobby.room_diamond",
@@ -271,7 +288,7 @@ public class MahjongLobbyScreen extends Screen {
 							(i) -> () -> send(MahjongLobbyPayloads.ACT_SET_ROOM, roomOrder[i]), roomOrder.length));
 			// 仅混沌之间：逐个开关要把哪些「之间」的规则纳入本房型（开局时生效）；停靠屏幕最左侧竖排
 			if (roomOrder[curRoom] == mcr.riichi_arise.game.RichiTableState.ROOM_CHAOS) {
-				int cy = 12;
+				int cy = 12 + ROW_H;
 				addChaosRow(cy, "gui.riichi_arise.lobby.chaos_glass",
 						mcr.riichi_arise.game.RichiTableState.CHAOS_GLASS);
 				cy += ROW_H;

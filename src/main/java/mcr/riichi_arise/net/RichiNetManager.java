@@ -550,9 +550,9 @@ public final class RichiNetManager {
 		int[] exposed = null;
 		if (msg.has("hands_exposed") && msg.get("hands_exposed").isJsonArray())
 			exposed = intArray(msg.getAsJsonArray("hands_exposed"), -1);
-		int[] points = null;
+		long[] points = null;
 		if (msg.has("points") && msg.get("points").isJsonArray())
-			points = intArray(msg.getAsJsonArray("points"), Integer.MIN_VALUE);
+			points = longArray(msg.getAsJsonArray("points"), 0L);
 		String[] names = null;
 		if (msg.has("names") && msg.get("names").isJsonArray()) {
 			var arr = msg.getAsJsonArray("names");
@@ -583,6 +583,19 @@ public final class RichiNetManager {
 		for (int i = 0; i < out.length; i++) {
 			try {
 				out[i] = arr.get(i).getAsInt();
+			} catch (Exception e) {
+				out[i] = def;
+			}
+		}
+		return out;
+	}
+
+	/** JSON 数组 → long[]（非法项取 def；青天井点数可超 32 位） */
+	private static long[] longArray(JsonArray arr, long def) {
+		long[] out = new long[arr.size()];
+		for (int i = 0; i < out.length; i++) {
+			try {
+				out[i] = arr.get(i).getAsLong();
 			} catch (Exception e) {
 				out[i] = def;
 			}
@@ -921,7 +934,7 @@ public final class RichiNetManager {
 		o.add("kita", kita);
 		o.addProperty("dora_wall", st.doraWall == null ? "" : st.doraWall);
 		JsonArray points = new JsonArray();
-		for (int p : st.points)
+		for (long p : st.points)
 			points.add(p);
 		o.add("points", points);
 		JsonArray players = new JsonArray();

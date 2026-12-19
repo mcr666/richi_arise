@@ -40,6 +40,7 @@ public final class RichiTableSync {
 		Vec3 center = new Vec3(origin.getX() + 1.0, origin.getY() + 0.5, origin.getZ() + 1.0);
 		String[] empty4 = { "", "", "", "" };
 		int[] zeros = new int[4];
+		long[] zerosL = new long[4];
 		for (ServerPlayer p : level.players()) {
 			if (p.level() != level)
 				continue;
@@ -47,7 +48,7 @@ public final class RichiTableSync {
 				continue;
 			mcr.riichi_arise.fabric.PacketDistributor.sendToPlayer(p, new MahjongTablePayload.ViewMessage(
 					origin.asLong(), -1, false, 0, empty4, zeros, zeros, zeros, empty4, empty4, zeros, new int[4],
-					zeros, zeros, zeros, zeros, empty4, zeros, empty4, empty4, empty4,
+					zeros, zeros, zeros, zerosL, empty4, zeros, empty4, empty4, empty4,
 					"", 0, 0, -1, 0, 0, 0, 0, -1, -1, -1, 0, 4, "", "", new int[4], RichiTableState.ROOM_TIE,
 					"", -1, new int[4], false, empty4, "", 0));
 		}

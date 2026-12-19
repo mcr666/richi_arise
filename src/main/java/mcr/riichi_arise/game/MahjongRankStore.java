@@ -79,7 +79,7 @@ public final class MahjongRankStore {
 	// ---- 存取 ----
 
 	/** 终局结算（uuid 版·旧签名）：等价 {@link #recordEnd(ServerLevel, String[], String[], int[], int, int)} 传 playerCount=4 */
-	public static double[][] recordEnd(ServerLevel level, String[] names, String[] uuids, int[] points, int gameLen) {
+	public static double[][] recordEnd(ServerLevel level, String[] names, String[] uuids, long[] points, int gameLen) {
 		return recordEnd(level, names, uuids, points, gameLen, 4);
 	}
 
@@ -88,7 +88,7 @@ public final class MahjongRankStore {
 	 *  素点基准 = 返点（{@link RichiTableState#returnPoints}：三麻 40000 / 四麻 30000），
 	 *  顺位马按人数取值（三麻 +15/0/-15、四麻 {@link #UMA}）；三麻只结算前 3 席。
 	 *  返回各席 [顺位1..4, 马, pt]（pt 为缩放后小数） */
-	public static double[][] recordEnd(ServerLevel level, String[] names, String[] uuids, int[] points, int gameLen,
+	public static double[][] recordEnd(ServerLevel level, String[] names, String[] uuids, long[] points, int gameLen,
 			int playerCount) {
 		double scale = switch (gameLen) {
 			case 2 -> 1.0;
@@ -97,17 +97,17 @@ public final class MahjongRankStore {
 		};
 		int n = Math.min(uuids.length, playerCount); // 三麻只结算前 3 席（顺位马/点数数组也只有 3 项）
 		int[] uma = playerCount == 3 ? new int[] { 15, 0, -15 } : UMA;
-		int base = RichiTableState.returnPoints(playerCount);
+		long base = RichiTableState.returnPoints(playerCount);
 		Integer[] order = new Integer[n];
 		for (int i = 0; i < n; i++)
 			order[i] = i;
-		java.util.Arrays.sort(order, (a, b) -> Integer.compare(points[b], points[a]));
+		java.util.Arrays.sort(order, (a, b) -> Long.compare(points[b], points[a]));
 		JsonObject root = load(level);
 		double[][] result = new double[4][3];
 		for (int rank = 0; rank < n; rank++) {
 			int seat = order[rank];
 			int u = uma[rank];
-			double pt = Math.round(((points[seat] - base) / 1000 + u) * scale * 10.0) / 10.0;
+			double pt = Math.round(((points[seat] - base) / 1000.0 + u) * scale * 10.0) / 10.0;
 			result[seat] = new double[] { rank + 1, u, pt };
 			if (uuids[seat] == null || uuids[seat].isEmpty())
 				continue;

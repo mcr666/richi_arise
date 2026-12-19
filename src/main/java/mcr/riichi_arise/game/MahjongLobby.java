@@ -233,6 +233,18 @@ public final class MahjongLobby {
 					broadcastSync(sp.level(), origin, st);
 				}
 			}
+			case MahjongLobbyPayloads.ACT_SET_AOTENJOU -> {
+				// 青天井开关：开启后和牌按日麻青天井规则计分（默认关；开局时生效，对局中不可改）
+				if (canManage(sp)) {
+					if (st.phase != RichiTableState.PHASE_PLAYING) {
+						st.aotenjou = extra == 1;
+						saveSettings(sp, origin, st);
+					} else {
+						sp.sendOverlayMessage(Component.translatable("message.riichi_arise.room_locked"));
+					}
+					broadcastSync(sp.level(), origin, st);
+				}
+			}
 			case MahjongLobbyPayloads.ACT_KICK -> {
 				if (canManage(sp))
 					kick(sp, origin, st, extra);
@@ -435,10 +447,10 @@ public final class MahjongLobby {
 		FengPanBlock.resolveAvatars(level, st);
 		st.avatarsDirty = false; // 开局已解析完毕：终局时不要重算（重算会换随机名/皮肤 UUID，客户端据此重建假玩家 → 形象突然位移）
 		st.honba = 0;
-		// 开局点数重置：空座 0，参战座位按人数取起始点（三麻 35000 / 四麻 25000；返点 40000/30000 供段位结算）
+		// 开局点数重置：空座 0，参战座位按人数取起始点（三麻 35000 / 四麻 25000；青天井三麻 100000 / 四麻 75000）
 		java.util.Arrays.fill(st.points, 0);
 		for (int seat = 0; seat < st.playerCount; seat++)
-			st.points[seat] = RichiTableState.startPoints(st.playerCount);
+			st.points[seat] = RichiTableState.startPoints(st.playerCount, st.aotenjou);
 		java.util.Arrays.fill(st.riichiSticks, 0);
 		java.util.Arrays.fill(st.riichiRiverIdx, -1);
 		java.util.Arrays.fill(st.handsExposed, RichiTableState.HAND_STAND);
@@ -449,6 +461,7 @@ public final class MahjongLobby {
 		// 锁定本局房间类型：此后大厅 roomType 只影响下一局，终局残影始终按本局类型渲染
 		st.gameRoomType = st.roomType;
 		st.gameChaosMask = st.chaosMask;
+		st.gameAotenjou = st.aotenjou;
 		RiichiGame game = new RiichiGame(level, origin, st);
 		RichiTableManager.setGame(origin, game);
 		clearQueueDisplay(level, origin);
@@ -588,12 +601,13 @@ public final class MahjongLobby {
 			st2.honba = 0;
 			java.util.Arrays.fill(st2.points, 0);
 			for (int seat = 0; seat < st2.playerCount; seat++)
-				st2.points[seat] = RichiTableState.startPoints(st2.playerCount);
+				st2.points[seat] = RichiTableState.startPoints(st2.playerCount, st2.aotenjou);
 			java.util.Arrays.fill(st2.riichiSticks, 0);
 			java.util.Arrays.fill(st2.riichiRiverIdx, -1);
 			java.util.Arrays.fill(st2.handsExposed, RichiTableState.HAND_STAND);
 			st2.gameRoomType = st2.roomType;
 			st2.gameChaosMask = st2.chaosMask;
+			st2.gameAotenjou = st2.aotenjou;
 			st2.mirrorAll = true; // 必须先置位：new RiichiGame → deal → resetHand 据此跳过本地发牌
 			RiichiGame game = new RiichiGame(level, origin, st2);
 			RichiTableManager.setGame(origin, game);
@@ -1113,7 +1127,8 @@ public final class MahjongLobby {
 						java.util.Arrays.asList(seatNames), aiMask, queueNames, canManage(p), st.gameType,
 						voteCount, st.openHand, seatModes, st.thinkIdx, st.aiSpeedIdx,
 						ownVoice == null ? "" : ownVoice, java.util.Arrays.asList(seatVoices), st.playerCount,
-						st.roomType, ownWinEffect, ownRiichiEffect, st.tobi, st.kuikae, st.swap, st.chaosMask));
+						st.roomType, ownWinEffect, ownRiichiEffect, st.tobi, st.kuikae, st.swap, st.chaosMask,
+						st.aotenjou));
 		}
 		// 悬浮提示随状态同步：等待期显示（空队列给加入提示），其它阶段清除
 		if (st.phase == RichiTableState.PHASE_WAITING)

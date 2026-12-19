@@ -252,12 +252,12 @@ public class MahjongPointDeltaScreen extends Screen {
 	}
 
 	/** 排名行：按给定点数高→低排 1~n 位；同分保持座位序（Arrays.sort 稳定排序） */
-	private int[] rankOrder(java.util.List<Integer> points) {
+	private int[] rankOrder(java.util.List<Long> points) {
 		int n = seats();
 		Integer[] order = new Integer[n];
 		for (int i = 0; i < n; i++)
 			order[i] = i;
-		java.util.Arrays.sort(order, (a, b) -> Integer.compare(points.get(b), points.get(a)));
+		java.util.Arrays.sort(order, (a, b) -> Long.compare(points.get(b), points.get(a)));
 		int[] out = new int[n];
 		for (int i = 0; i < n; i++)
 			out[i] = order[i];
@@ -273,13 +273,13 @@ public class MahjongPointDeltaScreen extends Screen {
 	}
 
 	/** 点数动画：1s 延迟后 1s 内从原点数快速浮动到最终点数（缓出：先快后落定） */
-	private int animatedPoints(int before, int after) {
+	private long animatedPoints(long before, long after) {
 		if (age < pointsDelay)
 			return before;
 		double p = (age - pointsDelay) / (double) pointsDuration;
 		p = Math.max(0.0, Math.min(1.0, p));
 		double e = 1 - Math.pow(1 - p, 3); // ease-out：快速起跳、末尾落定
-		return (int) Math.round(before + (after - before) * e);
+		return Math.round(before + (after - before) * e);
 	}
 
 	@Override
@@ -345,11 +345,11 @@ public class MahjongPointDeltaScreen extends Screen {
 		int[] beforeOrder = rankOrder(this.data.before());
 		int[] afterOrder = rankOrder(this.data.after());
 		for (int seat = 0; seat < n; seat++) {
-			int before = this.data.before().get(seat);
-			int after = this.data.after().get(seat);
-			int delta = after - before;
+			long before = this.data.before().get(seat);
+			long after = this.data.after().get(seat);
+			long delta = after - before;
 			// 当前显示点数：原点数 → 1s 后 1s 内快速浮动到最终点数（未变动的家恒为原点数）
-			int shown = animatedPoints(before, after);
+			long shown = animatedPoints(before, after);
 			// 行位置：先按变动前点数排名，点数落定后按变动后点数排名上下滑动到 1~n 位
 			int initialRow = indexOf(beforeOrder, seat);
 			int targetRow = indexOf(afterOrder, seat);

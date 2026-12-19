@@ -94,12 +94,12 @@ public final class MahjongPointDeltaOverlay {
 	}
 
 	/** 排名行：按给定点数高→低排 1~n 位；同分保持座位序（稳定排序） */
-	private static int[] rankOrder(java.util.List<Integer> points) {
+	private static int[] rankOrder(java.util.List<Long> points) {
 		int n = seats();
 		Integer[] order = new Integer[n];
 		for (int i = 0; i < n; i++)
 			order[i] = i;
-		java.util.Arrays.sort(order, (a, b) -> Integer.compare(points.get(b), points.get(a)));
+		java.util.Arrays.sort(order, (a, b) -> Long.compare(points.get(b), points.get(a)));
 		int[] out = new int[n];
 		for (int i = 0; i < n; i++)
 			out[i] = order[i];
@@ -114,12 +114,12 @@ public final class MahjongPointDeltaOverlay {
 	}
 
 	/** 点数动画：0.2s 延迟后 0.4s 内从原点数快速浮动到最终点数（ease-out） */
-	private static int animatedPoints(int before, int after) {
+	private static long animatedPoints(long before, long after) {
 		if (age < pointsDelay)
 			return before;
 		double p = Math.max(0.0, Math.min(1.0, (age - pointsDelay) / (double) pointsDuration));
 		double e = 1 - Math.pow(1 - p, 3);
-		return (int) Math.round(before + (after - before) * e);
+		return Math.round(before + (after - before) * e);
 	}
 
 	/** HUD 层渲染（MahjongClient 的 RegisterGuiLayersEvent 转发）：面板停靠屏幕左侧、垂直居中 */
@@ -151,10 +151,10 @@ public final class MahjongPointDeltaOverlay {
 		int[] afterOrder = rankOrder(data.after());
 		int reorderStart = pointsDelay + pointsDuration;
 		for (int seat = 0; seat < n; seat++) {
-			int before = data.before().get(seat);
-			int after = data.after().get(seat);
-			int delta = after - before;
-			int shown = animatedPoints(before, after);
+			long before = data.before().get(seat);
+			long after = data.after().get(seat);
+			long delta = after - before;
+			long shown = animatedPoints(before, after);
 			int initialRow = indexOf(beforeOrder, seat);
 			int targetRow = indexOf(afterOrder, seat);
 			double rowF = initialRow;
